@@ -230,12 +230,12 @@ def l0(s: Suite):
 
     st, txt, _, _ = s.req("GET", "/api/__definitely_not_exist__")
     is_html = txt[:200].lower().lstrip().startswith("<!doctype html")
-    s.add("L0-11", L, "未知 API 路径响应（发现项）", True,
-          "理想应返回 404 JSON 而非 SPA HTML",
+    ok = (st == 404 and not is_html)
+    s.add("L0-11", L, "未知 API 路径返回 404 JSON", ok,
+          "404 且非 SPA HTML",
           f"HTTP {st} 返回SPA HTML={is_html}",
-          "工程版 catch-all 会吞掉未知 /api GET；前端拼错接口会拿到 HTML 导致 res.json() 报错，"
-          "建议后续为 /api 前缀加显式 404 兜底。未擅自改动路由。",
-          warn=is_html, pri="P2")
+          "已在 SPA catch-all 对未命中的 /api 前缀加显式 404 JSON 兜底；"
+          "前端拼错接口会得到清晰错误而非 index.html，避免 res.json() 报错。")
 
 
 # ---------------------------------------------------------------- L1
@@ -417,11 +417,10 @@ def l3(s: Suite):
                   for f in dist.glob("*.js"))
     s.add("L3-06", L, "工程版主题名品牌合规", not hit_eng,
           "构建产物不含 Tier1 禁用词", f"工程版命中={hit_eng}")
-    s.add("L3-06b", L, "经典皮肤主题名（发现项）", True,
-          "与工程版保持一致（待确认）",
+    s.add("L3-06b", L, "经典皮肤主题名品牌合规", not hit_classic,
+          "经典皮肤不含 Tier1 禁用词",
           f"经典皮肤仍含「深空蓝科技」={hit_classic}",
-          "复刻参考 UI 保留原词，是否统一为「深空蓝」需用户点头；未擅自修改",
-          warn=hit_classic, pri="P2")
+          "已与工程版统一为「深空蓝」（用户 2026-11-27 确认）。")
 
 
 # ---------------------------------------------------------------- L4
@@ -819,10 +818,10 @@ def write_report(s: Suite, args):
         lines.append(f"- `screenshots/{x}`")
 
     lines += ["", "## 七、遗留风险与待确认", "",
-              "1. 经典皮肤主题名「深空蓝科技」为品牌门禁 Tier1 禁用词（工程版已改为「深空蓝」）；是否统一需用户点头。",
+              "1. [已修复] 经典皮肤主题名「深空蓝科技」→「深空蓝」，与工程版统一（用户 2026-11-27 确认）。",
               "2. 经典 4.0 写接口缺必填参数校验，误请求可改写项目数据（见下方事件记录），建议后续修复。",
               "3. 误触发产生的空项目 `AIAgent-clone\\user_data\\20261126_201423\\` 按红线未删除，待用户决定。",
-              "4. 工程版 SPA catch-all 会吞掉未知 `/api` GET 并返回 200 HTML（L0-11 发现项），建议加 /api 前缀显式 404。",
+              "4. [已修复] SPA catch-all 对未命中的 /api 前缀返回 404 JSON（见 L0-11 真实断言）。",
               "5. 每轮回归新增 1 个离线示例项目（含 8 条 job），按红线未删除；本轮 ID 见报告首页表格。",
               "6. 2 套布局外壳 / 43 处硬编码颜色 / 默认主题仍 paper / 误建目录未删 —— 沿用上轮待办。",
               "", "## 八、验收过程事件", "", INCIDENT]

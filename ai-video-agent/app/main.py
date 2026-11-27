@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config, db
@@ -132,6 +132,16 @@ if config.WEB_DIST_DIR.exists() and any(config.WEB_DIST_DIR.iterdir()):
 
     @app.get("/{full_path:path}")
     def spa(full_path: str):
+        # 未知 /api/* 且未被上方任何真实路由命中时，显式返回 404 JSON。
+        # 否则前端拼错接口会拿到 index.html（200 text/html），res.json() 直接报错、
+        # 排查困难。注意：/classic/api/* 由独立子应用承载，不经过这里；
+        # 非 /api 前缀一律按 SPA history 路由处理（前端路由 + 静态资源）。
+        if full_path == "api" or full_path.startswith("api/"):
+            return JSONResponse(
+                status_code=404,
+                content={"detail": "接口不存在",
+                         "path": "/" + full_path,
+                         "hint": "工程版接口以 /api/ 开头；前端页面请访问 / 而非 /api/"})
         # 静态文件优先（brand/ 等 vite public 资源），否则回落 SPA 入口。
         # 只挂载 /assets 会让 /brand/logo.svg 被当成路由返回 index.html（破图）。
         if full_path:
