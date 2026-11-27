@@ -38,8 +38,7 @@ ABS_PATH = re.compile(r"(?<![A-Za-z0-9_/])[A-Za-z]:[\\/][^\s\"']+")
 SYSTEM_FONT = re.compile(r"C:[\\/]Windows[\\/]Fonts", re.I)
 
 REQUIRED = [
-    "启动.bat", "说明.md", "爆款口播智能体.exe",
-    "叙影.exe",
+    "启动.bat", "说明.md", "叙影.exe",
     "resources/app/package.json", "resources/app/main.cjs",
     "resources/app/splash.html", "resources/app/app.ico",
     "runtime/python.exe", "runtime/python311.dll",
@@ -120,16 +119,19 @@ def main() -> int:
         if "python.exe" in t and "%PY%" not in t:
             issues.append("启动.bat 疑似写死了解释器路径")
 
-    print("\n--- 3b. 原生 exe 启动壳 ---")
-    exep = root / "爆款口播智能体.exe"
-    if exep.exists():
-        sz = exep.stat().st_size / 1024 / 1024
-        ok = sz > 1 and exep.suffix.lower() == ".exe"
-        print(f"  {'OK  ' if ok else 'FAIL'} 爆款口播智能体.exe ({sz:.1f} MB, 单文件无黑框)")
-        if not ok:
-            issues.append("exe 启动壳体积异常")
+    print("\n--- 3b. 启动项唯一性（ADR-0028：仅 叙影.exe）---")
+    legacy = root / "爆款口播智能体.exe"
+    if legacy.exists():
+        print("  FAIL 残留已废弃的托盘启动壳 爆款口播智能体.exe")
+        issues.append("启动项未收敛：仍含 爆款口播智能体.exe")
     else:
-        print("  INFO 未含 exe（仅 启动.bat 入口）；如已集成构建器应为 FAIL")
+        print("  OK   无旧托盘启动壳残留")
+    rd = root / "说明.md"
+    if rd.exists() and "爆款口播智能体.exe" in rd.read_text("utf-8", errors="ignore"):
+        print("  FAIL 说明.md 仍宣传旧启动壳")
+        issues.append("说明.md 未同步唯一启动项")
+    else:
+        print("  OK   说明.md 启动项描述已同步")
 
     print("\n--- 3c. Electron 原生桌面窗口 ---")
     dexe = root / "叙影.exe"

@@ -90,7 +90,7 @@ def _copyfile(src: Path, dst: Path) -> None:
 
 
 def build_python_runtime() -> None:
-    print("[1/8] 自带 Python 运行时")
+    print("[1/7] 自带 Python 运行时")
     rt = OUT / "runtime"
     rt.mkdir(parents=True, exist_ok=True)
     for d in ("DLLs", "Lib", "libs", "include", "Scripts", "tcl"):
@@ -130,7 +130,7 @@ def build_python_runtime() -> None:
 
 
 def build_server() -> None:
-    print("[2/8] 工程版服务端")
+    print("[2/7] 工程版服务端")
     srv = OUT / "server"
     srv.mkdir(parents=True, exist_ok=True)
     for d in ("app", "adapters", "license", "migrations"):
@@ -152,7 +152,7 @@ def build_server() -> None:
 
 
 def build_classic() -> None:
-    print("[3/8] 经典 4.0 皮肤")
+    print("[3/7] 经典 4.0 皮肤")
     cl = OUT / "classic"
     cl.mkdir(parents=True, exist_ok=True)
     for f in ("app.py", "config.json"):
@@ -175,7 +175,7 @@ def build_classic() -> None:
 
 
 def build_bin(with_ffmpeg: bool) -> None:
-    print("[4/8] 自带 ffmpeg")
+    print("[4/7] 自带 ffmpeg")
     b = OUT / "bin"
     b.mkdir(parents=True, exist_ok=True)
     if not with_ffmpeg:
@@ -229,9 +229,8 @@ README = """# 爆款口播智能体 · 零配置独立版
    - 不打开系统浏览器、不驻留托盘、单窗口单实例；
    - **关闭窗口即自动停止后台服务**，不留残留进程；
    - 授权校验、进入授权页、进入工作台均有过渡页（进度条 + 分步提示）。
-3. 备用入口（按需）：
-   - `爆款口播智能体.exe`：托盘 + 系统浏览器模式（无黑框启动壳）；
-   - `启动.bat`：命令行模式，关闭黑框即停止服务。
+3. 备用入口（命令行模式，按需）：
+   - `启动.bat`：命令行模式，关闭黑框即停止服务（改端口、查看日志时用）。
 4. 如需在浏览器中使用：服务运行后打开
    http://127.0.0.1:8765/ （工程版，6 主题）
    或 http://127.0.0.1:8765/classic/ （经典 4.0 皮肤，免登录）。
@@ -245,9 +244,9 @@ README = """# 爆款口播智能体 · 零配置独立版
 ## 包内有什么
 | 目录 | 内容 |
 |---|---|
-| `叙影.exe` | **主入口**：Electron 原生桌面窗口（单实例、关窗停服务） |
+| `叙影.exe` | **唯一启动项**：Electron 原生桌面窗口（单实例、关窗停服务） |
+| `启动.bat` | 备用命令行入口（改端口 / 查看日志，关闭黑框即停服务） |
 | `resources/app/` | 桌面窗口主进程、启动过渡页、品牌图标（logo / ico） |
-| `爆款口播智能体.exe` | 备用：无黑框启动壳（托盘 + 浏览器） |
 | `runtime/` | 自带 CPython 3.11 与最小运行依赖 |
 | `server/` | 工程版服务端 + 已构建前端 `app/web_dist/` |
 | `classic/` | 经典 4.0 皮肤（页面 / 素材 / 字体） |
@@ -380,7 +379,7 @@ def sync_deps() -> None:
 
 
 def build_entry() -> None:
-    print("[5/8] 入口与说明")
+    print("[5/7] 入口与说明")
     sanitize_package()
     sync_deps()
     (OUT / "启动.bat").write_text(LAUNCHER, encoding="utf-8")
@@ -405,7 +404,7 @@ def make_desktop_icon(dst: Path) -> None:
 def build_desktop() -> None:
     """组装 Electron 原生桌面窗口层（ADR-0025）：零网络，从构建机离线包解压。"""
     import zipfile
-    print("[6/8] Electron 原生桌面窗口")
+    print("[6/7] Electron 原生桌面窗口")
     if not ELECTRON_ZIP.exists():
         print("  [警告] 缺少 Electron 离线运行时包，跳过桌面窗口（启动.bat / exe 仍可用）")
         return
@@ -469,18 +468,11 @@ def main() -> int:
     build_bin(not a.no_ffmpeg)
     build_entry()
     build_desktop()
-    # 原生 exe 启动壳（PyInstaller 只在构建机使用，产物为包根单个 exe）
-    try:
-        import subprocess as _sp
-        _r = _sp.run([sys.executable, str(HERE / "exe壳" / "build_exe.py")],
-                     cwd=str(HERE / "exe壳"))
-        if _r.returncode != 0:
-            print("  [警告] exe 启动壳编译失败（不影响零配置包，启动.bat 仍可用）")
-    except Exception as _e:
-        print("  [警告] exe 启动壳跳过:", _e)
+    # 启动项已收敛为唯一入口 叙影.exe（ADR-0028）：
+    # 不再编译托盘启动壳 爆款口播智能体.exe，也不再引入 PyInstaller 构建步骤。
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     files = sum(1 for p in OUT.rglob("*") if p.is_file())
-    print(f"\n[8/8] 构建完成: {files} 文件 / {total / 1024 / 1024:.1f} MB")
+    print(f"\n[7/7] 构建完成: {files} 文件 / {total / 1024 / 1024:.1f} MB")
     print("接下来请运行: python release_check.py")
     return 0
 
