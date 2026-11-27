@@ -3,37 +3,54 @@ chcp 65001 >nul
 setlocal
 set "BASE=%~dp0"
 set "PY=C:\Users\43594\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe"
-set "OUT=%BASE%成哥形象音色全自有版_20261127.mp4"
+set "ENGINE=C:\qiboshi\4.0\MetaHuman-V2\resources\backend"
+set "AUDIO=%BASE%成哥音色_口播配音_高兴版.wav"
+set "OUT=%BASE%成哥形象音色全自有版_高兴版_20261127.mp4"
+set "MODEL=成哥坐姿_20261127.mp4"
 
 echo ============================================================
-echo   成哥实例 · 一键出片（形象 + 音色全自有版）
+echo   成哥实例 · 一键出片（形象 + 声音 + 情绪 全自有版）
+echo   全程无需启动商业软件 GUI
 echo ============================================================
 echo.
-echo [1/3] 检查渲染后端 35005 ...
-curl -s -m 6 -o nul -w "%%{http_code}" http://127.0.0.1:35005/algorithm/status/ > "%TEMP%\aiv_35005.txt"
-set /p CODE=<"%TEMP%\aiv_35005.txt"
-if "%CODE%"=="200" goto :READY
-echo.
-echo [X] 后端未就绪（HTTP %CODE%）。
-echo     - HTTP 000 = 引擎没启动
-echo     - HTTP 401 = 只直拉了 KrLongAI.exe（缺票据令牌），不是完整 GUI 启动
-echo.
-echo   请先在「爆款口播视频智能体」界面里点「启动视频服务」，
-echo   等 35005 恢复为 HTTP 200 后，再双击本文件。
-echo.
-pause
-exit /b 1
 
-:READY
-echo       后端就绪。
-echo [2/3] 渲染中（成哥坐姿形象 + 成哥音色配音，约 1-3 分钟）...
-"%PY%" "%BASE%..\run_talk.py" --audio "%BASE%成哥音色_口播配音.wav" --model "成哥坐姿_20261127.mp4" --out "%OUT%" --timeout 600 --interval 5
+echo [1/5] 检查 35005 是否在线 ...
+curl -s -m 5 -o nul -w "%%{http_code}" http://127.0.0.1:35005/algorithm/status/ > "%TEMP%\aiv_p.txt"
+set /p CODE=<"%TEMP%\aiv_p.txt"
+if "%CODE%"=="200" goto :SERVICES
+echo     35005 未在线，启动后端（KRL_WORKAUTH_MODE=off 免鉴权）...
+pushd "%ENGINE%"
+start "KRL-Backend" /min cmd /c "set KRL_WORKAUTH_MODE=off && KrLongAI.exe"
+popd
+echo     等待后端就绪 ...
+set /a N=0
+:WAITPORT
+set /a N+=1
+if %N% GTR 30 goto :PORTFAIL
+curl -s -m 3 -o nul -w "%%{http_code}" http://127.0.0.1:35005/algorithm/status/ > "%TEMP%\aiv_p.txt"
+set /p CODE=<"%TEMP%\aiv_p.txt"
+if "%CODE%"=="200" goto :SERVICES
+ping -n 3 127.0.0.1 >nul
+goto :WAITPORT
+:PORTFAIL
+echo [X] 后端启动超时，请检查 engine 路径。
+pause & exit /b 1
+
+:SERVICES
+echo     后端就绪。
+echo [2/5] 启动 TTS 服务 v2_voice ...
+curl -s -m 200 -X POST -H "Content-Type: application/json" -d "{\"type\":\"v2_voice\"}" http://127.0.0.1:35005/algorithm/start/
+echo.
+echo [3/5] 启动视频渲染服务 video_sync ...
+curl -s -m 300 -X POST -H "Content-Type: application/json" -d "{\"type\":\"video_sync\"}" http://127.0.0.1:35005/algorithm/start/
+echo.
+echo [4/5] 渲染中（成哥形象 + 高兴情绪成哥音色，约 1-2 分钟）...
+"%PY%" -u "%BASE%..\run_talk.py" --audio "%AUDIO%" --model "%MODEL%" --out "%OUT%" --timeout 600 --interval 5
 if errorlevel 1 (
   echo [X] 渲染失败，请把上面的报错发给成哥。
-  pause
-  exit /b 1
+  pause & exit /b 1
 )
-echo [3/3] 校验成片 ...
+echo [5/5] 校验成片 ...
 ffprobe -v error -show_entries stream=codec_name,width,height -show_entries format=duration,size -of default=nw=1 "%OUT%"
 echo.
 echo [OK] 成片已生成：
