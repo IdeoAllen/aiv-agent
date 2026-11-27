@@ -4,8 +4,10 @@ setlocal
 set "BASE=%~dp0"
 set "PY=C:\Users\43594\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe"
 set "ENGINE=C:\qiboshi\4.0\MetaHuman-V2\resources\backend"
-set "AUDIO=%BASE%成哥音色_口播配音_高兴版.wav"
-set "OUT=%BASE%成哥形象音色全自有版_高兴版_20261127.mp4"
+rem 情绪与文案匹配：商业爆款案例口播用「激昂」（有气势/号召力），
+rem 不要用「高兴」（喜庆轻浮）；想换沉稳干货调就改成 _平静版.wav
+set "AUDIO=%BASE%成哥音色_口播配音_激昂版.wav"
+set "OUT=%BASE%成哥形象音色全自有版_激昂版_20261127.mp4"
 set "MODEL=成哥坐姿_20261127.mp4"
 
 echo ============================================================
@@ -44,7 +46,7 @@ echo.
 echo [3/5] 启动视频渲染服务 video_sync ...
 curl -s -m 300 -X POST -H "Content-Type: application/json" -d "{\"type\":\"video_sync\"}" http://127.0.0.1:35005/algorithm/start/
 echo.
-echo [4/5] 渲染中（成哥形象 + 高兴情绪成哥音色，约 1-2 分钟）...
+echo [4/5] 渲染中（成哥形象 + 激昂情绪成哥音色，约 1 分钟）...
 "%PY%" -u "%BASE%..\run_talk.py" --audio "%AUDIO%" --model "%MODEL%" --out "%OUT%" --timeout 600 --interval 5
 if errorlevel 1 (
   echo [X] 渲染失败，请把上面的报错发给成哥。

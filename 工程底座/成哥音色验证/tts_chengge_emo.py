@@ -2,15 +2,24 @@
 """成哥音色 · 带情绪配音合成（IndexTTS 2.0）
 
 用法：
-    python tts_chengge_emo.py                 # 默认 高兴 / 1.0 语速
-    python tts_chengge_emo.py --emo 高兴 --speed 1.05 --tag 高兴版
-    python tts_chengge_emo.py --emo 平静 --tag 平静版
+    python tts_chengge_emo.py                          # 默认 激昂 / 1.08 语速
+    python tts_chengge_emo.py --emo 激昂 --speed 1.08 --tag 激昂版
+    python tts_chengge_emo.py --emo "沉稳笃定、有煽动性地讲商业案例" --tag 笃定版
+    python tts_chengge_emo.py --emo 平静 --speed 1.05 --tag 平静版
 
-关键：/audio/generate/ 的 version=2 分支会读 emo 字段，只有「正常」被转成
-空串（中性）；其它情感原样传给 TTSVersion2Config，才真正带情绪。
-可选情感（前端 feelOptions）：正常 / 高兴 / 平静 / 伤心 / 生气 / 嫌弃。
+关键：引擎 IndexTTS2 用 qwen0.6bemo4-merge 做文本情绪理解（config.yaml 的
+qwen_emo_path），emo 字段是**自然语言情绪描述**，不是固定枚举。
+前端 feelOptions 的「正常/高兴/平静/伤心/生气/嫌弃」只是 UI 预设词，
+后端 version=2 分支把 emo 原样透传，只有「正常」被转成空串（中性）。
+=> 可以传更贴合内容的短描述，如「激昂」「笃定有力」「郑重」等。
 
-链路：POST /audio/generate/ (prompt_audio=成哥音色URL, emo=<情感>)
+情绪与内容匹配（本例文案：AI 商业爆款口播，钩子+真实案例+可复制承诺）：
+  - 「高兴」= 愉悦/笑意  -> 讲别人狂赚 270 万美元显得轻浮、幸灾乐祸，不搭
+  - 「激昂」= 有气势/号召力 -> 匹配爆款口播的煽动性，推荐
+  - 「平静」= 沉稳有分量  -> 偏干货、老板讲案例的稳版，备选
+  - 「生气/伤心/嫌弃」   -> 语义与内容冲突，不要用
+
+链路：POST /audio/generate/ (prompt_audio=成哥音色URL, emo=<情绪描述>)
       -> 轮询 /audio/progress/ -> 下载 wav
 只做 TTS 合成，不碰历史项目数据；产物放工程底座/成哥音色验证/。
 """
@@ -29,7 +38,8 @@ PROMPT_URL = ("http://127.0.0.1:35005/files/%E5%8F%82%E8%80%83%E9%9F%B3%E9%A2%91
 TEXT = ("普通的人也能靠AI在30天内狂赚270万美元。"
         "这不是什么科幻剧情，而是一个叫做Sinorities的国外播助，"
         "真实干出来的事情。更关键的是他们用的方法90%的人都能够照搬。")
-EMOTIONS = ["正常", "高兴", "平静", "伤心", "生气", "嫌弃"]
+# 仅作提示，不做 choices 限制：emo 支持任意自然语言情绪描述
+PRESETS = ["正常", "高兴", "平静", "伤心", "生气", "嫌弃"]
 
 
 def post(path, payload, timeout=30):
@@ -47,9 +57,11 @@ def get(path, timeout=10):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--emo", default="高兴", choices=EMOTIONS)
-    ap.add_argument("--speed", type=float, default=1.05)
+    ap.add_argument("--emo", default="激昂",
+                    help="情绪描述（自然语言，可自由指定）；预设：%s" % "/".join(PRESETS))
+    ap.add_argument("--speed", type=float, default=1.08)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--text", default=TEXT, help="自定义口播文案")
     ap.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
     tag = a.tag or a.emo
@@ -63,9 +75,9 @@ def main():
 
     payload = {
         "version": "2",                 # IndexTTS 2.0（v2_voice_status=open）
-        "emo": a.emo,                  # ★ 情感：非「正常」才真正生效
+        "emo": a.emo,                  # ★ 情绪描述：非「正常」才真正生效
         "tts_type": "direct",
-        "text": TEXT,
+        "text": a.text,
         "speed": a.speed,
         "prompt_audio": PROMPT_URL,     # 成哥本人音色
         "pause": {"pause1": 0, "pause2": 0},
@@ -97,7 +109,7 @@ def main():
             print("[落盘]", dst, dst.stat().st_size, "bytes")
             (OUT / ("tts_result_%s.json" % tag)).write_text(
                 json.dumps({"url": url, "local": str(dst), "emo": a.emo,
-                            "speed": a.speed, "text": TEXT},
+                            "speed": a.speed, "text": a.text},
                            ensure_ascii=False, indent=2), encoding="utf-8")
             return 0
         time.sleep(3)
