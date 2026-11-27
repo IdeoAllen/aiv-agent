@@ -1,116 +1,158 @@
-# 爆款口播智能体 · 工程底座
+# 爆款口播智能体 · 工程底座（当前有效地图）
 
-> 建立时间：2026-11-26 18:10
-> 作用：把「系统在哪、数据在哪、之前产物在哪、怎么调度」一次性说清，避免东西散落找不到。
-> 本目录全部为**新增文件**，未移动/改名/删除任何原有文件。
+> 更新：2026-11-27 17:20 归整重写。11-26 老版本完整备份在 `归整备份_20261127_172458\README.md`。
+> **定位**：本目录 = **开发验证工具集 + 正式交付包的构建区**，不是产品包本体，也不进客户交付。
+> **唯一交付物**：`发行包\爆款口播智能体\`（双击 `叙影.exe` 走 Electron 原生窗口）。
+> **两条判据**：产品核心定义见根目录 `.workbuddy\memory\MEMORY.md` 首节；判断「功能有没有做」
+> 只看 `ai-video-agent\adapters\contracts\capabilities.json`，不凭 UI 猜。
 
-## 一、之前的产物都放在哪里（回答「之前没建工作目录」）
+---
 
-我此前确实**没有在 5.8 里建过工作目录**，只在 5.8 根下放过 2 个 mp4。所有中间产物都在 WorkBuddy 平台自动分配的**会话工作区**（不是我手动建的，也不在 5.8）：
+## 一、当前目录地图（一级子项全量分类）
 
-| 内容 | 实际路径 |
+24 个目录 + 6 个根文件，按「该不该动」分 5 类。**A / B 是资产，C / D / E 是可归档或可清的过程物**。
+
+### A. 交付与核心工具（长期保留，勿动）
+
+| 项 | 内容 | 说明 |
+|---|---|---|
+| `发行包\` | 905 MB / 3722 文件 | 构建区 + 交付包体，结构见第四节 |
+| `全站验收\` | 13 文件 | `run_acceptance.py`（83 项）+ 用例 md + 报告 + `acceptance_result.json` + 7 张实测截图 |
+| `成哥音色验证\` | 140 MB / 29 文件 | **核心资产**：3 条成哥全自有成片、TTS 脚本、抽帧、`model_build\` 数字人模型 |
+| `src-tts\` | 192 文件 | IndexTTS-1.5 源码（182 py）+ `config.yaml`（`qwen_emo_path` 自然语言情绪的来源） |
+| `run_talk.py` | 调度脚本 | wav → 数字人成片（开发验证用，商业引擎链） |
+| `启动底座.bat` | 开发入口 | 一键起 8765 统一底座（hermes venv，仅本机开发） |
+| `复刻系统分层架构.html` | 7.1 KB | 11-27 从 `媒体样片快照\` 移入保留，标题「AI 短视频智能体系统分层架构」，属口播 |
+| `本地API速查.md` | 3.4 KB | 商业引擎 35005 已验证接口与参数坑位（历史参考） |
+| `源目录资产清单.md` | 3.6 KB | `C:\qiboshi\4.0\MetaHuman-V2` 分层盘点（历史参考） |
+
+### B. 会话取证 / 参考（只读，勿动）
+
+| 项 | 内容 | 说明 |
+|---|---|---|
+| `asar_dump\` | 381 个 js | 4.0 `app.asar` 解出的前端源码，反推 `/audio/generate/`、`emo` 参数的唯一依据 |
+| `config-snapshot\` | 4 文件 | 4.0 更新配置 / 版本 / 后端日志快照 |
+| `会话素材\` | 96.9 MB / 9 文件 | 会话下载样片（`.gitignore` 已排除） |
+| `本次会话产物\` | 40 文件 | 路由清单 / 抽帧 / 轮询脚本等副本 |
+| `历史会话日志\` | 3 个 md | 11-24 / 11-25 / 11-26 三天日志 |
+
+### C. 改动前备份（12 个，均**未入 git**，可归档 / 可恢复）
+
+`6主题改造备份_20261126_1915`、`底座收敛备份_20261126_1950`、`移动端样式修复备份_20261126_1930`、
+`零配置独立包改造备份_20261127_1200`、`封面AI标题降级修复备份_20261127_1152`、
+`保留项收尾备份_20261127_1246`、`底栏粘底修复备份_20261127_1330`、`底栏修复备份_20261127_140020`、
+`桌面窗口与过渡页备份_20261127_145149`、`品牌logo备份_20261127_154526`、
+`清理备份_20261127_164604`（**7593 文件 SHA256 清单，重点保留**）、`归整备份_20261127_172458`（本次）。
+
+> 合计约 31 MB。命名规律 `*备份_<时间戳>`，`.gitignore` 的 `**/*备份_*/` 已排除。
+> 其中 `清理备份` 与 `底栏修复备份` 含 5.8/5.9 分家前的完整 SHA256 清单与源码快照，是三重保险之一。
+
+### D. 验证截图（2 个，纯 png，可归档）
+
+`底座收敛验证\`（6 张）、`移动端修复验证\`（14 张）—— 均为历史回归证据，不参与构建。
+
+### E. 临时（可清）
+
+`__pycache__\`（1 个 `.pyc`，`.gitignore` 已排除）。
+
+---
+
+## 二、核心资产落位（对齐产品北极星）
+
+成哥定义：**视频服务 + 音频服务 + 预制声音模型 / 视频形象 → 爆款内容拆解 → 重新打包生产口播视频；
+严格按业务流程设计，业务与数据双闭环**。11-27 清理复核 14/14 全在保留区：
+
+| 主链路环节 | 落位 |
 |---|---|
-| 会话工作区（所有临时脚本/解析结果） | `C:\Users\43594\WorkBuddy\spaces\2026_11_26_13-20-38\` |
-| `app.asar` 解出的前端 js（377 个） | `…\spaces\2026_11_26_13-20-38\asar_dump\` |
-| 前端 API 路由清单 / 文件清单 | `…\asar_routes.txt` / `asar_files.txt` |
-| 渲染轮询脚本 / 抽帧 / 界面截图 | `…\watch_render.py` / `real_talk_frame.png` / `real_instance_shot.png` |
-| 测试成片（源） | `C:\Users\43594\Desktop\爆款口播视频智能体数据\数字人视频\2026_11_26_17_47_15_651710.mp4` |
-| 测试成片（已复制进 5.8） | `5.8爆款口播智能体\真实口播测试视频_20261126_1747.mp4` |
-| 工作日志 | `5.8爆款口播智能体\.workbuddy\memory\2026-11-26.md` |
+| 视频 / 音频服务路由 | `ai-video-agent\app\routers\` |
+| 预制音色（声音模型） | `ai-video-agent\app\static_media\voices\`、`voice_samples\` |
+| 预制形象（数字人） | `static_media\avatars\`、`工程底座\成哥音色验证\model_build\` |
+| 业务流程（5 章） | `ai-video-agent\webapp\src\steps\`、`stores\flow.ts` |
+| 音频服务源码 | `工程底座\src-tts\` |
+| 成片调度 | `工程底座\run_talk.py` |
+| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 36 / ui_only 26 / display 3 / local 1） |
+| 零配置运行时 | 发行包 `bin\ffmpeg` + `runtime\` |
 
-→ 已把上述**会话产物副本**收进 `工程底座\本次会话产物\`，原始 spaces 目录保持不动。
+⚠️ **诚实边界**：生产段已通，但输入端「爆款链接拆解」与末端「发布 / 数据回流」仍是 `ui_only`，
+**数据闭环尚未闭合**，勿误判为「功能已全实现」。详见根目录 `项目经验总结_20261127.md` 第六节。
 
-## 二、四块地盘，别混
+---
 
-| 地盘 | 路径 | 是什么 |
-|---|---|---|
-| 系统安装目录 | `C:\qiboshi\4.0\MetaHuman-V2\` | 商业软件发布包（**从未搬动**） |
-| 用户数据目录 | `C:\Users\43594\Desktop\爆款口播视频智能体数据\` | 素材/音色/字幕/TTS音频/成片，软件运行时读写 |
-| 5.8 项目目录 | `C:\Users\43594\Desktop\5.产品\5.8爆款口播智能体\` | 本工程：参考素材、测试成片、`craft-anything`、本底座 |
-| 会话工作区 | `C:\Users\43594\WorkBuddy\spaces\<时间戳>\` | 平台临时区，换会话会变，**不要当资产库** |
+## 三、怎么跑（启动项已收敛，ADR-0028）
 
-## 三、本目录结构
+**唯一正式入口**：双击 `发行包\爆款口播智能体\叙影.exe`（Electron 原生窗口，对标 4.0，
+单实例锁 + 主进程守护后端 + 关窗停服务 + 外链拦截 + 启动过渡页）。
+
+- 命令行备用：`发行包\爆款口播智能体\启动.bat`（改端口 / 看日志）
+- 本机开发态：`工程底座\启动底座.bat` 起 8765 统一底座（工程版 `/` 需 `review_v9 / ReviewV9!2026`，
+  经典皮肤 `/classic/` 免登录）
+- **已移除**：`爆款口播智能体.exe` 托盘启动壳、`发行包\exe壳\`（PyInstaller 构建源码），
+  `release_check.py` 有「3b 启动项唯一性」门禁，旧壳残留即 FAIL。
+- ⚠️ 从 WorkBuddy 会话内启动 exe 需 `env -u ELECTRON_RUN_AS_NODE`（桌面端会继承 `=1`，
+  否则被当 Node 跑报 `bad option`）；客户双击不受影响。
+
+> 商业引擎 35005 / 9880 及 `C:\qiboshi\4.0\MetaHuman-V2` **仅开发验证用，产品零依赖、只读、不启动复刻对象**。
+
+---
+
+## 四、发行包结构（`build_release.py` 一键复现，约 905 MB / 3722 文件）
 
 ```
-工程底座/
-├── README.md              ← 本文件（项目地图）
-├── 本地API速查.md          ← 127.0.0.1:35005 接口与实测参数
-├── 源目录资产清单.md       ← C:\qiboshi\4.0\MetaHuman-V2 盘点结果
-├── run_talk.py            ← 可直接运行的调度脚本（wav → 数字人成片）
-├── config-snapshot/       ← 更新配置/版本/后端日志快照（4 个小文件）
-├── src-tts/               ← IndexTTS-1.5 完整源码（181 个 .py）+ 启动入口 + 文档
-└── 本次会话产物/          ← 路由清单、抽帧、轮询脚本等副本
+发行包\
+├── build_release.py          # 7 步组装：runtime / server / classic / bin / data / 桌面窗口
+├── release_check.py          # 分级门禁 HARD(本机路径/商业引擎名)=0；WARN(可选 provider 常量)
+├── brand-preview.png         # 品牌规范预览
+├── 桌面窗口\                  # Electron 源码：main.cjs / splash.html / package.json
+│   └── make_brand.py         # ★品牌唯一真源：一组 48×48 坐标 → SVG / ICO / PNG
+└── 爆款口播智能体\            # ★交付包体（.gitignore 排除，可复现、不入库）
+    ├── 叙影.exe               # 唯一入口（Electron 运行时）
+    ├── 启动.bat               # 命令行备用
+    ├── 说明.md
+    ├── runtime\               # 自带 CPython 3.11 + 精简依赖
+    ├── bin\                   # ffmpeg / ffprobe
+    ├── server\                # 工程版后端 + web_dist + 87MB 素材库
+    ├── classic\               # 4.0 经典皮肤
+    ├── resources\app\         # 桌面窗口主进程 / 启动过渡页 / brand\
+    └── data\                  # 包内运行期数据（首次启动自动播种账号与离线授权）
 ```
 
-共 201 个文件 / 4.92 MB。**全部是文本、源码、小配置**，未复制任何模型权重、exe、dll、Python 环境、音频素材。
+真发客户前跑 `python 工程底座\发行包\build_release.py --clean`，清掉残留旧 hash 静态文件得纯净初始态。
 
-## 四、源码结论（重要修正）
+---
 
-之前说「本机全无源码」不准确，正确结论：
+## 五、历史结论归档（11-26 老 README 精华，均为开发验证、非产品运行时）
 
-- ✅ **有完整源码**：TTS 子系统 `resources\backend\tts-2\indextts\` —— 开源 **IndexTTS-1.5**，181 个 `.py`，已收进 `src-tts\indextts\`。
-- ⚠️ **半开源**：`kelong_tts2.cp310-win_amd64.pyd`、`infer_v2…pyd` 是厂商编译模块，无源码。
-- ❌ **无源码**：主程序 `爆款口播视频智能体.exe`（Electron）、`resources\app.asar`（377 个构建后 js）、`backend\KrLongAI.exe`（PyInstaller，业务逻辑在内嵌 PYZ）、数字人渲染算法。需向供应商索取。
-- ❌ `craft-anything\projects\` 仍为空，ArtCraft 复刻未产出。
+<details>
+<summary>点开：四块地盘 / 源码结论 / 35005 调度 / 早期踩坑</summary>
 
-## 五、怎么跑
+- **四块地盘**：系统安装目录 `C:\qiboshi\4.0\MetaHuman-V2\`（商业包，从未搬动）；
+  用户数据目录 `桌面\爆款口播视频智能体数据\`；5.8 项目目录；WorkBuddy 会话区（临时，勿当资产库）。
+- **源码结论**：TTS 子系统 = 开源 IndexTTS-1.5（181 py，已收进 `src-tts\`）；
+  `kelong_tts2.*.pyd` 等为厂商编译模块无源码；主程序 exe / `app.asar` / `KrLongAI.exe` / 数字人算法无源码。
+- **音频链路**：`/audio/generate/` 完整参数、`prompt_audio` 必须 HTTP URL、`KRL_WORKAUTH_MODE=off`
+  免鉴权开关、`POST /algorithm/start/` 起 v2_voice / video_sync、`emo` 自然语言情绪、
+  内置模型目录 `_internal\免训练数字人模型\` —— 全部细节见 `.workbuddy\memory\2026-11-27.md`
+  与 `本地API速查.md`。
+- **已作废的早期结论**：「必须开 GUI 才能拿 token」（被 `KRL_WORKAUTH_MODE=off` 推翻）、
+  「必须 hermes python 启动 / 依赖 Ollama」（被零配置独立包推翻）、「本机全无源码」（部分有）。
 
-前提：口播系统已在运行（主窗口 + `KrLongAI.exe` 监听 35005 + TTS 9880）。
+</details>
 
-```bash
-# 用已有 wav 出片（本地路径会自动放进 tts音频 目录）
-python 工程底座\run_talk.py --audio "C:\path\to\voice.wav"
+---
 
-# 指定数字人模型 + 另存成片
-python 工程底座\run_talk.py --audio <wav或URL> --model "站立测试数字人.mp4" --out "D:\out\成片.mp4"
-```
+## 六、索引
 
-已实测：`2026_11_26_17_47_15_651710.mp4`，20.39s / 1080×1920 / H.264+AAC / 67.3MB，解码无错，画面为站立男数字人户外口播（带「仅供测试 不可商用」水印）。
+| 文档 | 作用 |
+|---|---|
+| 根目录 `.workbuddy\memory\MEMORY.md` | 产品北极星 / 形态红线 / 底座约定 / 工程约定（**最高优先级**） |
+| 根目录 `5.8工作目录总览.md` | 5.8 顶层与 5.8 / 5.9 分家记录（第五节为当前有效） |
+| 根目录 `项目经验总结_20261127.md` | **本次归整产出**：四阶段演进 / 架构决策 / 踩坑经验 / 缺口与下一步 |
+| 根目录 `项目文件复制清单_20261126.md` | 11-26 归档复制与 MD5 校验明细（历史快照） |
+| `工程底座\全站验收\全站测试用例.md` | 83 项用例定义 |
+| `ai-video-agent\docs\DECISIONS\` | 主线 ADR-0002 ~ 0021 决策记录（0001 在废弃 `_archive_canvas\`，0022+ 仅见提交信息/日志，缺文件） |
+| `ai-video-agent\docs\` | 系统架构、方案 D、离线路径、品牌与 UI 盘点等设计文档 |
 
-## 六、还没做
+---
 
-- `/audio/generate/`（文案 → TTS）参数未确认：9880 只暴露 gradio 根路由、35005 未开放 openapi；空 body 报 `int(None)`。线索见 `src-tts\examples\cases.jsonl`（`prompt_audio` / `text` / `emo_mode`）与 `本地API速查.md`。
-- 完整链路「文案 → TTS → 数字人」尚未跑通，当前脚本只覆盖「已有 wav → 数字人」。
-- 大件资产（gpt.pth 3.48GB、s2mel.pth 1.2GB、w2v-bert 2.3GB×3、exe 204MB、py312 环境）**未复制**，需要时逐项确认后再搬。
-
-## 七、统一归档（18:36–18:37，用户「都拿过来 / 有用都一并搬进工作目录」）
-
-散落在 WorkBuddy 会话区与 D 盘的**项目本体 + 有用产物**已全部复制进 5.8 根目录统一管理，源目录一字未动。完整目录树与清单见：
-
-- `5.8工作目录总览.md`（根目录，总索引）
-- `项目文件复制清单_20261126.md`（批次 1：两个项目 + MD5 校验明细）
-
-本底座新增：`asar_dump/`（381 个前端 js）、`会话素材/`（downloads/downloads2/skill_test）、`历史会话日志/`（3 个 md）、`本次会话产物/`（补齐 33 个散落脚本/清单/截图）。排除浏览器临时 profile `edge_yuanbao_profile/`。
-
-## 八、底座收敛（19:45–19:55，用户「收底座」）
-
-**目标**：2 套 UI / 6 个主题 / 1 个底座。原先 8765（clone 单文件）与 8766（工程版）两个后端并存；且工程版 `config.PORT=8765` 与实测 8766 不一致，导致 `/api/health/engines` 把回拉地址指向 8765、探测返回 404、m40 静默降级。
-
-**做法**：找到 `hermes venv`（Python 3.11.15）同时具备两套依赖，用它跑**单一进程**，把经典皮肤作为子应用挂到 `/classic`。不装包、不反代、功能零损失。
-
-| 项 | 收敛前 | 收敛后 |
-|---|---|---|
-| 进程 | 2 个（8765 clone / 8766 工程版） | **1 个**（8765 统一底座） |
-| 端口 | 8765 + 8766 | **仅 8765**（8766 已释放） |
-| 工程版 UI | `http://127.0.0.1:8766/` | `http://127.0.0.1:8765/` |
-| 经典 4.0 UI | `http://127.0.0.1:8765/` | `http://127.0.0.1:8765/classic/` |
-| 经典 API | `/api/*` | `/classic/api/*`（51 条路由，子应用） |
-| 引擎自检 | `self_reachable=false` / HTTP 404 | **`self_reachable=true`** / `last_error={}` |
-
-**改动文件**（原文件备份在 `工程底座\底座收敛备份_20261126_1950\`）：
-
-- 新增 `ai-video-agent\app\legacy.py`：用 `spec_from_file_location` 把 `AIAgent-clone\app.py` 隔离加载成子应用挂到 `/classic`，两套项目都叫 `app` 也不会互相遮蔽；加载失败降级为诊断页，不拖垮主底座。
-- `ai-video-agent\app\main.py`：在 SPA catch-all **之前**注册 `/classic`；`/api/health` 暴露 `ui` / `legacy_ui` 状态。
-- `AIAgent-clone\static\index.html`：56 处绝对 URL 补 `/classic` 前缀，注入 fetch/XHR/img-src 运行时兜底，右下角加「⇄ 工程版」回跳入口。
-- `webapp\src\pages\SettingsPage.vue`：外观卡片加「打开 4.0 经典界面」按钮；已 `npm run build`（`vue-tsc` 通过）。
-- 新增 `工程底座\启动底座.bat`：一键启动。
-
-**一键启动**：双击 `工程底座\启动底座.bat`，或命令行：
-
-```bash
-cd 5.8爆款口播智能体\ai-video-agent
-AIV_PORT=8765 "C:\Users\43594\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8765
-```
-
-**登录**：工程版 `/` 需 `review_v9 / ReviewV9!2026`；经典皮肤 `/classic/` 免登录。
-**未动**：35005 / 9880 商业引擎、`AIAgent-clone\user_data` 历史数据（其中 `project.json` 仍含旧 WorkBuddy 绝对路径，未擅自批量改）、61872 那个无监听端口的无关进程。
+> 归整约定（2026-11-27）：**C / D / E 类为过程物**，如需物理归档到 `_归档\` 或清理，
+> 必须先列清单、等成哥明确点头，走回收站 / 可恢复方式，`.git` / `.workbuddy` / `.gitignore` 绝对不动。
