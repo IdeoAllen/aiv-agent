@@ -123,6 +123,11 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   border-top:1px solid var(--rule);background:var(--sheet);
   padding:11px 14px;margin-top:2px;border-radius:2px;
+  /* 章节内容超过一屏时（尤其 step3 音频+形象双栏、<=1100px 自然撑高），
+     粘在画布可视底部，避免被推到长内容最下方而看不到「上一章/下一章」。
+     sticky 相对 .canvas 滚动容器定位；wide 屏高度未超一屏时位置不变。 */
+  position:sticky;bottom:0;z-index:6;flex:none;
+  box-shadow:0 -6px 16px rgba(0,0,0,.10);
 }
 .saved{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ok);white-space:nowrap}
 .saved i{width:5px;height:5px;border-radius:50%;background:currentColor}

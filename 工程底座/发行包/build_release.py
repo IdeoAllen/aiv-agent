@@ -84,7 +84,7 @@ def _copyfile(src: Path, dst: Path) -> None:
 
 
 def build_python_runtime() -> None:
-    print("[1/6] 自带 Python 运行时")
+    print("[1/7] 自带 Python 运行时")
     rt = OUT / "runtime"
     rt.mkdir(parents=True, exist_ok=True)
     for d in ("DLLs", "Lib", "libs", "include", "Scripts", "tcl"):
@@ -124,7 +124,7 @@ def build_python_runtime() -> None:
 
 
 def build_server() -> None:
-    print("[2/6] 工程版服务端")
+    print("[2/7] 工程版服务端")
     srv = OUT / "server"
     srv.mkdir(parents=True, exist_ok=True)
     for d in ("app", "adapters", "license", "migrations"):
@@ -146,7 +146,7 @@ def build_server() -> None:
 
 
 def build_classic() -> None:
-    print("[3/6] 经典 4.0 皮肤")
+    print("[3/7] 经典 4.0 皮肤")
     cl = OUT / "classic"
     cl.mkdir(parents=True, exist_ok=True)
     for f in ("app.py", "config.json"):
@@ -169,7 +169,7 @@ def build_classic() -> None:
 
 
 def build_bin(with_ffmpeg: bool) -> None:
-    print("[4/6] 自带 ffmpeg")
+    print("[4/7] 自带 ffmpeg")
     b = OUT / "bin"
     b.mkdir(parents=True, exist_ok=True)
     if not with_ffmpeg:
@@ -216,9 +216,11 @@ endlocal
 README = """# 爆款口播智能体 · 零配置独立版
 
 ## 直接用
-1. 解压后**保持目录结构完整**（不要只拷 exe）。
-2. 双击 `启动.bat`。
-3. 浏览器打开 http://127.0.0.1:8765/ （工程版，6 主题）
+1. 解压后**保持目录结构完整**（不要只拷 exe，exe 依赖同级 runtime/ server/ 等目录）。
+2. **推荐**：双击 `爆款口播智能体.exe` —— 无黑框、自动起服务、自动打开界面，
+   右下角托盘图标右键可「打开工程版 / 打开经典版 / 查看日志 / 退出并停止服务」。
+3. 备用入口：双击 `启动.bat`（命令行窗口方式，关闭窗口即停止服务）。
+4. 浏览器打开 http://127.0.0.1:8765/ （工程版，6 主题）
    或 http://127.0.0.1:8765/classic/ （经典 4.0 皮肤，免登录）。
 
 工程版登录：`review_v9` / `ReviewV9!2026`
@@ -230,6 +232,7 @@ README = """# 爆款口播智能体 · 零配置独立版
 ## 包内有什么
 | 目录 | 内容 |
 |---|---|
+| `爆款口播智能体.exe` | 原生启动壳（单文件，无黑框，托盘退出即停服务） |
 | `runtime/` | 自带 CPython 3.11 与最小运行依赖 |
 | `server/` | 工程版服务端 + 已构建前端 `app/web_dist/` |
 | `classic/` | 经典 4.0 皮肤（页面 / 素材 / 字体） |
@@ -346,7 +349,7 @@ def sync_deps() -> None:
 
 
 def build_entry() -> None:
-    print("[5/6] 入口与说明")
+    print("[5/7] 入口与说明")
     sanitize_package()
     sync_deps()
     (OUT / "启动.bat").write_text(LAUNCHER, encoding="utf-8")
@@ -369,9 +372,18 @@ def main() -> int:
     build_classic()
     build_bin(not a.no_ffmpeg)
     build_entry()
+    # 原生 exe 启动壳（PyInstaller 只在构建机使用，产物为包根单个 exe）
+    try:
+        import subprocess as _sp
+        _r = _sp.run([sys.executable, str(HERE / "exe壳" / "build_exe.py")],
+                     cwd=str(HERE / "exe壳"))
+        if _r.returncode != 0:
+            print("  [警告] exe 启动壳编译失败（不影响零配置包，启动.bat 仍可用）")
+    except Exception as _e:
+        print("  [警告] exe 启动壳跳过:", _e)
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     files = sum(1 for p in OUT.rglob("*") if p.is_file())
-    print(f"\n[6/6] 构建完成: {files} 文件 / {total / 1024 / 1024:.1f} MB")
+    print(f"\n[7/7] 构建完成: {files} 文件 / {total / 1024 / 1024:.1f} MB")
     print("接下来请运行: python release_check.py")
     return 0
 

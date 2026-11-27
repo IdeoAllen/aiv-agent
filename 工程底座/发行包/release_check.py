@@ -38,7 +38,7 @@ ABS_PATH = re.compile(r"(?<![A-Za-z0-9_/])[A-Za-z]:[\\/][^\s\"']+")
 SYSTEM_FONT = re.compile(r"C:[\\/]Windows[\\/]Fonts", re.I)
 
 REQUIRED = [
-    "启动.bat", "说明.md",
+    "启动.bat", "说明.md", "爆款口播智能体.exe",
     "runtime/python.exe", "runtime/python311.dll",
     "runtime/Lib/site-packages/fastapi",
     "server/app/main.py", "server/app/config.py", "server/app/legacy.py",
@@ -116,6 +116,17 @@ def main() -> int:
             issues.append("启动.bat 未满足零配置要求")
         if "python.exe" in t and "%PY%" not in t:
             issues.append("启动.bat 疑似写死了解释器路径")
+
+    print("\n--- 3b. 原生 exe 启动壳 ---")
+    exep = root / "爆款口播智能体.exe"
+    if exep.exists():
+        sz = exep.stat().st_size / 1024 / 1024
+        ok = sz > 1 and exep.suffix.lower() == ".exe"
+        print(f"  {'OK  ' if ok else 'FAIL'} 爆款口播智能体.exe ({sz:.1f} MB, 单文件无黑框)")
+        if not ok:
+            issues.append("exe 启动壳体积异常")
+    else:
+        print("  INFO 未含 exe（仅 启动.bat 入口）；如已集成构建器应为 FAIL")
 
     print("\n--- 4. 经典皮肤配置 ---")
     cfgp = root / "classic" / "config.json"
