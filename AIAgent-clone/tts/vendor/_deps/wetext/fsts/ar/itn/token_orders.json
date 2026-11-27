@@ -1,0 +1,8 @@
+{
+  "money": [
+    "currency",
+    "integer_part",
+    "fractional_part",
+    "currency_min"
+  ]
+}

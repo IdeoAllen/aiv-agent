@@ -1,0 +1,15 @@
+{
+  "fraction": [
+    "negative",
+    "quarter",
+    "integer_part",
+    "numerator",
+    "denominator",
+    "value"
+  ],
+  "money": [
+    "integer_part",
+    "currency_maj",
+    "fractional_part"
+  ]
+}

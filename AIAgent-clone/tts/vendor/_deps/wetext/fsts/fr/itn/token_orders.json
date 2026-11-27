@@ -1,0 +1,54 @@
+{
+  "cardinal": [
+    "negative",
+    "integer"
+  ],
+  "date": [
+    "day",
+    "month",
+    "year"
+  ],
+  "decimal": [
+    "negative",
+    "integer_part",
+    "fractional_part",
+    "quantity"
+  ],
+  "electronic": [
+    "username",
+    "domain",
+    "protocol"
+  ],
+  "fraction": [
+    "negative",
+    "integer_part",
+    "numerator",
+    "denominator"
+  ],
+  "measure": [
+    "negative",
+    "integer",
+    "integer_part",
+    "fractional_part",
+    "quantity",
+    "numerator",
+    "denominator",
+    "units"
+  ],
+  "money": [
+    "integer_part",
+    "fractional_part",
+    "quantity",
+    "currency",
+    "currency_minor"
+  ],
+  "ordinal": [
+    "integer",
+    "noun"
+  ],
+  "time": [
+    "hours",
+    "minutes",
+    "suffix"
+  ]
+}

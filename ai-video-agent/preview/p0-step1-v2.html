@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P0 草样 v2 · 文案仿写（29 字段 1:1 + 竞品吸收 + 双模）</title>
+<style>
+:root{
+  --bg:#0A0E1A; --bg2:#0D1424; --panel:#111C31; --panel2:#16233C; --panel3:#1B2B48;
+  --line:rgba(140,175,235,.16); --line2:rgba(140,175,235,.28);
+  --tx:#E9F1FF; --tx2:#A9BEDC; --tx3:#6E86AA;
+  --main:#3B9EFF; --main2:#7C5CFF; --ok:#2FD39B; --warn:#F5B544;
+  --grad:linear-gradient(100deg,#3B9EFF,#7C5CFF);
+  --shadow:0 18px 48px rgba(0,0,0,.42);
+  --radius:14px; --radius2:10px; --gap:16px; --pad:20px;
+  --rail:64px; --steps:212px;
+}
+:root[data-theme="light"]{
+  --bg:#F4F7FB; --bg2:#EAF0F8; --panel:#FFFFFF; --panel2:#F7FAFE; --panel3:#EEF4FC;
+  --line:#DFE7F2; --line2:#C6D5EA;
+  --tx:#16233B; --tx2:#4E6280; --tx3:#8597B0;
+  --main:#2563EB; --main2:#6D4AFF; --ok:#0F9D6E; --warn:#B8790A;
+  --grad:linear-gradient(100deg,#2563EB,#6D4AFF);
+  --shadow:0 10px 30px rgba(31,58,102,.10);
+  --radius:8px; --radius2:6px; --gap:12px; --pad:18px;
+}
+:root[data-theme="brand"]{
+  --bg:#0E1317; --bg2:#121A20; --panel:#182128; --panel2:#1E2A32; --panel3:#24333C;
+  --line:rgba(200,164,92,.16); --line2:rgba(200,164,92,.30);
+  --tx:#F2EEE5; --tx2:#BDB6A6; --tx3:#8A8578;
+  --main:#C8A45C; --main2:#2E7D6F; --ok:#3E9E7A; --warn:#D99A3C;
+  --grad:linear-gradient(100deg,#C8A45C,#9E7C3C);
+  --shadow:0 14px 38px rgba(0,0,0,.40);
+  --radius:4px; --radius2:3px; --gap:14px; --pad:20px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg2); color:var(--tx);
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  font-size:13px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+::selection{background:rgba(59,158,255,.32)}
+
+/* ============ 草样专用工具栏（不属于产品） ============ */
+.studio{
+  background:#0B1018; border-bottom:1px solid #22303F; color:#9FB3C8;
+  padding:9px 16px; display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  font-size:12px; position:sticky; top:0; z-index:60;
+}
+.studio b{color:#E6F0FF;font-weight:500;font-size:12px;letter-spacing:.3px}
+.studio .badge{
+  background:#1B2A3A;border:1px solid #2B4055;color:#7FC4FF;padding:2px 8px;border-radius:4px;font-size:11px;
+}
+.studio .grp{display:flex;align-items:center;gap:6px}
+.studio .lbl{color:#6E8499;margin-right:2px}
+.seg{display:flex;background:#141E2A;border:1px solid #26374A;border-radius:6px;overflow:hidden}
+.seg button{padding:5px 11px;color:#8FA6BC;font-size:12px;transition:.15s}
+.seg button:hover{background:#1D2C3D;color:#DCEBFF}
+.seg button.on{background:#2563EB;color:#fff}
+.studio .spacer{flex:1}
+.studio .note{color:#5F7488;font-size:11px}
+
+/* ============ 视口模拟 ============ */
+.stage{padding:22px;display:flex;justify-content:center}
+.app{
+  width:100%; max-width:1440px; background:var(--bg); border:1px solid var(--line2);
+  border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden;
+  transition:max-width .35s ease, border-radius .35s ease;
+}
+.app.vp-tablet{max-width:900px}
+.app.vp-mobile{max-width:420px}
+
+/* ============ 标题栏 ============ */
+.titlebar{
+  height:44px; display:flex; align-items:center; gap:12px; padding:0 14px;
+  background:var(--bg2); border-bottom:1px solid var(--line);
+}
+.brand-mark{width:20px;height:20px;border-radius:6px;background:var(--grad);flex:none;position:relative}
+.brand-mark::after{content:"";position:absolute;inset:5px;border-radius:2px;border:1.5px solid rgba(255,255,255,.85)}
+.app-name{font-weight:500;font-size:13px;letter-spacing:.2px}
+.tb-menu{display:flex;gap:16px;margin-left:10px;color:var(--tx3);font-size:12px}
+.tb-menu span:hover{color:var(--tx)}
+.tb-spacer{flex:1}
+.console-select{
+  display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line2);
+  padding:5px 11px;border-radius:var(--radius2);font-size:12px;color:var(--tx2)
+}
+.console-select .dot{width:7px;height:7px;border-radius:50%;background:var(--main)}
+.conn{
+  display:flex;align-items:center;gap:7px;background:rgba(47,211,155,.10);
+  border:1px solid rgba(47,211,155,.32);color:var(--ok);
+  padding:5px 11px;border-radius:var(--radius2);font-size:12px
+}
+.conn .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.win-btns{display:flex;gap:14px;margin-left:6px;color:var(--tx3);font-size:13px}
+.win-btns span:hover{color:var(--tx)}
+
+/* ============ 主体骨架 ============ */
+.shell{display:flex;min-height:790px}
+.rail{
+  width:var(--rail);flex:none;background:var(--bg2);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px
+}
+.rail .ri{
+  width:40px;height:40px;border-radius:var(--radius2);display:flex;align-items:center;
+  justify-content:center;color:var(--tx3);transition:.15s;position:relative
+}
+.rail .ri:hover{background:var(--panel2);color:var(--tx)}
+.rail .ri.on{background:var(--panel3);color:var(--main)}
+.rail .ri.on::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--main)}
+.rail .ri svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rail .rsep{width:26px;height:1px;background:var(--line);margin:6px 0}
+.rail .rbottom{margin-top:auto}
+
+.steps{
+  width:var(--steps);flex:none;background:var(--bg2);border-right:1px solid var(--line);padding:18px 12px
+}
+.steps .cap{font-size:11px;color:var(--tx3);letter-spacing:1px;padding:0 8px 12px}
+.step{
+  display:flex;gap:11px;align-items:flex-start;padding:12px 10px;border-radius:var(--radius2);
+  margin-bottom:4px;position:relative;transition:.15s;cursor:default
+}
+.step:hover{background:var(--panel2)}
+.step.on{background:var(--panel3);border:1px solid var(--line2)}
+.step .num{
+  width:24px;height:24px;flex:none;border-radius:50%;border:1px solid var(--line2);
+  display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--tx3)
+}
+.step.on .num{background:var(--grad);border-color:transparent;color:#fff}
+.step.done .num{background:rgba(47,211,155,.14);border-color:rgba(47,211,155,.4);color:var(--ok)}
+.step .t{font-size:13px;font-weight:500;color:var(--tx2);line-height:1.35}
+.step.on .t{color:var(--tx)}
+.step .d{font-size:11px;color:var(--tx3);margin-top:3px;line-height:1.4}
+.step:not(:last-child)::after{
+  content:"";position:absolute;left:22px;top:38px;bottom:-8px;width:1px;background:var(--line)
+}
+.step.done:not(:last-child)::after{background:rgba(47,211,155,.32)}
+
+/* ============ 工作区 ============ */
+.workspace{flex:1;min-width:0;padding:22px 24px 16px;display:flex;flex-direction:column;gap:var(--gap)}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:2px}
+.page-head h1{margin:0;font-size:19px;font-weight:500;letter-spacing:.3px}
+.page-head .sub{color:var(--tx3);font-size:12px;margin-top:4px}
+.page-head .auto{
+  display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line2);
+  padding:8px 14px;border-radius:var(--radius2);font-size:12px;color:var(--tx2)
+}
+.page-head .auto .bolt{width:14px;height:14px;color:var(--main)}
+
+.flowbar{
+  background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--main);
+  border-radius:var(--radius2);padding:10px 14px;color:var(--tx2);font-size:12px;
+  display:flex;align-items:center;gap:10px
+}
+.flowbar .tag{background:var(--panel3);color:var(--main);padding:2px 8px;border-radius:4px;font-size:11px;flex:none}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:var(--pad);display:flex;flex-direction:column;min-width:0
+}
+.card.grow{flex:1}
+.card-h{display:flex;align-items:center;gap:9px;margin-bottom:5px}
+.card-h .bar{width:3px;height:15px;border-radius:2px;background:var(--grad);flex:none}
+.card-h h2{margin:0;font-size:14px;font-weight:500;letter-spacing:.2px}
+.card-h .state{
+  margin-left:auto;font-size:11px;padding:2px 9px;border-radius:20px;
+  background:var(--panel3);color:var(--tx3);border:1px solid var(--line)
+}
+.card-h .state.ok{background:rgba(47,211,155,.12);color:var(--ok);border-color:rgba(47,211,155,.3)}
+.card-h .state.run{background:rgba(59,158,255,.12);color:var(--main);border-color:rgba(59,158,255,.3)}
+.card-h .act{margin-left:auto;font-size:12px;color:var(--main);padding:3px 9px;border-radius:var(--radius2)}
+.card-h .act:hover{background:var(--panel3)}
+.hint{color:var(--tx3);font-size:11.5px;margin:0 0 12px;line-height:1.55}
+
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11.5px;color:var(--tx2);margin-bottom:6px}
+.inp,select.inp,textarea.inp{
+  width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--radius2);
+  padding:10px 12px;outline:none;transition:.15s;color:var(--tx);resize:vertical
+}
+.inp:focus{border-color:var(--main);box-shadow:0 0 0 3px rgba(59,158,255,.12)}
+.inp::placeholder{color:var(--tx3)}
+select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--tx3) 50%),linear-gradient(135deg,var(--tx3) 50%,transparent 50%);background-position:calc(100% - 16px) 51%,calc(100% - 11px) 51%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+textarea.inp{line-height:1.75;min-height:120px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.btns{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.btn{
+  padding:9px 16px;border-radius:var(--radius2);font-size:12.5px;
+  background:var(--panel3);border:1px solid var(--line2);color:var(--tx2);transition:.15s
+}
+.btn:hover{border-color:var(--main);color:var(--tx)}
+.btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(59,158,255,.22)}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 12px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.progress{height:5px;background:var(--panel3);border-radius:6px;overflow:hidden;margin-top:12px;display:none}
+.progress.show{display:block}
+.progress i{display:block;height:100%;width:0;background:var(--grad);border-radius:6px;transition:width .18s linear}
+.progress-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--tx3);margin-top:6px}
+.progress-meta span:last-child{color:var(--main)}
+
+.tabs{display:flex;gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius2);padding:3px;margin-bottom:12px}
+.tabs button{flex:1;padding:7px;border-radius:calc(var(--radius2) - 2px);font-size:12px;color:var(--tx3)}
+.tabs button.on{background:var(--panel3);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.prompt-box{display:none;margin-bottom:12px}
+.prompt-box.show{display:block}
+
+.compare{margin-top:10px;font-size:12px;color:var(--main);display:inline-flex;align-items:center;gap:6px}
+.compare:hover{text-decoration:underline}
+.compare svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+.outbox{
+  flex:1;min-height:150px;background:var(--bg2);border:1px solid var(--line2);
+  border-radius:var(--radius2);padding:14px;color:var(--tx2);line-height:1.85;
+  overflow:auto;white-space:pre-wrap;font-size:12.5px
+}
+.outbox.empty{display:flex;align-items:center;justify-content:center;color:var(--tx3);text-align:center}
+
+.footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-top:1px solid var(--line);padding-top:14px;margin-top:2px
+}
+.footer .left{color:var(--tx3);font-size:11.5px;display:flex;align-items:center;gap:8px}
+.footer .left .ok{color:var(--ok)}
+.footer .right{display:flex;gap:10px}
+
+/* ============ 出处标注 / 核对表（草样专用） ============ */
+:root[data-src="on"] [data-src]{position:relative;outline:1px dashed rgba(245,181,68,.45);outline-offset:3px;border-radius:3px}
+:root[data-src="on"] [data-src]::after{
+  content:attr(data-src);position:absolute;top:-9px;right:-3px;background:#F5B544;color:#241A05;
+  font-size:9px;line-height:1;padding:2px 4px;border-radius:2px;white-space:nowrap;z-index:5;font-weight:500
+}
+.audit{
+  margin:0 22px 22px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);
+  padding:18px 20px;display:none
+}
+.audit.show{display:block}
+.audit h3{margin:0 0 4px;font-size:14px;font-weight:500}
+.audit .ah{color:var(--tx3);font-size:11.5px;margin-bottom:14px}
+.audit table{width:100%;border-collapse:collapse;font-size:12px}
+.audit th{text-align:left;color:var(--tx3);font-weight:400;padding:7px 10px;border-bottom:1px solid var(--line2);font-size:11px}
+.audit td{padding:7px 10px;border-bottom:1px solid var(--line);color:var(--tx2);vertical-align:top}
+.audit td:first-child{color:var(--tx)}
+.audit .y{color:var(--ok)}
+.audit .no{color:var(--tx3)}
+
+/* ============ 弹层 / Toast ============ */
+.mask{position:fixed;inset:0;background:rgba(4,8,16,.68);display:none;align-items:center;justify-content:center;z-index:80;padding:24px}
+.mask.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);width:min(860px,100%);box-shadow:var(--shadow);overflow:hidden}
+.modal-h{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-h h3{margin:0;font-size:14px;font-weight:500}
+.modal-h button{margin-left:auto;color:var(--tx3);font-size:18px;line-height:1}
+.modal-b{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 20px}
+.modal-b .colx{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius2);padding:14px}
+.modal-b .colx b{display:block;font-size:12px;color:var(--main);margin-bottom:10px;font-weight:500}
+.modal-b .colx p{margin:0;font-size:12px;color:var(--tx2);line-height:1.85;white-space:pre-wrap;max-height:340px;overflow:auto}
+.modal-f{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+.toast{
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--panel3);border:1px solid var(--line2);color:var(--tx);
+  padding:11px 20px;border-radius:var(--radius2);box-shadow:var(--shadow);
+  font-size:12.5px;opacity:0;pointer-events:none;transition:.25s;z-index:90
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ============ 平板 ============ */
+@media (max-width:1180px){
+  :root{--steps:172px}
+  .row3{grid-template-columns:1fr 1fr}
+  .tb-menu{display:none}
+}
+/* ============ 手机 ============ */
+@media (max-width:720px){
+  .stage{padding:10px}
+  .studio{gap:10px;padding:8px 10px}
+  .studio .note{display:none}
+  .app{border-radius:0}
+  .titlebar{height:42px;padding:0 10px}
+  .app-name{font-size:12px}
+  .console-select{display:none}
+  .win-btns{display:none}
+  .shell{flex-direction:column;min-height:0}
+  .rail{
+    width:100%;height:52px;flex-direction:row;order:3;justify-content:space-around;
+    border-right:0;border-top:1px solid var(--line);padding:0;position:sticky;bottom:0
+  }
+  .rail .ri{width:38px;height:38px}
+  .rail .ri.on::before{left:9px;right:9px;top:auto;bottom:-7px;width:auto;height:3px;border-radius:3px 3px 0 0}
+  .rail .rsep,.rail .rbottom{display:none}
+  .steps{
+    width:100%;order:1;border-right:0;border-bottom:1px solid var(--line);
+    padding:8px 10px;display:flex;gap:6px;overflow-x:auto
+  }
+  .steps .cap{display:none}
+  .step{padding:8px 10px;margin:0;flex:none;min-width:104px;border:1px solid transparent}
+  .step .d,.step::after{display:none}
+  .step .t{font-size:12px;white-space:nowrap}
+  .step .num{width:20px;height:20px;font-size:10px}
+  .workspace{order:2;padding:14px 12px;gap:12px}
+  .grid2{grid-template-columns:1fr}
+  .page-head h1{font-size:17px}
+  .page-head .auto{display:none}
+  .row3,.row2{grid-template-columns:1fr}
+  .modal-b{grid-template-columns:1fr}
+  .footer{flex-direction:column;align-items:stretch}
+  .footer .right{justify-content:flex-end}
+}
+.app.vp-mobile .shell{flex-direction:column;min-height:0}
+.app.vp-mobile .rail{
+  width:100%;height:50px;flex-direction:row;order:3;justify-content:space-around;
+  border-right:0;border-top:1px solid var(--line);padding:0
+}
+.app.vp-mobile .rail .ri.on::before{left:9px;right:9px;top:auto;bottom:-6px;width:auto;height:3px;border-radius:3px 3px 0 0}
+.app.vp-mobile .rail .rsep,.app.vp-mobile .rail .rbottom{display:none}
+.app.vp-mobile .steps{
+  width:100%;order:1;border-right:0;border-bottom:1px solid var(--line);
+  padding:8px 10px;display:flex;gap:6px;overflow-x:auto
+}
+.app.vp-mobile .steps .cap{display:none}
+.app.vp-mobile .step{padding:8px 10px;margin:0;flex:none;min-width:102px}
+.app.vp-mobile .step .d,.app.vp-mobile .step::after{display:none}
+.app.vp-mobile .step .t{font-size:12px;white-space:nowrap}
+.app.vp-mobile .workspace{order:2;padding:14px 12px;gap:12px}
+.app.vp-mobile .grid2{grid-template-columns:1fr}
+.app.vp-mobile .row3,.app.vp-mobile .row2{grid-template-columns:1fr}
+.app.vp-mobile .page-head .auto,.app.vp-mobile .console-select,.app.vp-mobile .win-btns,.app.vp-mobile .tb-menu{display:none}
+.app.vp-mobile .footer{flex-direction:column;align-items:stretch}
+.app.vp-tablet .grid2{grid-template-columns:1fr}
+.app.vp-tablet .steps{width:172px}
+
+/* ============ v2 新增：服务卡 / 六态 / 激活门 / 交付 / 配置 ============ */
+.svcbar{display:flex;flex-direction:column;gap:9px}
+.svcbar-h{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.svcbar-h .cap{font-size:12px;color:var(--tx2);font-weight:500}
+.svcbar-h .svc-note{font-size:11px;color:var(--tx3)}
+.svcbar-h .spacer{flex:1}
+.mini-btn{padding:5px 11px;border-radius:var(--radius2);border:1px solid var(--line2);background:var(--panel2);color:var(--tx2);font-size:11.5px}
+.mini-btn:hover{border-color:var(--main);color:var(--tx)}
+.svc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.svc{
+  background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius2);
+  padding:10px 11px;display:flex;flex-direction:column;gap:5px;min-width:0;position:relative
+}
+.svc .svc-t{font-size:12px;color:var(--tx);display:flex;align-items:center;gap:6px}
+.svc .svc-d{width:7px;height:7px;border-radius:50%;flex:none;background:var(--tx3);transition:.2s}
+.svc .svc-p{font-size:10.5px;color:var(--tx3);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.svc .svc-s{font-size:10.5px;color:var(--tx3)}
+.svc[data-state="checking"] .svc-d{background:var(--main);box-shadow:0 0 8px var(--main);animation:pulse 1s infinite}
+.svc[data-state="ok"] .svc-d{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.svc[data-state="fail"] .svc-d{background:var(--warn)}
+.svc[data-state="needcfg"] .svc-d{background:var(--warn)}
+.svc[data-state="ok"] .svc-s{color:var(--ok)}
+.svc[data-state="fail"] .svc-s,.svc[data-state="needcfg"] .svc-s{color:var(--warn)}
+.svc .svc-go{font-size:11px;color:var(--main);align-self:flex-start;padding:0}
+.svc .svc-go:hover{text-decoration:underline}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* 六态状态标 */
+.state.wait{background:var(--panel3);color:var(--tx3);border-color:var(--line)}
+.state.queue{background:rgba(124,92,255,.12);color:var(--main2);border-color:rgba(124,92,255,.32)}
+.state.dirty{background:rgba(245,181,68,.14);color:var(--warn);border-color:rgba(245,181,68,.4)}
+.state.fail{background:rgba(233,92,92,.13);color:#E97C7C;border-color:rgba(233,92,92,.36)}
+.wave{display:inline-flex;align-items:flex-end;gap:2px;height:11px;vertical-align:-1px;margin-right:5px}
+.wave i{width:2px;background:var(--main);border-radius:1px;animation:wv .9s ease-in-out infinite}
+.wave i:nth-child(1){height:4px;animation-delay:0s}.wave i:nth-child(2){height:9px;animation-delay:.15s}
+.wave i:nth-child(3){height:6px;animation-delay:.3s}.wave i:nth-child(4){height:11px;animation-delay:.45s}
+@keyframes wv{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+.retry{display:none;font-size:11.5px;color:#E97C7C;margin-left:8px}
+.retry.show{display:inline-flex;align-items:center;gap:4px}
+.retry:hover{text-decoration:underline}
+
+/* 交付条 */
+.deliver{
+  display:none;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--ok);
+  border-radius:var(--radius2);padding:10px 14px;font-size:12px;color:var(--tx2)
+}
+.deliver.show{display:flex}
+.deliver .dt{color:var(--ok);font-weight:500}
+.deliver .spacer{flex:1}
+.deliver .dinfo{color:var(--tx3);font-size:11px}
+
+/* 弹层表单 */
+.gate-form,.cfg-form,.hist-wrap{padding:18px 20px}
+.gate-lead{font-size:12px;color:var(--tx2);line-height:1.8;margin:0 0 14px}
+.gate-lead b{color:var(--main);font-weight:500}
+.gate-ok{
+  display:none;margin-top:12px;padding:9px 12px;border-radius:var(--radius2);
+  background:rgba(47,211,155,.10);border:1px solid rgba(47,211,155,.30);color:var(--ok);font-size:12px
+}
+.gate-ok.show{display:block}
+.kv{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.kv label{font-size:11.5px;color:var(--tx2);min-width:92px}
+.kv .inp{flex:1;min-width:180px}
+.kv .tip{font-size:11px;color:var(--tx3);width:100%;margin:-4px 0 0 102px}
+.seg2{display:flex;gap:6px;flex-wrap:wrap}
+.seg2 button{padding:7px 13px;border-radius:var(--radius2);border:1px solid var(--line2);background:var(--panel2);color:var(--tx2);font-size:12px}
+.seg2 button.on{background:var(--grad);border-color:transparent;color:#fff}
+.cfg-note{font-size:11px;color:var(--tx3);line-height:1.75;margin:10px 0 0;padding:9px 11px;background:var(--bg2);border-radius:var(--radius2)}
+.hist-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.hist-wrap th{text-align:left;color:var(--tx3);font-weight:400;font-size:11px;padding:8px 10px;border-bottom:1px solid var(--line2)}
+.hist-wrap td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--tx2)}
+.hist-wrap .st-ok{color:var(--ok)}.hist-wrap .st-run{color:var(--main)}.hist-wrap .st-wait{color:var(--warn)}
+.demo-tag{font-size:9px;color:#F5B544;border:1px dashed rgba(245,181,68,.5);padding:1px 5px;border-radius:3px;margin-left:6px;vertical-align:1px}
+
+/* 手机/平板适配 */
+@media (max-width:1180px){.svc-grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:720px){.svc-grid{grid-template-columns:repeat(2,1fr)}.kv .tip{margin-left:0}}
+.app.vp-tablet .svc-grid{grid-template-columns:repeat(3,1fr)}
+.app.vp-mobile .svc-grid{grid-template-columns:repeat(2,1fr)}
+
+</style>
+</head>
+<body>
+
+<!-- ========== 草样专用工具栏（不属于产品，仅用于选方向 / 视口 / 验收） ========== -->
+<div class="studio">
+  <b>P0-A 草样预览</b>
+  <span class="badge">v2 · 29 字段 1:1 + 吸收项</span>
+  <div class="grp"><span class="lbl">视觉</span>
+    <div class="seg" id="themeSeg">
+      <button data-t="deep" class="on">深色渐变风格</button>
+      <button data-t="light">浅色专业工具</button>
+      <button data-t="brand">品牌化商务</button>
+    </div>
+  </div>
+  <div class="grp"><span class="lbl">视口</span>
+    <div class="seg" id="vpSeg">
+      <button data-v="desktop" class="on">电脑</button>
+      <button data-v="tablet">平板</button>
+      <button data-v="mobile">手机</button>
+    </div>
+  </div>
+  <div class="grp"><span class="lbl">验收</span>
+    <div class="seg" id="toolSeg">
+      <button data-a="src">字段出处</button>
+      <button data-a="audit">核对表</button>
+    </div>
+  </div>
+  <div class="grp"><span class="lbl">演示</span>
+    <div class="seg" id="demoSeg">
+      <button data-d="example">跑示例</button>
+      <button data-d="fail">模拟失败</button>
+      <button data-d="gate">激活码</button>
+      <button data-d="cfg">服务配置</button>
+      <button data-d="hist">发布记录</button>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <span class="note">单文件 · 零依赖 · 假数据 · 不接后端 · v1 留作对比基线</span>
+</div>
+
+<div class="stage">
+<div class="app vp-desktop" id="app">
+
+  <!-- ========== 应用标题栏 ========== -->
+  <div class="titlebar">
+    <div class="brand-mark"></div>
+    <div class="app-name" data-src="S0·窗口标题">上游参考产品</div>
+    <div class="tb-menu"><span>首页</span><span>配置</span><span>帮助</span></div>
+    <div class="tb-spacer"></div>
+    <div class="console-select" data-src="S0·控制台下拉"><span class="dot"></span>上游控制台 <span style="color:var(--tx3)">▾</span></div>
+    <div class="conn" data-src="S0·本机已连接"><span class="dot"></span>本机已连接</div>
+    <div class="console-select" id="licBadge" data-src="N·管理员激活状态" title="管理员激活码 · 离线验签"><span class="dot" style="background:var(--warn)"></span><span id="licBadgeTx">未激活</span></div>
+    <div class="win-btns"><span>—</span><span>□</span><span>×</span></div>
+  </div>
+
+  <div class="shell">
+
+    <!-- ========== 左侧图标栏 ========== -->
+    <nav class="rail">
+      <div class="ri on" title="首页"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg></div>
+      <div class="ri" title="配置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-2 3.4-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V22h-4v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1-2-3.4.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H2v-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1 2-3.4.1.1a1.6 1.6 0 0 0 1.8.3 1.6 1.6 0 0 0 1-1.5V2h4v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1 2 3.4-.1.1a1.6 1.6 0 0 0-.3 1.8 1.6 1.6 0 0 0 1.5 1H22v4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></div>
+      <div class="ri" title="音色管理"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></div>
+      <div class="ri" title="数字人管理"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c.8-2.2 2.6-3 5-3s4.2.8 5 3"/></svg></div>
+      <div class="ri" title="素材管理"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="8.5" r="1.5"/></svg></div>
+      <div class="rsep"></div>
+      <div class="ri" title="发布记录"><svg viewBox="0 0 24 24"><path d="M4 12v7h16v-7M12 3v13M7 8l5-5 5 5"/></svg></div>
+      <div class="ri rbottom" title="设置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div>
+    </nav>
+
+    <!-- ========== 五步导航 ========== -->
+    <aside class="steps">
+      <div class="cap">制作流程</div>
+      <div class="step on" data-step="1" data-src="S1·步骤01">
+        <div class="num">01</div><div><div class="t">文案仿写</div><div class="d">提取、改写文案，并生成标题话题</div></div>
+      </div>
+      <div class="step" data-step="2" data-src="S2·步骤02">
+        <div class="num">02</div><div><div class="t">标题话题</div><div class="d">标题与话题优化</div></div>
+      </div>
+      <div class="step" data-step="3" data-src="S3·步骤03">
+        <div class="num">03</div><div><div class="t">音频视频</div><div class="d">配音与数字人</div></div>
+      </div>
+      <div class="step" data-step="4" data-src="S4·步骤04">
+        <div class="num">04</div><div><div class="t">视频剪辑</div><div class="d">字幕合成与成片</div></div>
+      </div>
+      <div class="step" data-step="5" data-src="S5·步骤05">
+        <div class="num">05</div><div><div class="t">发布上传</div><div class="d">多平台一键上传</div></div>
+      </div>
+    </aside>
+
+    <!-- ========== Step 1 工作区 ========== -->
+    <main class="workspace">
+      <div class="page-head">
+        <div><h1>文案仿写</h1><div class="sub">粘贴对标视频链接，提取口播原文并改写成自己的稿子</div></div>
+        <div class="auto" data-src="S0·全自动流程"><svg class="bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>全自动流程</div>
+      </div>
+
+      <div class="flowbar" data-src="S0·流程提示">
+        <span class="tag">当前步骤</span>
+        <span>先粘贴抖音视频分享文案，再开始提取口播原稿；提取后可编辑，改写结果会覆盖当前内容。</span>
+      </div>
+
+
+      <!-- ===== v2 新增：配置检测与服务卡（吸收画布工具三态 + 用户「视频/音频服务」） ===== -->
+      <section class="svcbar" id="svcbar" data-src="N·服务状态卡">
+        <div class="svcbar-h">
+          <span class="cap">服务状态</span>
+          <span class="svc-note" id="svcNote" data-src="N·按需检测说明">连接和余额按需检测，切换平台不会发送请求</span>
+          <span class="spacer"></span>
+          <button class="mini-btn" id="btnAutoDetect" data-src="N·自动检测">自动检测</button>
+          <button class="mini-btn" id="btnRedetect" data-src="N·重新检测">重新检测</button>
+        </div>
+        <div class="svc-grid" id="svcGrid">
+          <div class="svc" data-state="idle" data-key="douyin"><div class="svc-t"><span class="svc-d"></span>抖音解析</div><div class="svc-p">本地模型 · ffmpeg whisper</div><div class="svc-s">未检测</div></div>
+          <div class="svc" data-state="idle" data-key="rewrite"><div class="svc-t"><span class="svc-d"></span>改写模型</div><div class="svc-p">本地模型 · Qwen3.5-9B</div><div class="svc-s">未检测</div></div>
+          <div class="svc" data-state="idle" data-key="audio"><div class="svc-t"><span class="svc-d"></span>音频服务</div><div class="svc-p">本地模型 · edge-tts + RVC</div><div class="svc-s">未检测</div></div>
+          <div class="svc" data-state="idle" data-key="video"><div class="svc-t"><span class="svc-d"></span>视频服务</div><div class="svc-p">本地模型 · MuseTalk</div><div class="svc-s">未检测</div></div>
+          <div class="svc" data-state="idle" data-key="edit"><div class="svc-t"><span class="svc-d"></span>剪辑导出</div><div class="svc-p">纯 CPU · ffmpeg</div><div class="svc-s">未检测</div></div>
+        </div>
+      </section>
+
+      <div class="grid2">
+        <!-- 左列 -->
+        <div class="col">
+          <!-- 卡片 1 提取文案 -->
+          <section class="card">
+            <div class="card-h"><span class="bar"></span><h2 data-src="S1·提取文案">提取文案</h2><span class="state" id="extractState">待提取</span></div>
+            <p class="hint">先粘贴抖音视频分享文案，再开始提取口播原稿。</p>
+            <div class="field" data-src="S1·抖音链接输入">
+              <input class="inp" id="linkInput" placeholder="粘贴抖音视频链接">
+            </div>
+            <div class="btns">
+              <button class="btn" id="btnPaste" data-src="S1·粘贴">粘贴</button>
+              <button class="btn primary" id="btnExtract" data-src="S1·开始提取">开始提取</button>
+              <a class="retry" id="btnRetryExtract" data-src="N·失败重试">↻ 重试</a>
+            </div>
+            <div class="progress" id="extractBar"><i id="extractFill"></i></div>
+            <div class="progress-meta" id="extractMeta" style="display:none"><span id="extractMetaTx">本地解析中，失败将自动尝试云端解析</span><span id="extractPct">0%</span></div>
+          </section>
+
+          <!-- 卡片 2 原始口播文案 -->
+          <section class="card grow">
+            <div class="card-h"><span class="bar"></span><h2 data-src="S1·原始口播文案">原始口播文案</h2><button class="act" id="btnCopy" data-src="S1·复制原稿">复制原稿</button></div>
+            <p class="hint">提取成功后会填入此处；可直接粘贴、编辑或复制，再用于改写。</p>
+            <textarea class="inp" id="sourceText" placeholder="提取后这里会出现原文案，也可以直接在这里输入或修改文案" style="flex:1;min-height:180px"></textarea>
+          </section>
+        </div>
+
+        <!-- 右列 -->
+        <div class="col">
+          <!-- 卡片 3 改写文案 -->
+          <section class="card grow">
+            <div class="card-h"><span class="bar"></span><h2 data-src="S1·改写文案">改写文案</h2><span class="state" id="rewriteState">待改写</span></div>
+            <p class="hint">选择改写稿质量后生成；音频将自动按该语言配音。</p>
+
+            <div class="tabs" id="rewriteTabs" data-src="S1·智能/自定义改写">
+              <button data-m="smart" class="on">智能改写</button>
+              <button data-m="custom">自定义改写</button>
+            </div>
+            <div class="prompt-box" id="promptBox" data-src="S1·提示词">
+              <div class="field" style="margin-bottom:0">
+                <label>提示词</label>
+                <textarea class="inp" style="min-height:64px" placeholder="输入自定义改写要求，例如：保留原意、改成第一人称、口语化、控制在 200 字内">保留原意，改成第一人称口播，语言更口语化，控制在 200 字以内。</textarea>
+              </div>
+            </div>
+
+            <div class="row3" data-src="S1·三个下拉">
+              <div class="field" style="margin-bottom:10px"><label>视频类型</label>
+                <select class="inp"><option>老板口播</option><option>产品种草</option><option>知识科普</option><option>门店探店</option></select>
+              </div>
+              <div class="field" style="margin-bottom:10px"><label>人设类型</label>
+                <select class="inp"><option>老板人设</option><option>专业顾问</option><option>亲切邻家</option><option>行业专家</option></select>
+              </div>
+              <div class="field" style="margin-bottom:10px"><label>改写语言</label>
+                <select class="inp"><option>中文（普通话）</option><option>中文（方言）</option><option>English</option></select>
+              </div>
+            </div>
+
+            <div class="btns" style="margin-bottom:12px">
+              <button class="btn primary" id="btnRewrite" data-src="S1·开始改写">开始改写</button>
+              <button class="btn" id="btnReset">重置</button>
+            </div>
+
+            <div class="outbox empty" id="rewriteOut" data-src="S1·改写结果框">改写后的文案会显示在这里，也支持继续手动润色。</div>
+            <div class="retry" id="dirtyTag" data-src="N·待重新生成" style="color:var(--warn);margin:8px 0 0">● 参考文案已更新，此结果待重新生成</div>
+            <div class="compare" id="btnCompare" data-src="S1·改写前后对比">
+              <svg viewBox="0 0 24 24"><path d="M9 5 4 12l5 7M15 5l5 7-5 7"/></svg>查看改写前后的文案
+            </div>
+          </section>
+        </div>
+      </div>
+
+
+      <!-- ===== v2 新增：交付闭环（吸收画布工具「处理完成后可预览和下载」） ===== -->
+      <div class="deliver" id="deliver" data-src="N·交付闭环">
+        <span class="dt">● 成片已生成</span>
+        <span>口播成片_01.mp4 · 封面_01.png · 字幕_01.srt</span>
+        <span class="dinfo">结果链接有效期 24 小时，请及时下载保存</span>
+        <span class="spacer"></span>
+        <button class="mini-btn" id="btnPreview" data-src="N·预览">预览</button>
+        <button class="mini-btn" id="btnDownload" data-src="N·下载另存为">下载另存为</button>
+        <button class="mini-btn" id="btnOpenLoc" data-src="N·打开文件所在位置">打开所在位置</button>
+      </div>
+
+      <div class="footer">
+        <div class="left"><span class="ok">●</span><span data-src="S1·流程说明">当前文本会用于后续标题、音频、剪辑和发布流程。</span></div>
+        <div class="right">
+          <button class="btn ghost" id="btnPrev">上一步</button>
+          <button class="btn primary" id="btnNext" data-src="S1·去设置标题话题">去设置标题话题 →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</div>
+
+
+<!-- ===== v2 新增：管理员激活码首启门（用户 18:41 决策） ===== -->
+<div class="mask" id="gateMask">
+  <div class="modal" style="width:min(520px,100%)">
+    <div class="modal-h"><h3>管理员激活码 <span class="demo-tag">首启一次</span></h3><button id="gateClose">×</button></div>
+    <div class="gate-form">
+      <p class="gate-lead">本地安装后填写<b>管理员激活码</b>即可使用。激活码在本机离线验签，<b>一机一码、断网可用</b>；验证通过后写入本机加密存储，之后不再出现。<br>不做持续联网复核、不需要注册账号。</p>
+      <div class="kv">
+        <label>管理员激活码</label>
+        <input class="inp" id="gateCode" placeholder="请输入管理员激活码" data-src="N·管理员激活码">
+      </div>
+      <div class="kv" style="margin-bottom:6px">
+        <label>本机指纹</label>
+        <span style="font-size:12px;color:var(--tx3);font-family:monospace" id="gateFp">8f3c…a91d（自动生成，不可修改）</span>
+      </div>
+      <div class="btns" style="margin-top:14px">
+        <button class="btn primary" id="btnActivate" data-src="N·激活">激活</button>
+        <button class="btn ghost" id="gateLater">稍后</button>
+      </div>
+      <div class="gate-ok" id="gateOk">✓ 激活成功 · 已写入本机加密存储 · 断网可完整续用</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== v2 新增：服务与模型配置（破 1:1，服务「质量 + 简单」） ===== -->
+<div class="mask" id="cfgMask">
+  <div class="modal" style="width:min(640px,100%)">
+    <div class="modal-h"><h3>服务与模型配置 <span class="demo-tag">高级设置</span></h3><button id="cfgClose">×</button></div>
+    <div class="cfg-form">
+      <div class="kv">
+        <label>推理方式</label>
+        <span style="font-size:12px;color:var(--tx2)" id="cfgModeTx">本机满足硬件条件 → 优先本地模型（零算力费）</span>
+      </div>
+      <div class="kv">
+        <label>服务商</label>
+        <div class="seg2" id="providerSeg" data-src="N·服务商选择">
+          <button data-p="local" class="on">本地模型（优先）</button>
+          <button data-p="volcengine">火山引擎</button>
+          <button data-p="dashscope">阿里百炼</button>
+        </div>
+      </div>
+      <div class="kv">
+        <label>API Key</label>
+        <input class="inp" id="cfgKey" type="password" placeholder="留空保留已保存凭证" data-src="N·API Key 无损">
+      </div>
+      <div class="kv">
+        <label>接入点</label>
+        <input class="inp" id="cfgEndpoint" placeholder="留空使用默认接入点" data-src="N·接入点">
+      </div>
+      <div class="btns" style="margin-top:4px">
+        <button class="btn" id="btnTestConn" data-src="N·测试连接">测试连接</button>
+        <button class="btn primary" id="btnSaveConn" data-src="N·保存并连接">保存并连接</button>
+      </div>
+      <p class="cfg-note" data-src="N·密钥无损说明">密钥保存在本机加密存储中。输入自己的密钥；留空保留原密钥。有未保存的修改，请先保存再测试连接。连接和余额按需检测，切换平台不会发送请求。<br>客户机不满足本地硬件条件时，在此配置火山引擎 / 阿里百炼即可完成相同工作（花金钱成本换本地能力）。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== v2 新增：发布记录状态机 ===== -->
+<div class="mask" id="histMask">
+  <div class="modal" style="width:min(720px,100%)">
+    <div class="modal-h"><h3>发布记录</h3><button id="histClose">×</button></div>
+    <div class="hist-wrap">
+      <table>
+        <thead><tr><th>作品</th><th>平台</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+      <p class="cfg-note">状态机：待发布 → 已预填 → 待人工确认 → 已发布 / 发布失败（可重试）。<br>草稿写入前备份首页索引，保留原有草稿；中断任务绝不自动重放。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 逐字段核对表（草样专用） ========== -->
+<div class="audit" id="audit">
+  <h3>Step 1 逐字段核对表 · v2（49 项）</h3>
+  <div class="ah">基线 29 项（旗博士 4.0 <code>app.asar</code> + 13 张拍屏，1:1 不动）+ v2 新增 20 项（画布工具借鉴 / 用户决策 §13.7 / §13.8）。<b>origin</b> 标注依据出处，<b>serves</b> 标注服务于「简单 / 质量 / 安全」中的哪一项；无法归属者一律降级为草样专用工具栏。</div>
+  <table>
+    <thead><tr><th style="width:22%">字段 / 按钮</th><th style="width:24%">原文 / 依据</th><th style="width:16%">origin 出处</th><th style="width:12%">serves</th><th style="width:12%">判定</th><th style="width:14%">说明</th></tr></thead>
+    <tbody id="auditBody"></tbody>
+  </table>
+</div>
+
+<!-- ========== 改写前后对比弹层 ========== -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <div class="modal-h"><h3>查看改写前后的文案</h3><button id="btnClose">×</button></div>
+    <div class="modal-b">
+      <div class="colx"><b>改写前</b><p id="cmpBefore">尚未提取原文案。</p></div>
+      <div class="colx"><b>改写后</b><p id="cmpAfter">尚未改写。</p></div>
+    </div>
+    <div class="modal-f"><button class="btn" id="btnClose2">关闭</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+/* ===== 假数据（草样专用，零后端、零 API 消耗） ===== */
+const DEMO_LINK = 'https://v.douyin.com/iEuKsDnYg/ 复制此链接，打开Dou音搜索，直接观看视频！';
+const DEMO_SOURCE = '顾客你嫌贵不要来吃，这种话我真的说不出来。我在太原开店三年了，回头客收获无数。总有人问我，为什么网红店只开一阵，实实在在的食材和价格才是成正比的。别人劝我涨价，说现在太原面店遍地开花，可我总觉得，最后拼的不是谁更贵，而是谁更懂每一位顾客。';
+const DEMO_REWRITE = '老板：各位好，我是这里的店长。我们店里有一条很重要的经营理念，那就是绝不做网红店，只想开一家实实在在的店铺。\n\n我们的食材都是好的，价格也是合理的。为什么我会这么说？在太原开店三年，我得出一个结论：生意能不能做长久，不取决于谁更会营销，而取决于谁更珍惜每一位顾客。\n\n所以，我们这里的面很便宜，但我们并不追求低价，因为好食材和合理的价格本来就该在一起。你们如果嫌贵，可以不来；但我们不会因为跟风就涨价，也不会因为要流量就搞噱头。\n\n不搞网红风潮，只想做一家真正值得信赖的店铺。这就是我们的经营理念，也是对每一位顾客的承诺。';
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function setSt(el, text, cls){ el.textContent = text; el.className = 'state' + (cls ? ' ' + cls : ''); }
+
+/* ===== 视觉方向（3 套） ===== */
+$$('#themeSeg button').forEach(b=>b.addEventListener('click',()=>{
+  $$('#themeSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); document.documentElement.dataset.theme = b.dataset.t;
+  toast('视觉方向：' + b.textContent + '（样式重设计，功能结构不变）');
+}));
+/* ===== 视口（3 档） ===== */
+$$('#vpSeg button').forEach(b=>b.addEventListener('click',()=>{
+  $$('#vpSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); $('#app').className = 'app vp-' + b.dataset.v;
+  toast('视口：' + b.textContent + '（响应式三档）');
+}));
+/* ===== 验收工具 ===== */
+$$('#toolSeg button').forEach(b=>b.addEventListener('click',()=>{
+  const key = b.dataset.a;
+  if(key==='src'){
+    const on = document.documentElement.dataset.src === 'on';
+    document.documentElement.dataset.src = on ? 'off' : 'on';
+    b.classList.toggle('on', !on);
+    toast(on ? '已隐藏字段出处标注' : '已显示字段出处标注（橙色虚线）');
+  }else{
+    const a = $('#audit'); a.classList.toggle('show');
+    b.classList.toggle('on', a.classList.contains('show'));
+  }
+}));
+
+/* ===== v2 新增：服务卡检测三态（按需检测，切换不发请求） ===== */
+const SVC = {
+  douyin:{ok:'本地模型 · ffmpeg whisper', alt:'云 ASR · 火山 / 百炼', s:'已就绪'},
+  rewrite:{ok:'本地模型 · Qwen3.5-9B', alt:'豆包 / 通义千问', s:'已就绪'},
+  audio:{ok:'本地模型 · edge-tts + RVC', alt:'声音复刻 / CosyVoice', s:'已就绪'},
+  video:{ok:'本地模型 · MuseTalk', alt:'即梦 Seedance / 万相', s:'已就绪'},
+  edit:{ok:'纯 CPU · ffmpeg（固定本地）', alt:'纯 CPU · ffmpeg', s:'已就绪'}
+};
+let profileMode = 'local';   // local（本机满足）| cloud（客户机不满足，需配三方 API）
+function detectAll(){
+  $$('#svcGrid .svc').forEach(c=>{
+    c.dataset.state='checking';
+    c.querySelector('.svc-s').textContent='检测中…';
+  });
+  let done=0;
+  $$('#svcGrid .svc').forEach((c,i)=>setTimeout(()=>{
+    const k=c.dataset.key, d=SVC[k];
+    if(profileMode==='local'){
+      c.dataset.state='ok'; c.querySelector('.svc-p').textContent=d.ok;
+      c.querySelector('.svc-s').textContent=d.s;
+    }else{
+      if(k==='edit'){
+        c.dataset.state='ok'; c.querySelector('.svc-p').textContent=d.alt;
+        c.querySelector('.svc-s').textContent='已就绪（纯 CPU）';
+      }else{
+        c.dataset.state='needcfg'; c.querySelector('.svc-p').textContent=d.alt;
+        c.querySelector('.svc-s').textContent='未配置 · 去配置';
+        if(!c.querySelector('.svc-go')){
+          const a=document.createElement('button'); a.className='svc-go'; a.textContent='去配置 →';
+          a.dataset.src='N·去配置动作'; a.addEventListener('click',()=>openMask('cfgMask'));
+          c.appendChild(a);
+        }
+      }
+    }
+    if(++done===5){ toast(profileMode==='local'
+      ? '检测完成：本机满足硬件条件，5 项服务优先走本地模型（零算力费）'
+      : '检测完成：本机不满足硬件条件，4 项需配置火山引擎 / 阿里百炼'); }
+  }, 260 + i*150));
+}
+$('#btnAutoDetect').addEventListener('click', detectAll);
+$('#btnRedetect').addEventListener('click', ()=>{ toast('重新检测（连接和余额按需检测，切换平台不会发送请求）'); detectAll(); });
+
+/* ===== v2 新增：弹层通用 ===== */
+function openMask(id){ $('#'+id).classList.add('show'); }
+function closeMask(id){ $('#'+id).classList.remove('show'); }
+$$('.mask').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); }));
+
+/* ===== v2 新增：管理员激活码（离线验签假流程） ===== */
+$('#gateClose').addEventListener('click',()=>closeMask('gateMask'));
+$('#gateLater').addEventListener('click',()=>closeMask('gateMask'));
+$('#btnActivate').addEventListener('click',()=>{
+  const v=$('#gateCode').value.trim();
+  if(!v){ toast('请输入管理员激活码'); $('#gateCode').focus(); return; }
+  $('#gateOk').classList.add('show');
+  $('#licBadgeTx').textContent='已激活（管理员）';
+  $('#licBadge .dot').style.background='var(--ok)';
+  toast('激活成功：离线验签通过，已写入本机加密存储，断网可用');
+});
+
+/* ===== v2 新增：服务与模型配置（BYOK 直连 / 密钥无损） ===== */
+let provider='local', savedKey='';
+$$('#providerSeg button').forEach(b=>b.addEventListener('click',()=>{
+  $$('#providerSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); provider=b.dataset.p;
+  if(provider==='local'){ profileMode='local'; $('#cfgModeTx').textContent='本机满足硬件条件 → 优先本地模型（零算力费）'; }
+  else{ profileMode='cloud'; $('#cfgModeTx').textContent='本机不满足硬件条件 → 配置三方 API 完成相同工作（花金钱成本换本地能力）'; }
+  $('#cfgEndpoint').placeholder = provider==='volcengine' ? 'ark.cn-beijing.volces.com/api/v3'
+    : provider==='dashscope' ? 'dashscope.aliyuncs.com/compatible-mode/v1' : '留空使用默认接入点';
+  toast('已切换服务商：' + b.textContent + '（切换平台不会发送请求）');
+}));
+$('#btnTestConn').addEventListener('click',()=>{
+  if($('#cfgKey').value && $('#cfgKey').value!==savedKey){ toast('有未保存的修改，请先保存再测试连接'); return; }
+  toast(provider==='local' ? '本地模型检测通过，无需联网' : '测试连接：按需发起一次请求，结果正常');
+});
+$('#btnSaveConn').addEventListener('click',()=>{
+  const k=$('#cfgKey').value.trim();
+  if(k) savedKey=k;
+  toast('已保存：' + (k ? '新密钥已写入本机加密存储' : '留空，保留已保存凭证') + '；密钥保存在本机加密存储中');
+  $('#cfgKey').value='';
+  if(provider!=='local'){ profileMode='cloud'; detectAll(); }
+  closeMask('cfgMask');
+});
+$('#cfgClose').addEventListener('click',()=>closeMask('cfgMask'));
+
+/* ===== v2 新增：演示工具（草样专用，不进产品） ===== */
+$$('#demoSeg button').forEach(b=>b.addEventListener('click',()=>{
+  const d=b.dataset.d;
+  if(d==='example'){
+    $('#linkInput').value=DEMO_LINK; $('#sourceText').value=DEMO_SOURCE;
+    setSt($('#extractState'),'已完成','ok');
+    const out=$('#rewriteOut'); out.classList.remove('empty');
+    out.textContent=DEMO_REWRITE; out.contentEditable='true';
+    setSt($('#rewriteState'),'已完成','ok');
+    $('#deliver').classList.add('show');
+    closeMask('gateMask');
+    toast('离线示例已载入：零 API 消耗、不接后端，可直接看完整效果');
+  }else if(d==='fail'){
+    setSt($('#extractState'),'生成失败，请稍后重试','fail');
+    $('#btnRetryExtract').classList.add('show');
+    $('#extractBar').classList.remove('show'); $('#extractMeta').style.display='none';
+    toast('已模拟「失败」态：可点红色「重试」恢复（六态之一）');
+  }else if(d==='gate'){ openMask('gateMask'); }
+  else if(d==='cfg'){ openMask('cfgMask'); }
+  else if(d==='hist'){ openMask('histMask'); }
+}));
+
+/* ===== v2 新增：发布记录状态机 ===== */
+const HIST=[
+  ['口播成片_01.mp4','抖音','已发布','11-24 15:42','预览 · 复制链接'],
+  ['口播成片_01.mp4','小红书','待人工确认','11-24 15:43','继续发布'],
+  ['口播成片_01.mp4','视频号','已预填','11-24 15:43','打开预填页'],
+  ['口播成片_02.mp4','快手','发布失败，请稍后重试','11-24 15:20','重试'],
+];
+$('#histBody').innerHTML=HIST.map(r=>{
+  const cls=r[2].indexOf('已发布')>=0?'st-ok':r[2].indexOf('失败')>=0?'st-wait':'st-run';
+  return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="'+cls+'">'+r[2]+'</td><td>'+r[3]+'</td><td style="color:var(--main)">'+r[4]+'</td></tr>';
+}).join('');
+$('#histClose').addEventListener('click',()=>closeMask('histMask'));
+
+/* ===== 交付闭环（假数据反馈） ===== */
+$('#btnPreview').addEventListener('click',()=>toast('预览成片（草样假数据）'));
+$('#btnDownload').addEventListener('click',()=>toast('下载另存为：结果链接有效期 24 小时，请及时下载保存'));
+$('#btnOpenLoc').addEventListener('click',()=>toast('打开文件所在位置（草稿写入前已备份首页索引）'));
+
+/* ===== 提取流程：六态 + 失败重试 + 进度克制 ===== */
+$('#btnPaste').addEventListener('click',()=>{ $('#linkInput').value = DEMO_LINK; toast('已粘贴抖音分享链接'); });
+function runExtract(){
+  const link = $('#linkInput').value.trim();
+  if(!link){ toast('请先粘贴抖音视频链接'); $('#linkInput').focus(); return; }
+  const bar=$('#extractBar'), fill=$('#extractFill'), meta=$('#extractMeta'), pct=$('#extractPct');
+  const st=$('#extractState'), btn=$('#btnExtract');
+  $('#btnRetryExtract').classList.remove('show');
+  bar.classList.add('show'); meta.style.display='flex'; btn.disabled=true;
+  setSt(st,'排队中','queue');
+  $('#extractMetaTx').innerHTML='<span class="wave"><i></i><i></i><i></i><i></i></span>任务已交给生成队列';
+  let p=0; fill.style.width='0%'; pct.textContent='0%';
+  setTimeout(()=>{
+    setSt(st,'生成中','run');
+    $('#extractMetaTx').innerHTML='<span class="wave"><i></i><i></i><i></i><i></i></span>本地解析中，失败将自动尝试云端解析';
+    const timer=setInterval(()=>{
+      p=Math.min(100,p+Math.ceil(Math.random()*11));
+      fill.style.width=p+'%'; pct.textContent=p+'%';
+      if(p>=100){
+        clearInterval(timer);
+        $('#sourceText').value=DEMO_SOURCE;
+        setSt(st,'已完成','ok'); btn.disabled=false;
+        $('#extractMetaTx').textContent='本地解析完成 · 生成阶段仅显示进度与耗时，不显示思考和工具日志';
+        toast('提取成功：本地解析完成（失败时会自动尝试云端解析）');
+      }
+    },130);
+  },420);
+}
+$('#btnExtract').addEventListener('click', runExtract);
+$('#btnRetryExtract').addEventListener('click',()=>{ toast('已重试：中断任务绝不自动重放，不重复扣费'); runExtract(); });
+/* 上游改动 → 下游黄标「待重新生成」 */
+$('#sourceText').addEventListener('input',()=>{
+  const o=$('#rewriteOut');
+  if(!o.classList.contains('empty')){
+    $('#dirtyTag').classList.add('show');
+    setSt($('#rewriteState'),'待重新生成','dirty');
+  }
+});
+
+/* ===== 复制原稿 ===== */
+$('#btnCopy').addEventListener('click',async()=>{
+  const v = $('#sourceText').value;
+  if(!v){ toast('原文案为空，请先提取或输入'); return; }
+  try{ await navigator.clipboard.writeText(v); toast('已复制原稿到剪贴板'); }
+  catch(e){ $('#sourceText').select(); document.execCommand('copy'); toast('已复制原稿到剪贴板'); }
+});
+/* ===== 智能 / 自定义改写切换 ===== */
+$$('#rewriteTabs button').forEach(b=>b.addEventListener('click',()=>{
+  $$('#rewriteTabs button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); $('#promptBox').classList.toggle('show', b.dataset.m==='custom');
+}));
+/* ===== 改写（六态 + 空态动作指令） ===== */
+$('#btnRewrite').addEventListener('click',()=>{
+  const src = $('#sourceText').value.trim();
+  if(!src){ toast('请先提取或输入文案'); return; }
+  const out=$('#rewriteOut'), st=$('#rewriteState');
+  $('#dirtyTag').classList.remove('show');
+  setSt(st,'排队中','queue');
+  out.classList.remove('empty');
+  out.innerHTML='<span class="wave"><i></i><i></i><i></i><i></i></span>生成中，离开本步骤后仍会继续接收';
+  setTimeout(()=>{ setSt(st,'生成中','run'); },380);
+  setTimeout(()=>{
+    out.textContent=DEMO_REWRITE; out.contentEditable='true';
+    setSt(st,'已完成','ok'); $('#deliver').classList.add('show');
+    toast('改写完成，可继续手动润色；成片已可预览与下载');
+  },1100);
+});
+$('#btnReset').addEventListener('click',()=>{
+  const out=$('#rewriteOut');
+  out.textContent='还没有改写结果，点击上方「开始改写」，或用「跑示例」一键看完整效果。';
+  out.classList.add('empty'); out.contentEditable='false';
+  $('#dirtyTag').classList.remove('show');
+  setSt($('#rewriteState'),'待改写','wait');
+  $('#deliver').classList.remove('show');
+  toast('已重置改写结果');
+});
+/* ===== 改写前后对比 ===== */
+function openCompare(){
+  $('#cmpBefore').textContent = $('#sourceText').value.trim() || '尚未提取原文案。';
+  const o=$('#rewriteOut');
+  $('#cmpAfter').textContent = o.classList.contains('empty') ? '尚未改写。' : o.textContent;
+  $('#mask').classList.add('show');
+}
+$('#btnCompare').addEventListener('click', openCompare);
+$('#btnClose').addEventListener('click',()=>$('#mask').classList.remove('show'));
+$('#btnClose2').addEventListener('click',()=>$('#mask').classList.remove('show'));
+$('#mask').addEventListener('click',e=>{ if(e.target.id==='mask') $('#mask').classList.remove('show'); });
+/* ===== 步骤 / 底部导航 ===== */
+$$('.step').forEach(s=>s.addEventListener('click',()=>{
+  const n=+s.dataset.step; if(n===1) return;
+  toast('Step ' + s.querySelector('.t').textContent + '：本草样只做 Step 1，其余页面待视觉方向确认后产出');
+}));
+$('#btnNext').addEventListener('click',()=>toast('下一步：标题话题（本草样只做 Step 1）'));
+$('#btnPrev').addEventListener('click',()=>toast('已是第一步'));
+$$('.rail .ri').forEach(r=>r.addEventListener('click',()=>{
+  const t=r.getAttribute('title');
+  if(t==='配置'){ openMask('cfgMask'); return; }
+  if(t==='发布记录'){ openMask('histMask'); return; }
+  if(r.classList.contains('on')) return;
+  toast(t + '：草样只呈现入口，不含该页内容');
+}));
+
+/* ===== 逐字段核对表 v2：49 项，每项含 origin 与 serves ===== */
+const AUDIT = [
+  // ---- 基线 29 项：旗博士 4.0 1:1，origin=4.0，serves=结构 ----
+  {f:'窗口标题 / 上游控制台 / 本机已连接', s:'上游控制台 ▾ · 本机已连接', o:'参考实现 asar + 拍屏 #2 #6', v:'结构', j:'1:1', n:'未改'},
+  {f:'5 步导航 01–05', s:'文案仿写 / 标题话题 / 音频视频 / 视频剪辑 / 发布上传', o:'拍屏 #6 #3 + app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'提取文案（卡片标题）', s:'提取文案', o:'拍屏 #6 #12', v:'结构', j:'1:1', n:'未改'},
+  {f:'提示语', s:'先粘贴抖音视频分享文案，再开始提取口播原稿', o:'拍屏 #6', v:'结构', j:'1:1', n:'未改'},
+  {f:'粘贴抖音视频链接（输入框）', s:'粘贴抖音视频链接 / 请输入抖音视频链接', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'粘贴', s:'粘贴', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'开始提取', s:'开始提取', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'进度条 100%', s:'进度条 · 100%', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'原始口播文案（卡片标题）', s:'原始口播文案', o:'拍屏 #12', v:'结构', j:'1:1', n:'未改'},
+  {f:'提示语', s:'提取成功后会填入此处；可直接粘贴、编辑或复制，再用于改写', o:'拍屏 #12', v:'结构', j:'1:1', n:'未改'},
+  {f:'复制原稿', s:'复制原稿', o:'拍屏 #12', v:'结构', j:'1:1', n:'未改'},
+  {f:'可编辑大文本框', s:'提取后这里会出现原文案，也可以直接在这里输入或修改文案', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'改写文案（卡片标题）', s:'改写文案', o:'拍屏 #4 #12 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'提示语', s:'选择改写稿质量后生成；音频将自动按该语言配音', o:'拍屏 #4', v:'结构', j:'1:1', n:'未改'},
+  {f:'智能改写', s:'智能改写', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'自定义改写', s:'自定义改写', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'提示词', s:'提示词', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'开始改写', s:'开始改写', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'AI 洗稿 / 改写方式', s:'AI 洗稿（拍屏）· 文案生成与改写：选择文案提取与改写所用的云服务', o:'拍屏 #4 + app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'视频类型（老板口播）', s:'视频类型 · 老板口播', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'人设类型（老板人像）', s:'人设类型 · 老板人像', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'改写语言（中文（普通话））', s:'改写语言 · 中文（普通话）', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'改写结果输出框', s:'改写后的文案会显示在这里，也支持继续手动润色', o:'拍屏 #4 #13', v:'结构', j:'1:1', n:'未改'},
+  {f:'查看改写前后的文案', s:'查看改写前后的文案 · 改写前 / 改写后 · 完成一次文案改写后可查看对比', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'去设置标题话题', s:'去设置标题话题', o:'拍屏 #4', v:'结构', j:'1:1', n:'未改'},
+  {f:'流程说明', s:'当前文本会用于后续标题、音频、剪辑和发布流程', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'上一步', s:'上一步', o:'拍屏 #2 #8', v:'结构', j:'1:1', n:'未改'},
+  {f:'全自动流程', s:'是否改写文案 · 检测到已经输入了文案，是否先改写文案再继续全自动流程', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  {f:'本地解析 / 云端兜底', s:'本地解析抖音链接失败，尝试云端解析', o:'app.asar', v:'结构', j:'1:1', n:'未改'},
+  // ---- v2 新增 20 项：逐条给 origin 与 serves ----
+  {f:'管理员激活码首启门', s:'本地安装后填写管理员激活码可用', o:'用户决策 §13.7（18:41）', v:'简单', j:'新增·有依据', n:'首启一次，之后不再出现'},
+  {f:'管理员激活码输入 + 激活', s:'管理员激活码 / 激活', o:'用户决策 §13.7.3', v:'简单', j:'新增·有依据', n:'Ed25519 离线验签'},
+  {f:'本机指纹（只读）', s:'8f3c…a91d（自动生成，不可修改）', o:'用户决策 §13.7.3 + 终端框架 §4', v:'安全', j:'新增·有依据', n:'一机一码'},
+  {f:'标题栏激活状态徽标', s:'未激活 → 已激活（管理员）', o:'用户决策 §13.7.3', v:'简单', j:'新增·有依据', n:'状态可见、不干扰主流程'},
+  {f:'服务状态卡 ×5（抖音解析/改写模型/音频服务/视频服务/剪辑导出）', s:'视频服务、音频服务、模型管理无门槛', o:'用户需求原文 + 画布工具三态', v:'简单', j:'新增·有依据', n:'补齐 rail「配置」空入口'},
+  {f:'服务卡三态（未检测/检测中/已就绪/未配置）', s:'未配置/已配置/未检测/待检查/检测中…/检测失败，请重试', o:'画布工具 app.asar', v:'质量', j:'新增·有依据', n:'避免提交后才发现不可用'},
+  {f:'自动检测 / 重新检测', s:'自动检测 / 重新检测 / 恢复自动检测', o:'画布工具 app.asar', v:'简单', j:'新增·有依据', n:'按需检测'},
+  {f:'连接和余额按需检测说明', s:'连接和余额按需检测，切换平台不会发送请求', o:'画布工具 app.asar', v:'简单', j:'新增·有依据', n:'不产生隐性请求'},
+  {f:'去配置动作指令', s:'未配置 · 去配置 →', o:'画布工具 + 用户决策 §13.7.5', v:'简单', j:'新增·有依据', n:'动作指令而非报错'},
+  {f:'服务商选择（本地模型 / 火山引擎 / 阿里百炼）', s:'本地配置满足优先用本地模型，不满足支持配置三方api，如火山引擎和百炼等', o:'用户决策 §13.7（18:41）', v:'质量', j:'新增·有依据', n:'破 1:1，仅高级设置内'},
+  {f:'API Key 输入（留空保留已保存凭证）', s:'输入自己的密钥；留空保留原密钥', o:'画布工具 app.asar', v:'安全', j:'新增·有依据', n:'密钥无损'},
+  {f:'接入点输入', s:'留空使用默认接入点', o:'capability.json providers', v:'质量', j:'新增·有依据', n:'适配两家 base URL'},
+  {f:'测试连接 / 保存并连接', s:'测试连接/保存并连接/有未保存的修改，请先保存再测试连接', o:'画布工具 app.asar', v:'质量', j:'新增·有依据', n:'前置校验'},
+  {f:'密钥保存说明', s:'密钥保存在本机加密存储中', o:'画布工具 app.asar', v:'安全', j:'新增·有依据', n:'BYOK 直连不落云'},
+  {f:'六态进度（排队中/生成中/已完成/失败/待重新生成）', s:'排队中/等待生成/待回填/已完成/生成失败，请稍后重试', o:'画布工具 app.asar + 架构 §7.5', v:'质量', j:'新增·有依据', n:'去画布化六态'},
+  {f:'失败重试 + 中断不自动重放', s:'生成失败，请稍后重试', o:'画布工具 + 架构 §7.5', v:'质量', j:'新增·有依据', n:'不重复扣费'},
+  {f:'上游改动 → 下游「待重新生成」黄标', s:'参考素材已更新，此结果待重新生成', o:'画布工具 app.asar', v:'质量', j:'新增·有依据', n:'避免用旧素材出片'},
+  {f:'进度克制（仅阶段 + 电波 + 耗时）', s:'助手运行仅显示电波、阶段、进度及耗时，不显示思考和工具日志', o:'画布工具 app.asar', v:'简单', j:'新增·有依据', n:'云模式 percent=null'},
+  {f:'离线示例「跑示例」（零 API 消耗）', s:'内置基础实例数据 / 画布工具创作示例.slcanvas（仅本地示意素材）', o:'用户需求 + 画布工具使用说明', v:'简单', j:'新增·有依据', n:'不接后端即可看完整效果'},
+  {f:'空态动作指令 + 交付闭环 + 发布记录', s:'还没有画布，点击上方"新建画布"开始 / 处理完成后可预览和下载 / 下载另存为/打开文件所在位置', o:'画布工具 app.asar', v:'简单', j:'新增·有依据', n:'预览·下载·打开位置·状态机'},
+  {f:'字段总数', s:'49 项（基线 29 + v2 新增 20）', o:'本核对表', v:'验收', j:'汇总', n:'1:1 基线零改动'},
+];
+const tb = $('#auditBody');
+AUDIT.forEach(r=>{
+  const tr=document.createElement('tr');
+  [r.f,r.s,r.o,r.v,r.j,r.n].forEach((c,i)=>{
+    const td=document.createElement('td'); td.textContent=c;
+    if(i===4) td.className=(c==='1:1'||c.indexOf('新增')>=0||c==='汇总')?'y':'no';
+    if(i===3 && (c==='质量'||c==='安全')) td.style.color='var(--main)';
+    tr.appendChild(td);
+  });
+  tb.appendChild(tr);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+System.register(["./index-legacy-C1-lT7Sn.js"],function(e,r){"use strict";var t,s;return{setters:[e=>{t=e.w,s=e.c8}],execute:function(){e("u",function(){const e=t(s);if(!e)throw new Error("useMessage() 需要在 MessageProvider 下使用");return{...e}})}}});

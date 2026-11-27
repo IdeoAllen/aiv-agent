@@ -1,0 +1,60 @@
+=== API ===
+1	/api/captcha/generate
+1	/api/captcha/verify
+1	/api/click-captcha/captcha
+1	/api/click-captcha/verify
+1	/api/mock-page/test
+1	/api/image-management/directory/create
+1	/api/image-management/getDirectoryStructure
+1	/api/image-management/directory/delete
+1	/api/image-management/directory/renamed
+1	/api/image-management/images/upload
+1	/api/image-management/images/move
+1	/api/image-management/directory/move
+1	/api/image-management/images/renamed
+1	/api/image-management/images/delete
+1	/api/image-management/getDirectoryStructureById
+1	/api/image-management/getTreeDirectoryStructures
+1	/api/image-management/getRootDirectoryId
+1	/api/getRoutes
+1	/api/getRouteVersion
+1	/api/auth/loginWithSMS
+1	/api/auth/loginWithEmail
+1	/api/auth/getUserInfo
+1	/api/admin/GetPermmenu
+1	/api/user/sendCodeWithSMS
+1	/api/user/registerWithSMS
+1	/api/user/sendCodeWithEmail
+1	/api/user/registerWithEmail
+1	/api/auth/loginAfterSendSms
+1	/api/auth/loginWithSmsCode
+
+=== ROUTES ===
+2	/project/config
+2	/example
+2	/system/login
+1	/project/visualization
+1	/project/voiceCloning
+1	/project/database
+1	/system
+1	/project
+1	/user/login
+1	/redirect
+1	/redirect/:path/:_redirect_type
+1	/server-error
+1	/project/setting
+
+=== IPC ===
+4	Aborted
+2	cancel
+2	confirm
+1	binder
+
+=== STORAGE KEYS ===
+15	userApiData
+10	activateCode
+5	project_service_status
+4	userCode
+3	isFirstCreateVideo
+2	deviceId
+2	project_sidebar_collapsed

@@ -1,0 +1,275 @@
+/* 设计语言「留白叙事 / Quiet Narrative」v1.2 · 见 docs/设计语言-留白叙事.md · ADR-0019 / 0020 / 0021。
+ *
+ * 哲学：一张稿纸 + 一条时间线。内容优先 / 一次一事 / 克制。
+ * 与上游桌面式控制台的「深色渐变 + 图标 Dock」质感逐项相反：
+ *   无渐变、无辉光、无重阴影、无伪窗口控件；纸墨 + 单一朱砂 + 衬线标题 + 近直角。
+ *
+ * v1.2：新增「应用壳层」——桌面底色 --desk 与壳面 --paper 形成内外两层，
+ *   应用整体装在一个圆角细边框容器内，内容在壳内独立滚动，层次一眼可见。
+ *
+ * 兼容策略：保留 ADR-0004 时代的全部 CSS 变量名作为语义别名，
+ * 因此只改本文件即可让全站视觉切换，各 Step 组件 / 调度器 / 控件链路零改动。
+ * 三主题 paper（默认）/ ink / sage，由 session.setTheme 切换；换肤不动任何接口。 */
+
+:root,
+:root[data-theme="paper"]{
+  /* 新语义 token */
+  --paper:#F6F3EC; --sheet:#FFFDF8; --ink:#211F1C; --ink2:#5B564D; --ink3:#8C8578;
+  --rule:#DCD6C9; --rule2:#C3BCAE;
+  --seal:#B23A2E; --seal-soft:rgba(178,58,46,.09); --seal-line:rgba(178,58,46,.34);
+  --solid:#211F1C; --solid-tx:#FFFDF8;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","SimSun",Georgia,serif;
+  --sans:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --num:Georgia,"Times New Roman",serif;
+
+  /* 兼容别名（供 steps.css 与各页面 scoped 样式沿用） */
+  --bg:#F6F3EC; --bg2:#EFEBE1; --panel:#FFFDF8; --panel2:#F3EFE6; --panel3:#EAE5D9;
+  --line:#DCD6C9; --line2:#C3BCAE;
+  --tx:#211F1C; --tx2:#5B564D; --tx3:#8C8578;
+  --main:#B23A2E; --main2:#8A2F26; --ok:#3E6356; --warn:#9A6B1F; --bad:#A8402F;
+  --gold:#B23A2E;
+  --grad:#B23A2E;              /* 无渐变：纯色别名 */
+  --grad-btn:#211F1C;         /* 无渐变：实心墨 */
+  --ring:var(--seal-soft); --line-active:var(--seal-line);
+  --glow:none;                /* 无辉光 */
+  --shadow:0 2px 14px rgba(33,31,28,.07);
+  --shadow-card:0 1px 3px rgba(33,31,28,.04);
+  --radius:3px; --radius2:2px; --gap:18px; --pad:18px;
+  --brand-side:#211F1C; --brand-tx:#F6F3EC; --brand-tx2:#BDB6A6;
+  --st-ok-bg:rgba(62,99,86,.08); --st-ok-ln:rgba(62,99,86,.28);
+  --st-run-bg:rgba(178,58,46,.07); --st-run-ln:rgba(178,58,46,.28);
+  --st-bad-bg:rgba(168,64,47,.07); --st-bad-ln:rgba(168,64,47,.28);
+  --st-warn-bg:rgba(154,107,31,.08); --st-warn-ln:rgba(154,107,31,.28);
+  /* 应用壳层：桌面 / 壳面 / 壳线 / 壳影 */
+  --desk:#E9E3D7; --shell-line:#CDC5B5; --shell-shadow:0 12px 44px rgba(33,31,28,.13);
+  --stage:#141311; --stage-tx:#F2EEE5;
+}
+:root[data-theme="ink"]{
+  --paper:#161513; --sheet:#1E1C19; --ink:#F2EEE5; --ink2:#BCB5A7; --ink3:#8A8377;
+  --rule:#36322D; --rule2:#4A453D;
+  --seal:#D9694F; --seal-soft:rgba(217,105,79,.12); --seal-line:rgba(217,105,79,.40);
+  --solid:#F2EEE5; --solid-tx:#1A1815;
+  --bg:#161513; --bg2:#12110F; --panel:#1E1C19; --panel2:#262320; --panel3:#2E2A26;
+  --line:#36322D; --line2:#4A453D;
+  --tx:#F2EEE5; --tx2:#BCB5A7; --tx3:#8A8377;
+  --main:#D9694F; --main2:#B8503A; --ok:#7FA98E; --warn:#C9A05A; --bad:#D9705C;
+  --gold:#D9694F; --grad:#D9694F; --grad-btn:#F2EEE5;
+  --ring:var(--seal-soft); --line-active:var(--seal-line); --glow:none;
+  --shadow:0 2px 16px rgba(0,0,0,.34); --shadow-card:0 1px 3px rgba(0,0,0,.22);
+  --radius:3px; --radius2:2px; --gap:18px; --pad:18px;
+  --brand-side:#0F0E0C; --brand-tx:#F2EEE5; --brand-tx2:#A9A294;
+  --st-ok-bg:rgba(127,169,142,.10); --st-ok-ln:rgba(127,169,142,.30);
+  --st-run-bg:rgba(217,105,79,.10); --st-run-ln:rgba(217,105,79,.32);
+  --st-bad-bg:rgba(217,112,92,.10); --st-bad-ln:rgba(217,112,92,.32);
+  --st-warn-bg:rgba(201,160,90,.10); --st-warn-ln:rgba(201,160,90,.30);
+  --desk:#0A0908; --shell-line:#3B362F; --shell-shadow:0 12px 48px rgba(0,0,0,.58);
+  --stage:#080807; --stage-tx:#F2EEE5;
+}
+:root[data-theme="sage"]{
+  --paper:#EDF1EC; --sheet:#FBFDFA; --ink:#22302A; --ink2:#53655C; --ink3:#83958B;
+  --rule:#D3DED4; --rule2:#B9C9BD;
+  --seal:#3E6356; --seal-soft:rgba(62,99,86,.10); --seal-line:rgba(62,99,86,.34);
+  --solid:#3E6356; --solid-tx:#FBFFFC;
+  --bg:#EDF1EC; --bg2:#E4EBE5; --panel:#FBFDFA; --panel2:#F0F5F0; --panel3:#E3ECE4;
+  --line:#D3DED4; --line2:#B9C9BD;
+  --tx:#22302A; --tx2:#53655C; --tx3:#83958B;
+  --main:#3E6356; --main2:#2E4C41; --ok:#3E6356; --warn:#8A6A2A; --bad:#A14A3C;
+  --gold:#3E6356; --grad:#3E6356; --grad-btn:#3E6356;
+  --ring:var(--seal-soft); --line-active:var(--seal-line); --glow:none;
+  --shadow:0 2px 14px rgba(34,48,42,.07); --shadow-card:0 1px 3px rgba(34,48,42,.04);
+  --radius:3px; --radius2:2px; --gap:18px; --pad:18px;
+  --brand-side:#2A3C33; --brand-tx:#F2F8F2; --brand-tx2:#B9CEC0;
+  --st-ok-bg:rgba(62,99,86,.09); --st-ok-ln:rgba(62,99,86,.28);
+  --st-run-bg:rgba(62,99,86,.07); --st-run-ln:rgba(62,99,86,.26);
+  --st-bad-bg:rgba(161,74,60,.08); --st-bad-ln:rgba(161,74,60,.28);
+  --st-warn-bg:rgba(138,106,42,.08); --st-warn-ln:rgba(138,106,42,.26);
+  --desk:#DBE4DC; --shell-line:#BCCBBF; --shell-shadow:0 12px 44px rgba(34,48,42,.13);
+  --stage:#141A16; --stage-tx:#F2F8F2;
+}
+
+/* ===== 经典工具台系列（3 主题）· 与「留白叙事」并列，同一底座自由切换 =====
+   变量清单与 :root 完全一致且逐项显式覆盖，避免回退继承纸白而串味。 */
+:root[data-theme="deep"]{
+  --paper:#0D1424; --sheet:#111C31; --ink:#E9F1FF; --ink2:#A9BEDC; --ink3:#6E86AA;
+  --rule:rgba(140,175,235,.16); --rule2:rgba(140,175,235,.28);
+  --seal:#3B9EFF; --seal-soft:rgba(59,158,255,.12); --seal-line:rgba(59,158,255,.38);
+  --solid:#3B9EFF; --solid-tx:#08101F;
+  --serif:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  --sans:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --num:Georgia,"Times New Roman",serif;
+  --bg:#0A0E1A; --bg2:#0D1424; --panel:#111C31; --panel2:#16233C; --panel3:#1B2B48;
+  --line:rgba(140,175,235,.16); --line2:rgba(140,175,235,.28);
+  --tx:#E9F1FF; --tx2:#A9BEDC; --tx3:#6E86AA;
+  --main:#3B9EFF; --main2:#7C5CFF; --ok:#2FD39B; --warn:#F5B544; --bad:#FF6B6B;
+  --gold:#3B9EFF;
+  --grad:linear-gradient(100deg,#3B9EFF,#7C5CFF);
+  --grad-btn:linear-gradient(100deg,#3B9EFF,#7C5CFF);
+  --ring:var(--seal-soft); --line-active:var(--seal-line);
+  --glow:0 0 18px rgba(59,158,255,.28);
+  --shadow:0 18px 48px rgba(0,0,0,.42); --shadow-card:0 6px 18px rgba(0,0,0,.28);
+  --radius:14px; --radius2:10px; --gap:16px; --pad:20px;
+  --brand-side:#0A0E1A; --brand-tx:#E9F1FF; --brand-tx2:#A9BEDC;
+  --st-ok-bg:rgba(47,211,155,.10); --st-ok-ln:rgba(47,211,155,.30);
+  --st-run-bg:rgba(59,158,255,.10); --st-run-ln:rgba(59,158,255,.34);
+  --st-bad-bg:rgba(255,107,107,.10); --st-bad-ln:rgba(255,107,107,.32);
+  --st-warn-bg:rgba(245,181,68,.10); --st-warn-ln:rgba(245,181,68,.30);
+  --desk:#070B14; --shell-line:rgba(140,175,235,.24); --shell-shadow:0 18px 56px rgba(0,0,0,.55);
+  --stage:#060A14; --stage-tx:#E9F1FF;
+}
+:root[data-theme="light"]{
+  --paper:#F4F7FB; --sheet:#FFFFFF; --ink:#16233B; --ink2:#4E6280; --ink3:#8597B0;
+  --rule:#DFE7F2; --rule2:#C6D5EA;
+  --seal:#2563EB; --seal-soft:rgba(37,99,235,.09); --seal-line:rgba(37,99,235,.32);
+  --solid:#2563EB; --solid-tx:#FFFFFF;
+  --serif:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  --sans:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --num:Georgia,"Times New Roman",serif;
+  --bg:#F4F7FB; --bg2:#EAF0F8; --panel:#FFFFFF; --panel2:#F7FAFE; --panel3:#EEF4FC;
+  --line:#DFE7F2; --line2:#C6D5EA;
+  --tx:#16233B; --tx2:#4E6280; --tx3:#8597B0;
+  --main:#2563EB; --main2:#6D4AFF; --ok:#0F9D6E; --warn:#B8790A; --bad:#D64545;
+  --gold:#2563EB;
+  --grad:linear-gradient(100deg,#2563EB,#6D4AFF);
+  --grad-btn:linear-gradient(100deg,#2563EB,#6D4AFF);
+  --ring:var(--seal-soft); --line-active:var(--seal-line);
+  --glow:none;
+  --shadow:0 10px 30px rgba(31,58,102,.10); --shadow-card:0 2px 8px rgba(31,58,102,.06);
+  --radius:10px; --radius2:7px; --gap:16px; --pad:20px;
+  --brand-side:#16233B; --brand-tx:#FFFFFF; --brand-tx2:#C6D5EA;
+  --st-ok-bg:rgba(15,157,110,.09); --st-ok-ln:rgba(15,157,110,.28);
+  --st-run-bg:rgba(37,99,235,.08); --st-run-ln:rgba(37,99,235,.26);
+  --st-bad-bg:rgba(214,69,69,.08); --st-bad-ln:rgba(214,69,69,.26);
+  --st-warn-bg:rgba(184,121,10,.09); --st-warn-ln:rgba(184,121,10,.26);
+  --desk:#E4EBF5; --shell-line:#D5E0F0; --shell-shadow:0 12px 36px rgba(31,58,102,.14);
+  --stage:#0E1729; --stage-tx:#F4F7FB;
+}
+:root[data-theme="brand"]{
+  --paper:#0E1317; --sheet:#182128; --ink:#F2EEE5; --ink2:#BDB6A6; --ink3:#8A8578;
+  --rule:rgba(200,164,92,.16); --rule2:rgba(200,164,92,.30);
+  --seal:#C8A45C; --seal-soft:rgba(200,164,92,.10); --seal-line:rgba(200,164,92,.36);
+  --solid:#C8A45C; --solid-tx:#12171B;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","SimSun",Georgia,serif;
+  --sans:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --num:Georgia,"Times New Roman",serif;
+  --bg:#0E1317; --bg2:#121A20; --panel:#182128; --panel2:#1E2A32; --panel3:#24333C;
+  --line:rgba(200,164,92,.16); --line2:rgba(200,164,92,.30);
+  --tx:#F2EEE5; --tx2:#BDB6A6; --tx3:#8A8578;
+  --main:#C8A45C; --main2:#9E7C3C; --ok:#3E9E7A; --warn:#D99A3C; --bad:#E06B5A;
+  --gold:#C8A45C;
+  --grad:linear-gradient(100deg,#C8A45C,#9E7C3C);
+  --grad-btn:linear-gradient(100deg,#C8A45C,#9E7C3C);
+  --ring:var(--seal-soft); --line-active:var(--seal-line);
+  --glow:none;
+  --shadow:0 14px 38px rgba(0,0,0,.40); --shadow-card:0 4px 14px rgba(0,0,0,.24);
+  --radius:6px; --radius2:4px; --gap:16px; --pad:20px;
+  --brand-side:#0B1014; --brand-tx:#F2EEE5; --brand-tx2:#BDB6A6;
+  --st-ok-bg:rgba(62,158,122,.10); --st-ok-ln:rgba(62,158,122,.30);
+  --st-run-bg:rgba(200,164,92,.10); --st-run-ln:rgba(200,164,92,.32);
+  --st-bad-bg:rgba(224,107,90,.10); --st-bad-ln:rgba(224,107,90,.32);
+  --st-warn-bg:rgba(217,154,60,.10); --st-warn-ln:rgba(217,154,60,.30);
+  --desk:#0B1014; --shell-line:rgba(200,164,92,.26); --shell-shadow:0 14px 44px rgba(0,0,0,.50);
+  --stage:#080B0D; --stage-tx:#F2EEE5;
+}
+
+/* 原生控件明暗；6 主题一一对应 */
+:root[data-theme="paper"],:root[data-theme="sage"],:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="ink"],:root[data-theme="deep"],:root[data-theme="brand"]{color-scheme:dark}
+
+/* 经典工具台质感：渐变顶线与渐变主按钮（仅作用于该组 3 主题） */
+:root[data-theme="deep"] .app-shell::before,
+:root[data-theme="light"] .app-shell::before,
+:root[data-theme="brand"] .app-shell::before{background:var(--grad);height:3px}
+:root[data-theme="deep"] .btn.primary,
+:root[data-theme="light"] .btn.primary,
+:root[data-theme="brand"] .btn.primary{background:var(--grad-btn);border-color:transparent}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--desk); color:var(--tx);
+  font-family:var(--sans);
+  font-size:14px; line-height:1.7; -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:600;letter-spacing:.01em}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+::selection{background:var(--seal-soft);color:var(--seal)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--rule2);border-radius:0}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ============ 通用：纸感、细线、无渐变无辉光 ============ */
+.card{
+  background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);
+  padding:var(--pad);box-shadow:none;
+}
+.card h3{margin:0 0 8px;font-size:16px}
+.muted{color:var(--ink3);font-size:13px}
+.sub{color:var(--tx2);font-size:13px}
+.row{display:flex;align-items:center;gap:12px}
+.spacer{flex:1}
+.btn{
+  background:transparent;border:1px solid var(--rule2);color:var(--tx2);
+  padding:9px 18px;border-radius:var(--radius2);font-size:13px;
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+.btn:hover{border-color:var(--seal);color:var(--seal);background:var(--seal-soft)}
+.btn.primary{
+  background:var(--solid);border:1px solid var(--solid);color:var(--solid-tx);
+  font-weight:600;box-shadow:none;text-shadow:none;
+}
+.btn.primary:hover{background:var(--seal);border-color:var(--seal);color:var(--solid-tx);filter:none}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--seal-soft)}
+.btn.sm{padding:6px 13px;font-size:12.5px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn:disabled:hover{background:transparent;border-color:var(--rule2);color:var(--tx2)}
+input[type=text],input[type=password],input[type=number],textarea,select{
+  width:100%;background:var(--sheet);border:1px solid var(--rule2);color:var(--tx);
+  padding:10px 12px;border-radius:var(--radius2);outline:none;font-size:14px;
+  resize:vertical;transition:border-color .18s ease,box-shadow .18s ease;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--seal);box-shadow:0 0 0 2px var(--seal-soft)}
+input::placeholder,textarea::placeholder{color:var(--ink3)}
+textarea{min-height:104px;line-height:1.8}
+select{
+  appearance:none;padding-right:32px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink3) 50%),linear-gradient(135deg,var(--ink3) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 51%,calc(100% - 11px) 51%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat
+}
+.seg{display:inline-flex;background:transparent;border:1px solid var(--rule2);border-radius:var(--radius2);padding:3px}
+.seg button{padding:6px 15px;color:var(--ink3);font-size:12.5px;border-radius:1px}
+.seg button.on{background:var(--solid);color:var(--solid-tx);font-weight:600}
+.tag{
+  display:inline-flex;align-items:center;gap:5px;background:transparent;
+  border:1px solid var(--seal-line);color:var(--seal);padding:2px 9px;
+  border-radius:1px;font-size:11.5px
+}
+.state-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:1px;font-size:11.5px;border:1px solid}
+.state-badge .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.state-succeeded{color:var(--ok);border-color:var(--st-ok-ln);background:var(--st-ok-bg)}
+.state-generating{color:var(--seal);border-color:var(--st-run-ln);background:var(--st-run-bg)}
+.state-queued,.state-not_started,.state-waiting_input{color:var(--ink3);border-color:var(--rule2);background:transparent}
+.state-failed{color:var(--bad);border-color:var(--st-bad-ln);background:var(--st-bad-bg)}
+.state-cached{color:var(--warn);border-color:var(--st-warn-ln);background:var(--st-warn-bg)}
+.progress{height:2px;background:var(--rule);border-radius:0;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--seal);transition:width .18s linear}
+.dirty-flag{color:var(--seal);font-size:11.5px}
+table.list{width:100%;border-collapse:collapse;font-size:13px}
+table.list th{color:var(--ink3);text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule2);font-weight:600;font-size:12px}
+table.list td{padding:9px 10px;border-bottom:1px solid var(--rule);color:var(--tx2)}
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:200;
+  background:var(--sheet);border:1px solid var(--rule2);border-left:3px solid var(--seal);
+  color:var(--tx);padding:10px 20px;border-radius:var(--radius2);
+  box-shadow:var(--shadow);font-size:13px;
+  animation:toast-in .18s ease both;
+}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* 章节轴 / 品牌条通用原子（供 WorkbenchLayout 与各页复用） */
+.num-font{font-family:var(--num);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3)}
+.hairline{height:1px;background:var(--rule);border:0}

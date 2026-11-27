@@ -1,0 +1,8 @@
+# 运行期数据（本机账号库、上传素材、真实推理产物）—— 不入库
+data/
+# 构建缓存与临时文件
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.DS_Store

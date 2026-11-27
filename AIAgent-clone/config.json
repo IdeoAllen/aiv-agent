@@ -1,0 +1,20 @@
+{
+  "ollama_url": "http://127.0.0.1:11434",
+  "ollama_model": "qwen2.5vl:7b",
+  "whisper_model": "small",
+  "ffmpeg": "ffmpeg",
+  "douyin_download_script": "C:/Users/43594/.workbuddy/skills/douyin-video-download/scripts/download_douyin_video.mjs",
+  "tts_rate": "+0%",
+  "comfyui": {
+    "url": "http://127.0.0.1:8188",
+    "workflow": "",
+    "timeout_sec": 1800
+  },
+  "lipsync": {
+    "python": "D:/Comfy-Desktop/ComfyUI-Installs/ChengGe-ComfyUI/ComfyUI/.venv/Scripts/python.exe",
+    "models": "D:/Comfy-Desktop/ComfyUI-Installs/ChengGe-ComfyUI/models/diffusers/TMElyralab/MuseTalk",
+    "fps": 25,
+    "batch": 4,
+    "timeout_sec": 3600
+  }
+}

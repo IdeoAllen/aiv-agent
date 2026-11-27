@@ -1,0 +1,159 @@
+{
+  "source_image": {
+    "crop": {
+      "mode": "center_crop"
+    },
+    "fit": "cover"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1440,
+    "background_color": "#000000"
+  },
+  "output": {
+    "format": "png",
+    "quality": 95
+  },
+  "advanced_layout_patterns": {
+    "title_up_down": {
+      "mode": "repeat",
+      "units": "px",
+      "pattern": [
+        {
+          "dy": 18
+        },
+        {
+          "dy": -18
+        }
+      ]
+    }
+  },
+  "layers": [
+    {
+      "id": "mask",
+      "type": "image",
+      "z_index": 10,
+      "image_path": "（模板内历史路径，未使用）/screenPic\\t2.png",
+      "opacity": 1,
+      "crop": {
+        "mode": "none"
+      },
+      "fit": "fill",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1440
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "z_index": 20,
+      "text": "",
+      "advanced_layout_pattern": "title_up_down",
+      "alignment": "center",
+      "y": 0.005,
+      "margin_l": 60,
+      "margin_r": 60,
+      "margin_v": 240,
+      "box": {
+        "width": 960,
+        "height": 150
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\DreamHanSerifCN-W14.ttf",
+        "color": "#F7F6EF",
+        "font_size": 100,
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 2,
+        "line_spacing": 4
+      },
+      "stroke": [],
+      "shadow": {
+        "enabled": true,
+        "color": "#000000",
+        "offset_x": 0,
+        "offset_y": -6,
+        "blur": 10,
+        "width": 5,
+        "opacity": 0.5
+      },
+      "fill": {
+        "type": "color",
+        "color": "#F7F6EF",
+        "opacity": 0.82
+      },
+      "alpha_gradient": {
+        "enabled": true,
+        "direction": "vertical",
+        "scope": "character",
+        "interpolation": "smootherstep",
+        "stops": [
+          {
+            "pos": 0,
+            "alpha": 1
+          },
+          {
+            "pos": 0.26,
+            "alpha": 0.98
+          },
+          {
+            "pos": 0.48,
+            "alpha": 0.88
+          },
+          {
+            "pos": 0.68,
+            "alpha": 0.55
+          },
+          {
+            "pos": 0.84,
+            "alpha": 0.20
+          },
+          {
+            "pos": 0.94,
+            "alpha": 0.05
+          },
+          {
+            "pos": 1,
+            "alpha": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "z_index": 30,
+      "text": "",
+      "position": {
+        "y": 0.65
+      },
+      "alignment": "center",
+      "box": {
+        "width": 920,
+        "height": 90
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\江城律动宋.ttf",
+        "font_size": 90,
+        "color": "#98fef3",
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 1
+      },
+      "stroke": [
+      ],
+      "shadow": {
+        "enabled": true,
+        "color": "#000000",
+        "offset_x": 3,
+        "offset_y": 3,
+        "blur": 2,
+        "width":4,
+        "opacity": 0.8
+      }
+    }
+  ]
+}

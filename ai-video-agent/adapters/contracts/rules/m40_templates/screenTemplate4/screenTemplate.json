@@ -1,0 +1,104 @@
+{
+  "source_image": {
+    "crop": {
+      "mode": "center_crop"
+    },
+    "fit": "cover"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1440,
+    "background_color": "#000000"
+  },
+  "output": {
+    "format": "png",
+    "quality": 95
+  },
+  "layers": [
+    {
+      "id": "mask",
+      "type": "image",
+      "z_index": 10,
+      "image_path": "（模板内历史路径，未使用）/screenPic\\t1.png",
+      "opacity": 1,
+      "crop": {
+        "mode": "none"
+      },
+      "fit": "fill",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1440
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "z_index": 20,
+      "alignment": "center",
+      "y": 0.72,
+      "margin_l": 60,
+      "margin_r": 60,
+      "margin_v": 240,
+      "box": {
+        "width": 960,
+        "height": 210
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\KeinannMaruPOP（中文安装这个）.ttf",
+        "color": "#bafaf9",
+        "font_size": 100,
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 5,
+        "line_spacing": 4
+      },
+      "shadow": {
+        "enabled": true,
+        "color": "#cd54b8",
+        "opacity": 0.95,
+        "offset_x": 0,
+        "offset_y": 0,
+        "width": 10,
+        "blur": 6
+      }
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "z_index": 30,
+      "position": {
+        "y": 0.85
+      },
+      "alignment": "center",
+      "box": {
+        "width": 1000,
+        "height": 170
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\摄图摩登小方体(免费商用).ttf",
+        "font_size": 90,
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 3
+      },
+      "stroke": [],
+      "shadow": {
+        "enabled": true,
+        "color": "#70027a",
+        "opacity": 0.95,
+        "offset_x": 0,
+        "offset_y": 0,
+        "width": 10,
+        "blur": 10
+      },
+      "fill": {
+        "type": "color",
+        "color": "#FFFFFF",
+        "opacity": 1
+      }
+    }
+  ]
+}

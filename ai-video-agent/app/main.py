@@ -1,0 +1,161 @@
+"""AI 短视频智能体 · 统一底座（FastAPI :8765）。
+
+启动：python -m uvicorn app.main:app --host 127.0.0.1 --port 8765
+
+底座收敛（2026-11-26）：单进程 / 单端口 / 双 UI / 6 主题
+    /              -> 工程版「叙影」SPA（6 主题）
+    /classic/      -> 4.0 经典皮肤（含全套经典业务 API，见 app/legacy.py）
+    /api/*         -> 工程版接口
+    /classic/api/* -> 经典接口（由子应用承载，不与工程版冲突）
+
+一期 :8765 仅监听 127.0.0.1（局域网/伴侣端属二期）。
+线性流水线版（ADR-0002）：复刻 4.0 功能，回归 1.0 架构。
+"""
+from __future__ import annotations
+
+import asyncio
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import config, db
+from .legacy import mount_legacy
+from .services.events import bus
+from .routers import assets, auth, jobs, license_api, media, models, projects
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    config.ensure_dirs()
+    conn = db.init()
+    applied = db.migrate(conn)
+    conn.close()
+    bus.bind_loop(asyncio.get_running_loop())
+    app.state.migrations = applied
+    # 4.0 回拉 URL 的端口单一数据源：注入本服务实际监听端口。
+    # 若以 `uvicorn --port 18770` 启动却漏设 AIV_PORT，m40 会在首次生成
+    # 回拉 URL 时探测并自愈（见 m40.resolve_self_port），不再静默降级。
+    try:
+        from adapters.local import m40 as _m40
+        _m40.set_self_port(config.PORT)
+    except Exception:
+        pass
+    # 后台预热机器码 CIM 查询（约 3s）：让首个 /api/license/status 不再阻塞前端首屏
+    import threading
+    from license import machine_id as _machine_id
+    threading.Thread(target=_machine_id.machine_fingerprint,
+                     name="machine-fp-warmup", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="AI 短视频智能体 · 线性流水线版",
+              version="1.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173",
+                   "http://127.0.0.1:8765", "http://localhost:8765"],
+    allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(projects.router)
+app.include_router(jobs.router)
+app.include_router(assets.router)
+app.include_router(models.router)
+app.include_router(license_api.router)
+app.include_router(media.router)
+
+# ---- 第二套 UI：4.0 经典皮肤（底座收敛：单进程 / 单端口）----
+# 必须注册在下方 /{full_path:path} 兜底之前，否则会被 SPA 路由吞掉。
+LEGACY_STATUS = mount_legacy(app)
+
+
+@app.get("/api/health")
+def health():
+    # 注意：本端点被 m40.resolve_self_port() 用作端口探测目标，
+    # 因此此处不得调用 m40.self_base()/self_check()，否则递归探测自身。
+    return {"ok": True, "service": "ai-video-agent",
+            "port": config.PORT,
+            "schema_version": config.SCHEMA_VERSION,
+            "migrations": getattr(app.state, "migrations", []),
+            "stages": list(config.STAGES),
+            "mode": "windows-phase1-linear",
+            "ui": {"engineering": "/", "classic": "/classic/",
+                   "themes": 6, "base": "single-process"},
+            "legacy_ui": LEGACY_STATUS}
+
+
+@app.get("/api/health/engines")
+def health_engines():
+    """兼容引擎增强链路自检：客户一眼可见「这次到底用没用上 4.0」。"""
+    from adapters.local import m40
+    return m40.self_check()
+
+
+@app.websocket("/ws/progress")
+async def ws_progress(ws: WebSocket):
+    await ws.accept()
+    q = bus.subscribe()
+    try:
+        while True:
+            event = await q.get()
+            await ws.send_json(event)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        bus.unsubscribe(q)
+
+
+# ---- 静态托管：真实素材（ADR-0005）----
+# /media-uploads 必须先于 /media 注册，避免前缀歧义
+_media_dir = config.APP_DIR / "static_media"
+_media_dir.mkdir(parents=True, exist_ok=True)
+config.UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media-uploads", StaticFiles(directory=config.UPLOADS_DIR),
+          name="media-uploads")
+app.mount("/media", StaticFiles(directory=_media_dir), name="media")
+
+# ---- 静态托管：真实 ASR/TTS 产物（ADR-0007）----
+# artifacts/{project_id}/{stage}/ 下的 srt/wav 等，供五步向导试听与下载
+config.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/artifacts", StaticFiles(directory=config.ARTIFACTS_DIR),
+          name="artifacts")
+
+# ---- 静态托管（vite build 产物）----
+if config.WEB_DIST_DIR.exists() and any(config.WEB_DIST_DIR.iterdir()):
+    app.mount("/assets", StaticFiles(directory=config.WEB_DIST_DIR / "assets"),
+              name="assets")
+
+    @app.get("/{full_path:path}")
+    def spa(full_path: str):
+        # 静态文件优先（brand/ 等 vite public 资源），否则回落 SPA 入口。
+        # 只挂载 /assets 会让 /brand/logo.svg 被当成路由返回 index.html（破图）。
+        if full_path:
+            root = config.WEB_DIST_DIR.resolve()
+            candidate = (root / full_path).resolve()
+            if root in candidate.parents and candidate.is_file():
+                return FileResponse(candidate)
+        idx = config.WEB_DIST_DIR / "index.html"
+        if idx.exists():
+            return FileResponse(idx)
+        return HTMLResponse("<h1>web_dist 未构建</h1>")
+else:
+    @app.get("/")
+    def root():
+        return HTMLResponse(
+            "<h2>AI 短视频智能体 · 线性流水线版（一期后端已启动）</h2>"
+            "<p>前端未构建：请运行 <code>npm run dev</code>（Vite :5173），"
+            "或 <code>npm run build</code> 后由本服务静态托管。</p>"
+            "<p>接口：<a href='/docs'>/docs</a> · "
+            "<a href='/api/health'>/api/health</a></p>")
+
+
+if __name__ == "__main__":
+    import uvicorn
+    config.ensure_dirs()
+    uvicorn.run("app.main:app", host=config.HOST, port=config.PORT,
+                reload=False, log_level="info")

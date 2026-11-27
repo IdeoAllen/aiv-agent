@@ -1,0 +1,66 @@
+[
+  {
+    "TimelineIn": 0.0,
+    "TimelineOut": 5.0,
+    "FontUrl": "http://127.0.0.1:35005/files/fonts/83f088de3fdf4a81921ad34b4f18337e.ttf",
+    "LineSpacing": -5,
+    "FontColor": "#fdce5cf6",
+    "Spacing": -3,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow",
+              "XShift": 0.03,
+              "Color": "#171717",
+              "YShift": 0.03,
+              "Blur": 2.0,
+              "Opacity": 0.6
+            },
+            {
+              "Bord": 1.0,
+              "Type": "Shadow",
+              "XShift": 0.06,
+              "Color": "#171717",
+              "YShift": 0.06,
+              "Opacity": 0.62
+            }
+          ],
+    "Type": "Text",
+    "Alignment": "TopCenter",
+    "FontSize": 100,
+    "Y": 0.07,
+    "AdaptMode": "AutoWrapAtScreen"
+  },
+  {
+    "TimelineIn": 0.0,
+    "TimelineOut": 5.0,
+    "FontUrl": "http://127.0.0.1:35005/files/fonts/83f088de3fdf4a81921ad34b4f18337e.ttf",
+    "LineSpacing": -5,
+    "FontColor": "#ffffff",
+    "Spacing": -3,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow",
+              "XShift": 0.03,
+              "Color": "#171717",
+              "YShift": 0.03,
+              "Blur": 2.0,
+              "Opacity": 0.6
+            },
+            {
+              "Bord": 1.0,
+              "Type": "Shadow",
+              "XShift": 0.06,
+              "Color": "#171717",
+              "YShift": 0.06,
+              "Opacity": 0.62
+            }
+          ],
+    "Type": "Text",
+    "Alignment": "TopCenter",
+    "FontSize": 85,
+    "Y": 0.07,
+    "AdaptMode": "AutoWrapAtScreen"
+  }
+]

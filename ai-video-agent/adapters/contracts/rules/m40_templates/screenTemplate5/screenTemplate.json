@@ -1,0 +1,179 @@
+{
+  "source_image": {
+    "crop": {
+      "mode": "center_crop"
+    },
+    "fit": "cover"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1440,
+    "background_color": "#000000"
+  },
+  "output": {
+    "format": "png",
+    "quality": 95
+  },
+  "advanced_layout_patterns": {
+    "title_vertical_left": {
+      "mode": "vertical_stack",
+      "units": "px",
+      "skip_blank": true,
+      "x": 0,
+      "y": 0,
+      "height": 1180,
+      "vertical_align": "center",
+      "min_font_size": 72,
+      "step_ratio": 0.9,
+      "stretch_count_lte": 4,
+      "stretch_max_font_size": 320
+    }
+  },
+  "layers": [
+    {
+      "id": "mask",
+      "type": "image",
+      "z_index": 10,
+      "image_path": "http://127.0.0.1:35005/files/screenPic/t2.png",
+      "opacity": 1,
+      "crop": {
+        "mode": "none"
+      },
+      "fit": "fill",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1440
+      }
+    },
+    {
+      "id": "title_panel",
+      "type": "rect",
+      "z_index": 15,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 345,
+        "height": 1440
+      },
+      "fill": {
+        "color": "#000000",
+        "opacity": 0.48
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "z_index": 20,
+      "text": "",
+      "advanced_layout_pattern": "title_vertical_left",
+      "position": {
+        "x": 0.05,
+        "y": 0.01
+      },
+      "margin_l": 60,
+      "margin_r": 60,
+      "margin_v": 240,
+      "box": {
+        "width": 300,
+        "height": 1180,
+        "align": "left",
+        "vertical_align": "top"
+      },
+      "font": {
+        "font_file": "http://127.0.0.1:35005/files/fonts/%E5%8D%97%E8%A5%BF%E6%B2%B9%E5%A2%A8%E5%AE%8B.ttf",
+        "color": "#F5C58A",
+        "font_size": 100,
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 0,
+        "line_spacing": 0
+      },
+      "stroke": [],
+      "shadow": {
+        "enabled": true,
+        "color": "#000000",
+        "offset_x": 0,
+        "offset_y": 22,
+        "blur": 12,
+        "width": 8,
+        "opacity": 0.62
+      },
+      "fill": {
+        "type": "color",
+        "color": "#F5C58A",
+        "opacity": 0.96
+      },
+      "alpha_gradient": {
+        "enabled": true,
+        "direction": "vertical",
+        "scope": "character",
+        "interpolation": "smootherstep",
+        "stops": [
+          {
+            "pos": 0,
+            "alpha": 1
+          },
+          {
+            "pos": 0.26,
+            "alpha": 0.98
+          },
+          {
+            "pos": 0.48,
+            "alpha": 0.95
+          },
+          {
+            "pos": 0.68,
+            "alpha": 0.82
+          },
+          {
+            "pos": 0.84,
+            "alpha": 0.58
+          },
+          {
+            "pos": 0.94,
+            "alpha": 0.38
+          },
+          {
+            "pos": 1,
+            "alpha": 0.28
+          }
+        ]
+      }
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "z_index": 30,
+      "text": "",
+      "position": {
+        "y": 0.72
+      },
+      "alignment": "rightEdge",
+      "box": {
+        "width": 920,
+        "height": 90
+      },
+      "font": {
+        "font_file": "http://127.0.0.1:35005/files/fonts/xianglifang-Regular.ttf",
+        "font_size": 100,
+        "color": "#e1b06f",
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 1
+      },
+      "stroke": [
+      ],
+      "shadow": {
+        "enabled": true,
+        "color": "#000000",
+        "offset_x": 3,
+        "offset_y": 3,
+        "blur": 2,
+        "width":4,
+        "opacity": 0.8
+      }
+    }
+  ]
+}

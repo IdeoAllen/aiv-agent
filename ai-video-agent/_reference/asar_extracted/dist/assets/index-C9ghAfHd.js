@@ -1,0 +1,1 @@
+import{d as m}from"./base-BlymiybI.js";import{X as p,L as u}from"./index-D6FiXhm3.js";const c=({from:e,replacement:a,scope:t,version:r,ref:s,type:i="API"},o)=>{p(()=>u(o),d=>{d&&m(t,"[".concat(i,"] ").concat(e," is about to be deprecated in version ").concat(r,", please use ").concat(a," instead.\nFor more detail, please visit: ").concat(s,"\n"))},{immediate:!0})};export{c as u};

@@ -1,0 +1,57 @@
+[
+  
+  {
+    "templatePath": "\\template\\template4",
+    "templateName": "轻奢安哥拉红",
+    "templatepreview": "\\template\\template4\\template.mp4",
+    "type":"video"
+  },
+  {
+    "templatePath": "\\template\\template3",
+    "templateName": "商业爆款预设",
+    "templatepreview": "\\template\\template3\\template.mp4",
+    "type":"video"
+  },
+  {
+    "templatePath": "\\template\\template1",
+    "templateName": "跳动清新绿",
+    "templatepreview": "\\template\\template1\\template.mp4",
+    "type":"video"
+  },
+  {
+    "templatePath": "\\template\\template2",
+    "templateName": "爆款简约",
+    "templatepreview": "\\template\\template2\\template.mp4",
+    "type":"video"
+  },
+  {
+    "templatePath": "\\template\\screenTemplate1",
+    "templateName": "商业大气",
+    "templatepreview": "\\template\\screenTemplate1\\template.png",
+    "type":"image"
+  },
+  {
+    "templatePath": "\\template\\screenTemplate2",
+    "templateName": "硬朗品宣",
+    "templatepreview": "\\template\\screenTemplate2\\template.png",
+    "type":"image"
+  },
+  {
+    "templatePath": "\\template\\screenTemplate3",
+    "templateName": "爆款风格",
+    "templatepreview": "\\template\\screenTemplate3\\template.png",
+    "type":"image"
+  },
+  {
+    "templatePath": "\\template\\screenTemplate4",
+    "templateName": "长期主义",
+    "templatepreview": "\\template\\screenTemplate4\\template.png",
+    "type":"image"
+  },
+  {
+    "templatePath": "\\template\\screenTemplate5",
+    "templateName": "真相揭秘",
+    "templatepreview": "\\template\\screenTemplate5\\template.png",
+    "type":"image"
+  }
+]

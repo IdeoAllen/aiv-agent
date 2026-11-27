@@ -1,0 +1,41 @@
+{
+  "money": [
+    "currency",
+    "value",
+    "decimal",
+    "quantity"
+  ],
+  "date": [
+    "year",
+    "month",
+    "day",
+    "preserve_order"
+  ],
+  "fraction": [
+    "sign",
+    "numerator",
+    "denominator"
+  ],
+  "measure": [
+    "numerator",
+    "denominator",
+    "value",
+    "units"
+  ],
+  "time": [
+    "hour",
+    "minute",
+    "second",
+    "noon",
+    "zone"
+  ],
+  "telephone": [
+    "country_code",
+    "number_part"
+  ],
+  "electronic": [
+    "username",
+    "domain",
+    "protocol"
+  ]
+}

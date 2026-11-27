@@ -1,0 +1,220 @@
+[
+  {
+    "flag_status":"0",
+    "SubtitleCombination": "simple",
+    "template_info": [
+      {
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/SweiB2SerifCJKsc-Black.ttf",
+          "BackColour": "#ffffff",
+          "BorderStyle": 1,
+          "FontColor": "#ffffff",
+          "content": "{\\1c&A00A0A&\\b1\\fs90}content{\\1c\\b0\\fs}",
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow", 
+              "XShift": 0.07,
+              "Color": "#000000",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "Type": "Text",
+          "Alignment": "TopCenter",
+          "FontSize": 80,
+          "Y": 0.65,
+          "AdaptMode": "AutoWrap",
+          "TextWidth": 1
+        },
+        {
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/SweiB2SerifCJKsc-Black.ttf",
+          "BackColour": "#ffffff",
+          "BorderStyle": 1,
+          "FontColor": "#ffffff",
+          "content": "{\\1c&A00A0A&\\b1\\fs90}content{\\1c\\b0\\fs}",
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow", 
+              "XShift": 0.07,
+              "Color": "#000000",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "Type": "Text",
+          "Alignment": "TopCenter",
+          "FontSize": 80,
+          "Y": 0.62,
+          "AdaptMode": "AutoWrap",
+          "AaiMotionInEffect": "typewriter_in", 
+          "AaiMotionIn": 0.2,
+          "TextWidth": 1
+        },
+        {
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/SweiB2SerifCJKsc-Black.ttf",
+          "BackColour": "#ffffff",
+          "BorderStyle": 1,
+          "FontColor": "#A00A0A",
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow", 
+              "XShift": 0.07,
+              "Color": "#ffffff",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "Type": "Text",
+          "Alignment": "TopCenter",
+          "FontSize": 80,
+          "Y": 0.65,
+          "AdaptMode": "AutoWrap",
+          "TextWidth": 1
+        },
+        {
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/SweiB2SerifCJKsc-Black.ttf",
+          "BackColour": "#ffffff",
+          "BorderStyle": 1,
+          "FontColor": "#A00A0A",
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow", 
+              "XShift": 0.07,
+              "Color": "#ffffff",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "Type": "Text",
+          "Alignment": "TopCenter",
+          "FontSize": 80,
+          "Y": 0.62,
+          "AdaptMode": "AutoWrap",
+          "AaiMotionInEffect": "typewriter_in", 
+          "AaiMotionIn": 0.5,
+          "TextWidth": 1
+        }
+    ]
+  },
+  {
+    "flag_status":"2",
+    "SubtitleCombination": "DoubleCombine", 
+    "weight": 80,
+    "variants": [
+      {
+        "id": "split_blur",
+        "name": "中间断开",
+        "weight": 2, 
+        "template_info": [
+        {
+          "Type": "Text",
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/GeelyDesignType-R.ttf",
+          "FontSize": 86,
+          "FontColor": "#ffffff",
+          "BackColour": "#000000",
+          "BorderStyle": 1,
+          "OutlineColour": "#000000",
+          "Outline": 0,
+          "Shadow": 3,
+          "Alignment": "TopCenter",
+          "Y": 0.62,
+          "TextWidth": 1,
+          "AdaptMode": "AutoWrapAtScreen",
+          "AaiMotionInEffect": "blur_in", 
+          "AaiMotionIn": 0.2,
+          "AaiMotionOutEffect": "splitBlur",
+          "AaiMotionOut": 0.35
+        },
+        {
+          "Type": "Text",
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/GeelyDesignType-R.ttf",
+          "FontSize": 82,
+          "FontColor": "#A00A0A",
+          "BackColour": "#000000",
+          "BorderStyle": 1,
+          "OutlineColour": "#000000",
+          "Outline": 0,
+          "Shadow": 3,
+          "Alignment": "TopCenter",
+          "TextWidth": 1,
+          "AdaptMode": "AutoWrapAtScreen",
+          "AaiMotionInEffect": "wave_in",
+          "AaiMotionIn": 0.2
+        }
+      ]
+      },
+      {
+        "id": "left_right",
+        "AlignTimelineOut": true,
+        "name": "左右靠边",
+        "weight": 2, 
+        "template_info": [
+        {
+          "Type": "Text",
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/SweiB2SerifCJKsc-Black.ttf",
+          "FontSize": 86,
+          "FontColor": "#ffffff",
+          "BackColour": "#000000",
+          "BorderStyle": 1,
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow", 
+              "XShift": 0.07,
+              "Color": "#000000",
+              "YShift": 0.03,
+              "Blur": 6.0,
+              "Opacity": 0.6
+            }          
+          ],
+          "Alignment": "Left",
+          "Y": 0.65,
+          "TextWidth": 1,
+          "AdaptMode": "AutoWrapAtScreen",
+          "AaiMotionInEffect": "typewriter_in", 
+          "AaiMotionIn": 0.5
+        },
+        {
+          "Type": "Text",
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/SweiB2SerifCJKsc-Black.ttf",
+          "FontSize": 82,
+          "FontColor": "#A00A0A",
+          "BackColour": "#ffffff",
+          "BorderStyle": 1,
+          "Shadow": 3,
+          "Alignment": "RightEdge", 
+          "Y": 0.65,
+          "TextWidth": 1,
+          "SubtitleEffects": [
+            {
+              "Bord": 2.0,
+              "Type": "Shadow", 
+              "XShift": 0.07,
+              "Color": "#ffffff",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "AdaptMode": "AutoWrapAtScreen",
+          "AaiMotionInEffect": "slide_up_in",
+          "AaiMotionIn": 0.2
+        }
+      ]
+      }
+    ]
+  }
+
+]

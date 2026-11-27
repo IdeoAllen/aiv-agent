@@ -1,0 +1,1 @@
+import{i as r,a4 as c,a5 as p,a6 as u,o as _,a as d}from"./index-D6FiXhm3.js";const i={class:"wh-full flex-center"},f=r({__name:"index",setup(m){const n=c(),s=p();return u(()=>{const{params:e,query:t}=n,a=e._redirect_type,o=a==="name"?e.path:decodeURI(e.path);s.replace(a==="name"?{name:o,query:t}:{path:o,query:t})}),(e,t)=>(_(),d("div",i," Loading... "))}});export{f as default};

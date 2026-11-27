@@ -1,0 +1,18 @@
+{
+  "money": [
+    "currency",
+    "integer_part",
+    "point",
+    "fractional_part",
+    "quantity",
+    "cents",
+    "currency_min"
+  ],
+  "time": [
+    "prefix",
+    "to",
+    "hours",
+    "minutes",
+    "suffix"
+  ]
+}

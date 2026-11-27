@@ -1,0 +1,96 @@
+[
+  {
+    "SubtitleCombination": "simple",
+    "template_info": [
+      {
+          "FontUrl": "https://bldjfilesystem.oss-cn-shanghai.aliyuncs.com/webFont/c2ccdffb-8a29-4608-9c38-d4a358bf078a.ttf",
+          "BackColour": "#000000",
+          "BorderStyle": 1,
+          "FontColor": "#fbe35d",
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 3.0,
+              "Type": "Shadow",
+              "XShift": 0.07,
+              "Color": "#000000",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "Type": "Text",
+          "Alignment": "TopCenter",
+          "FontSize": 85,
+          "Y": 0.65,
+          "AdaptMode": "AutoWrapAtScreen"
+        },
+        {
+          "Type": "Text",
+          "FontUrl": "http://127.0.0.1:35005/files/fonts/SweiB2SerifCJKsc-Black.ttf",
+          "FontSize": 75,
+          "FontColor": "#ffffff",
+          "BackColour": "#000000",
+          "BorderStyle": 1,
+          "OutlineColour": "#000000",
+          "Outline": 0,
+          "Shadow": 3,
+          "Alignment": "TopCenter",
+          "Y": 0.62,
+          "TextWidth": 1,
+          "AdaptMode": "AutoWrapAtScreen",
+          "AaiMotionLoopEffect": "progressBright",
+          "AaiMotionLoopBaseColor": "#252525",
+          "AaiMotionLoopColor": "#ffffff",
+          "AaiMotionLoop": 4
+        },
+        {
+          "FontUrl": "https://bldjfilesystem.oss-cn-shanghai.aliyuncs.com/webFont/c2ccdffb-8a29-4608-9c38-d4a358bf078a.ttf",
+          "BackColour": "#000000",
+          "BorderStyle": 1,
+          "FontColor": "#fbe35d",
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 3.0,
+              "Type": "Shadow",
+              "XShift": 0.07,
+              "Color": "#000000",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "Type": "Text",
+          "Alignment": "TopCenter",
+          "FontSize": 85,
+          "Y": 0.62,
+          "AdaptMode": "AutoWrapAtScreen"
+        },
+        {
+          "FontUrl": "https://bldjfilesystem.oss-cn-shanghai.aliyuncs.com/webFont/c2ccdffb-8a29-4608-9c38-d4a358bf078a.ttf",
+          "BackColour": "#000000",
+          "BorderStyle": 1,
+          "FontColor": "#fbe35d",
+          "Shadow": 3,
+          "SubtitleEffects": [
+            {
+              "Bord": 3.0,
+              "Type": "Shadow",
+              "XShift": 0.07,
+              "Color": "#000000",
+              "YShift": 0.03,
+              "Blur": 3.0,
+              "Opacity": 0.6
+            }
+          ],
+          "Type": "Text",
+          "Alignment": "TopCenter",
+          "FontSize": 85,
+          "Y": 0.65,
+          "AdaptMode": "AutoWrapAtScreen"
+        }
+    ]
+  }
+]
+

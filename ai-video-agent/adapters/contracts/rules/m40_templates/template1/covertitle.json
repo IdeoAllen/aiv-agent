@@ -1,0 +1,53 @@
+[
+  {
+    "TimelineIn": 0.0,
+    "TimelineOut": 5.0,
+    "FontUrl": "http://127.0.0.1:35005/files/fonts/TsukuhouShogoMin-TTF.ttf",
+    "LineSpacing": -5,
+    "FontColor": "#ffffff",
+    "Spacing": -2,
+    "SubtitleEffects": [
+      {
+        "Bord": 2.0,
+        "Type": "Shadow",
+        "Color": "#333333",
+        "Blur": 5.0,
+        "Opacity": 0.7
+      }
+    ],
+    "Type": "Text",
+    "Alignment": "Left",
+    "FontSize": 105,
+    "FontColorOpacity": 0.5,
+    "Y": 0.07,
+    "AdaptMode": "AutoWrapAtScreen"
+  },
+  {
+    "TimelineIn": 0.0,
+    "TimelineOut": 5.0,
+    "FontUrl": "http://127.0.0.1:35005/files/fonts/QuanHengDuLiang-TTF.ttf",
+    "LineSpacing": -5,
+    "FontColor": "#a5f808",
+    "Spacing": -5,
+    "SubtitleEffects": [
+      {
+        "Bord": 2.0,
+        "Type": "Shadow",
+        "Color": "#171717",
+        "Blur": 3.0,
+        "Opacity": 0.6
+      },
+      {
+        "Bord": 1.0,
+        "Type": "Shadow",
+        "Color": "#171717",
+        "Opacity": 0.62
+      }
+    ],
+    "Type": "Text",
+    "FontSize": 90,
+    "Y": 0.12,
+    "AdaptMode": "AutoWrapAtScreen",
+    "Alignment": "RightEdge"
+  } 
+]

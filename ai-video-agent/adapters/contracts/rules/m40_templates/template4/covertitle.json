@@ -1,0 +1,39 @@
+[
+  {
+    "TimelineIn": 0.0,
+    "TimelineOut": 5.0,
+    "FontUrl": "http://127.0.0.1:35005/files/fonts/%E7%8C%B4%E5%B0%8A%E5%AE%8B%E4%BD%93.ttf",
+    "BackColour": "#ffffff",
+    "BorderStyle": 1,
+    "FontColor": "#A00A0A",
+    "Shadow": 3,
+    "Type": "Text",
+    "Alignment": "TopCenter",
+    "FontSize": 90,
+    "Y": 0.07,
+    "AdaptMode": "AutoWrap",
+    "TextWidth": 1,
+    "Outline":4,
+    "OutlineColour":"#ffffff",
+    "Spacing": -5
+  },
+  {
+    "TimelineIn": 0.0,
+    "TimelineOut": 5.0,
+    "FontUrl": "http://127.0.0.1:35005/files/fonts/%E7%8C%B4%E5%B0%8A%E5%AE%8B%E4%BD%93.ttf",
+    "BackColour": "#ffffff",
+    "BorderStyle": 1,
+    "FontColor": "#A00A0A",
+    "Shadow": 3,
+    "Type": "Text",
+    "Alignment": "TopCenter",
+    "FontSize": 90,
+    "Y": 0.07,
+    "AdaptMode": "AutoWrap",
+    "TextWidth": 1,
+    "Outline":4,
+    "OutlineColour":"#ffffff",
+    "LineSpacing": -35,
+    "Spacing": -5
+  }
+]

@@ -1,0 +1,124 @@
+[
+  {
+    "SubtitleCombination": "simple",
+    "template_info": [
+      {
+        "type": "Text",
+        "fontUrl": "http://127.0.0.1:35005/files/fonts/cb69b6b1490c4f28b3247e4bb8a43ca1.ttf",
+        "backColour": "#000000",
+        "fontSize": 100,
+        "y": 0.7,
+        "textWidth": 1,
+        "shadow": 3,
+        "alignment": "TopCenter",
+        "content": "{\\1c&59f57b&\\b1\\fs110\\i1}content{\\1c\\b0\\fs\\i0}",
+        "adaptMode": "AutoWrap",
+        "borderStyle": 1,
+        "fontColor": "#ffffff"
+      },
+      {
+        "type": "Text",
+        "aaiMotionInEffect": "zoom_in",
+        "fontUrl": "http://127.0.0.1:35005/files/fonts/cb69b6b1490c4f28b3247e4bb8a43ca1.ttf",
+        "backColour": "#000000",
+        "fontSize": 100,
+        "y": 0.7,
+        "textWidth": 1,
+        "shadow": 3,
+        "alignment": "TopCenter",
+        "content": "{\\1c&59f57b&\\b1\\fs110\\i1}content{\\1c\\b0\\fs\\i0}",
+        "adaptMode": "AutoWrap",
+        "borderStyle": 1,
+        "fontColor": "#ffffff",
+        "aaiMotionIn": 0.2
+      },
+      {
+        "type": "Text",
+        "aaiMotionInEffect": "wave_in",
+        "fontUrl": "http://127.0.0.1:35005/files/fonts/cb69b6b1490c4f28b3247e4bb8a43ca1.ttf",
+        "outlineColour": "#000000",
+        "backColour": "#000000",
+        "content": "{\\1c&59f57b&\\b1\\fs110\\i1}content{\\1c\\b0\\fs\\i0}",
+        "fontSize": 100,
+        "y": 0.75,
+        "textWidth": 1,
+        "shadow": 3,
+        "alignment": "TopCenter",
+        "adaptMode": "AutoWrap",
+        "borderStyle": 1,
+        "fontColor": "#ffffff",
+        "outline": 0,
+        "aaiMotionIn": 0.2
+      },
+      {
+        "type": "Text",
+        "aaiMotionInEffect": "blur_in",
+        "fontUrl": "http://127.0.0.1:35005/files/fonts/GeelyDesignType-R.ttf",
+        "outlineColour": "#000000",
+        "backColour": "#000000",
+        "content": "{\\1c&59f57b&\\b1\\fs110\\i1}content{\\1c\\b0\\fs\\i0}",
+        "fontSize": 80,
+        "y": 0.75,
+        "textWidth": 1,
+        "shadow": 3,
+        "alignment": "TopCenter",
+        "adaptMode": "AutoWrap",
+        "borderStyle": 1,
+        "fontColor": "#ffffff",
+        "outline": 0,
+        "aaiMotionIn": 0.2
+      }
+    ]
+  },
+  {
+    "SubtitleCombination": "TripleCombine",
+    "template_info": [
+      {
+        "fontUrl": "http://127.0.0.1:35005/files/fonts/GeelyDesignType-R.ttf",
+        "backColour": "#000000",
+        "borderStyle": 1,
+        "outlineColour": "#000000",
+        "fontColor": "#ffffff",
+        "shadow": 3,
+        "outline": 0,
+        "type": "Text",
+        "fontSize": 80,
+        "aaiMotionInEffect": "wave_in",
+        "aaiMotionIn": 0.2,
+        "x": 0.2,
+        "y": 0.6,
+        "adaptMode": "AutoWrapAtScreen"
+      },
+      {
+        "fontUrl": "http://127.0.0.1:35005/files/fonts/%E5%8D%93%E7%89%B9%E8%87%AA%E7%94%B1%E4%BD%93-TTF.ttf",
+        "backColour": "#000000",
+        "borderStyle": 1,
+        "fontColor": "#59f57b",
+        "shadow": 3,
+        "type": "Text",
+        "fontSize": 100,
+        "aaiMotionInEffect": "slide_right_in",
+        "aaiMotionIn": 0.2,
+        "x": 0.25,
+        "y": 0.6,
+        "adaptMode": "AutoWrapAtScreen"
+      },
+      {
+        "fontUrl": "http://127.0.0.1:35005/files/fonts/cb69b6b1490c4f28b3247e4bb8a43ca1.ttf",
+        "backColour": "#000000",
+        "borderStyle": 1,
+        "outlineColour": "#000000",
+        "fontColor": "#ffffff",
+        "shadow": 3,
+        "outline": 0,
+        "type": "Text",
+        "fontSize": 80,
+        "aaiMotionInEffect": "wave_in",
+        "aaiMotionIn": 0.2,
+        "x": 0.2,
+        "y": 0.6,
+        "adaptMode": "AutoWrapAtScreen"
+      }
+    ]
+  }
+]

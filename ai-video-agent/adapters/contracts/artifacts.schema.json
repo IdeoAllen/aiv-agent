@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Artifacts 统一契约 v1.2（线性流水线版）",
+  "description": "回归 1.0 设计：Artifacts = 单 job 单 stage 的产物；editor/cover/publisher 阶段逐步汇成四文件终态。local/cloud/example 三种来源返回完全相同的结构，这是「双模完整相同工作」的判定基准。依据 ADR-0002 删除画布版五个定位/分发字段。",
+  "type": "object",
+  "required": ["job_id", "profile_source", "files", "metadata"],
+  "properties": {
+    "job_id": { "type": "string" },
+    "profile_source": {
+      "type": "string",
+      "enum": ["local", "cloud", "example"],
+      "description": "local=本机模型 / cloud=三方API / example=离线示例回放"
+    },
+    "provider": {
+      "type": ["string", "null"],
+      "enum": ["volcengine", "dashscope", "minimax", "gemini", "elevenlabs", null],
+      "description": "local/example 时为 null；cloud 时为实际厂商"
+    },
+    "files": {
+      "type": "object",
+      "required": ["wav", "mp4", "srt", "png"],
+      "properties": {
+        "wav": { "type": ["string", "null"], "description": "配音音频，绝对路径；按 stage 只填相关项" },
+        "mp4": { "type": ["string", "null"], "description": "成片，H.264 1080x1920 竖版" },
+        "srt": { "type": ["string", "null"], "description": "字幕，UTF-8" },
+        "png": { "type": ["string", "null"], "description": "封面，3:4" }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["stage", "voice_id", "resolution", "usage_units"],
+      "properties": {
+        "stage": { "type": "string", "enum": ["asr", "rewrite", "title", "tts", "avatar", "editor", "cover", "publisher"] },
+        "voice_id": { "type": "string", "description": "统一音色 ID，跨 local/cloud 映射" },
+        "duration": { "type": "number" },
+        "resolution": { "type": "string", "const": "1080x1920" },
+        "sample_rate": { "type": "integer" },
+        "usage_units": { "type": "number", "description": "一期纯 BYOK 买断，恒为 0" },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "error": {
+      "type": ["object", "null"],
+      "properties": {
+        "code": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "message": { "type": "string" }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "description": "真实推理链路的文本/结构化产物（ADR-0006）；与 example_runner 的 payload 同形态，供项目字段回填。尾字段，旧 stub 可省略。",
+      "additionalProperties": true
+    }
+  }
+}

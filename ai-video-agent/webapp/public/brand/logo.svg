@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="叙影">
+  <!-- 开口方框：两段旋转对称的 L 形，象征「帧」与翻页，不使用任何上游六边形元素 -->
+  <path d="M8 8 H40 V32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M40 40 H16 V8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- 朱砂斜线：唯一强调色，象征一条被讲出来的叙事线 -->
+  <path d="M15 33 L33 15" fill="none" stroke="#B23A2E" stroke-width="3.6" stroke-linecap="square"/>
+</svg>

@@ -1,0 +1,1 @@
+import{C as r}from"./index-D6FiXhm3.js";function a(l){const e=r(!1),f=r(!1);function c(o,n){g(),e.value=o!=null?o:!e.value,e.value?l.open(n):l.close(n)}function g(){l.reset(),f.value=!1}return{show:e,toggle:c,loading:f}}export{a as u};

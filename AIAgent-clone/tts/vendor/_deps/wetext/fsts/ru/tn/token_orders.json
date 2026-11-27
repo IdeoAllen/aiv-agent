@@ -1,0 +1,10 @@
+{
+  "time": [
+    "hours",
+    "minutes",
+    "past_minutes",
+    "past_hour",
+    "to_minutes",
+    "to_hour"
+  ]
+}

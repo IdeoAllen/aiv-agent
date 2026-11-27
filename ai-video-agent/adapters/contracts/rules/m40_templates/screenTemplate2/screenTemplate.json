@@ -1,0 +1,177 @@
+{
+  "source_image": {
+    "crop": {
+      "mode": "center_crop"
+    },
+    "fit": "cover"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1440,
+    "background_color": "#000000"
+  },
+  "output": {
+    "format": "png",
+    "quality": 95
+  },
+  "layers": [
+    {
+      "id": "mask",
+      "type": "image",
+      "z_index": 10,
+      "image_path": "（模板内历史路径，未使用）/screenPic\\t9.png",
+      "opacity": 1,
+      "crop": {
+        "mode": "none"
+      },
+      "fit": "fill",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1440
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "z_index": 40,
+      "alignment": "bottomLeft",
+      "y": 0.86,
+      "box": {
+        "width": 1000,
+        "height": 260,
+        "align": "left",
+        "vertical_align": "middle"
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\优设标题黑.ttf",
+        "font_size": 110,
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": true,
+        "letter_spacing": 2,
+        "line_spacing": 8
+      },
+      "fill": {
+        "type": "color",
+        "color": "#FFFFFF",
+        "opacity": 1
+      },
+      "shadow": {
+        "enabled": true,
+        "color": "#FFFFFF",
+        "opacity": 0.8,
+        "offset_x": 6,
+        "offset_y": 6,
+        "blur": 0
+      }
+    },
+    {
+      "id": "title_shadow",
+      "type": "text",
+      "z_index": 40,
+      "alignment": "bottomLeft",
+      "text": "",
+      "y": 0.86,
+      "box": {
+        "width": 1000,
+        "height": 260,
+        "align": "left",
+        "vertical_align": "middle"
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\优设标题黑.ttf",
+        "font_size": 110,
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": true,
+        "letter_spacing": 2,
+        "line_spacing": 8
+      },
+      "fill": {
+        "type": "color",
+        "color": "#FFFFFF",
+        "opacity": 1
+      },
+      "shadow": {
+        "enabled": true,
+        "color": "#000000",
+        "opacity": 0.9,
+        "offset_x": 5,
+        "offset_y": 5,
+        "blur": 0
+      }
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "z_index": 30,
+      "text": "",
+      "position": {
+        "y": 0.92
+      },
+      "alignment": "bottomLeft",
+      "box": {
+        "width": 920,
+        "height": 90
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\优设标题黑.ttf",
+        "font_size": 80,
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 1
+      },
+      "fill": {
+        "type": "color",
+        "color": "#FFFFFF",
+        "opacity": 1
+      },
+      "shadow": {
+        "enabled": true,
+        "color": "#FFFFFF",
+        "opacity": 0.8,
+        "offset_x": 6,
+        "offset_y": 6,
+        "blur": 0
+      }
+    },
+    {
+      "id": "subtitle_shadow",
+      "type": "text",
+      "z_index": 30,
+      "text": "",
+      "position": {
+        "y": 0.92
+      },
+      "alignment": "bottomLeft",
+      "box": {
+        "width": 920,
+        "height": 90
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\优设标题黑.ttf",
+        "font_size": 80,
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 1
+      },
+      "shadow": {
+        "enabled": true,
+        "color": "#000000",
+        "opacity": 0.9,
+        "offset_x": 5,
+        "offset_y": 5,
+        "blur": 0
+      },
+      "fill": {
+        "type": "color",
+        "color": "#FFFFFF",
+        "opacity": 1
+      }
+    }
+  ]
+}

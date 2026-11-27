@@ -1,0 +1,109 @@
+{
+  "source_image": {
+    "crop": {
+      "mode": "center_crop"
+    },
+    "fit": "cover"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1440,
+    "background_color": "#000000"
+  },
+  "output": {
+    "format": "png",
+    "quality": 95
+  },
+  "layers": [
+    {
+      "id": "mask",
+      "type": "image",
+      "z_index": 10,
+      "image_path": "（模板内历史路径，未使用）/screenPic\\t8.png",
+      "opacity": 1,
+      "crop": {
+        "mode": "none"
+      },
+      "fit": "fill",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 1440
+      }
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "z_index": 20,
+      "text": "",
+      "alignment": "center",
+      "y": 0.52,
+      "margin_l": 60,
+      "margin_r": 60,
+      "margin_v": 240,
+      "box": {
+        "width": 960,
+        "height": 150
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\江城黑体 700W.ttf",
+        "color": "#ffe419",
+        "font_size": 90,
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 5,
+        "line_spacing": 4
+      },
+      "stroke": [
+        {
+          "width": 6,
+          "color": "#000000",
+          "opacity": 1
+        }
+      ],
+      "shadow": {
+        "enabled": true,
+        "color": "#000000",
+        "opacity": 0.45,
+        "offset_x": 6,
+        "offset_y": 6,
+        "blur": 4
+      }
+    },
+    {
+      "id": "subtitle",
+      "type": "text",
+      "z_index": 30,
+      "text": "",
+      "position": {
+        "y": 0.65
+      },
+      "alignment": "center",
+      "box": {
+        "width": 920,
+        "height": 90
+      },
+      "font": {
+        "font_file": "（模板内历史路径，未使用）/fonts\\江城黑体 700W.ttf",
+        "font_size": 60,
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "letter_spacing": 1
+      },
+      "stroke": [
+        {
+          "width": 4,
+          "color": "#000000",
+          "opacity": 1
+        }
+      ],
+      "fill": {
+        "type": "color",
+        "color": "#FFFFFF",
+        "opacity": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "version": "1.1",
+  "updated": "2026-11-24",
+  "note": "线性流水线版：依据 ADR-0002 回归 1.0 设计。granularity=per_adapter，preflight 作用域=stage。provider 默认火山引擎/阿里百炼；一期纯 BYOK 买断，quota_sufficient 停用。本文件是静态声明，不含任何密钥。",
+
+  "profile": {
+    "default": "local",
+    "priority": "local_first",
+    "granularity": "per_adapter",
+    "ui_exposure": "settings_simple_only",
+    "manual_override": "per_adapter_internal",
+    "decision_rule": "detect.pass[adapter] ? local : cloud",
+    "on_cloud_without_key": "guide_to_configure",
+    "on_cloud_without_key_zh": "去配置（指向模型管理页，不报错、不自动重试）",
+    "selector_shape": "本地模型 | 云 API -> provider -> 具体 model -> model_key"
+  },
+
+  "detect": {
+    "source": "规格 §4.1 独立检测工具 7 项",
+    "requirements": {
+      "gpu_vendor": "nvidia",
+      "vram_gb_min": 8,
+      "os": ["Windows 10", "Windows 11"],
+      "model_files_ok": true,
+      "ffmpeg_ok": true,
+      "ollama_ok": true,
+      "rvc_ok": true
+    },
+    "result_type": "MachineProfile{gpu, vram_gb, model_files_ok, ffmpeg_ok, ollama_ok, rvc_ok, net_ok}",
+    "recommended_tier": "RTX 2060 / 6G / 16G 内存以上",
+    "minimum_tier": "GTX 1660 / 4G（可跑但慢，建议直接走云）"
+  },
+
+  "providers": {
+    "default": ["volcengine", "dashscope"],
+    "extensible": ["minimax", "gemini", "elevenlabs"],
+    "config_shape": "服务商 → API Key / 接入点（两项）",
+    "key_storage": "本机加密存储；留空保留已保存凭证；有未保存修改先保存再测试连接",
+    "check_policy": "连接和余额按需检测，切换平台不会发送请求",
+    "volcengine": {
+      "name": "火山引擎（火山方舟）",
+      "base": "https://ark.cn-beijing.volces.com/api/v3",
+      "capabilities": {
+        "asr": "录音文件识别极速版 / 大模型语音识别",
+        "rewrite": "豆包 Doubao-pro / Seed（共用 prompts/rewrite.md 与 title.md）",
+        "tts": "声音复刻 / 大模型语音合成",
+        "avatar": "即梦 Seedance / 视频生成"
+      }
+    },
+    "dashscope": {
+      "name": "阿里百炼",
+      "base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "capabilities": {
+        "asr": "Paraformer / 通义听悟",
+        "rewrite": "通义千问 Qwen-Plus / Qwen-Max",
+        "tts": "Qwen-TTS / CosyVoice",
+        "avatar": "万相 Wan / 视频生成"
+      }
+    }
+  },
+
+  "adapters": {
+    "asr":       { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "云端 medium 档 + 标点恢复，补本地 ggml-small 中文断句短板" },
+    "rewrite":   { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "两端口吻一致靠 contracts/prompts/ 共用模板，与 provider 无关；title 阶段共用本实现（mode=title）" },
+    "tts":       { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "voices.cloud_voice_ref{provider, voice_id} 做音色对齐" },
+    "avatar":    { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "统一 480x864 输入 / 1080x1920 输出" },
+    "editor":    { "local": true,  "cloud": false, "reason": "ffmpeg + libass + Pillow 纯 CPU，留在客户机省云成本；cover 阶段共用本实现（mode=cover）" },
+    "publisher": { "local": true,  "cloud": false, "reason": "依赖浏览器登录态，账号安全不能上云" }
+  },
+
+  "stage_families": {
+    "_note": "唯一分类轴 = 6 个 adapter 能力族；UI 五步仅为展示分组，不改变能力归属。title 复用 rewrite(mode=title)，cover 复用 editor(mode=cover)。见 ADR-0003。",
+    "items": [
+      { "id": "copy",    "zh": "文案",       "adapters": ["asr", "rewrite"], "stages": ["asr", "rewrite", "title"] },
+      { "id": "av",      "zh": "音频视频",   "adapters": ["tts", "avatar"],  "stages": ["tts", "avatar"] },
+      { "id": "edit",    "zh": "剪辑与封面", "adapters": ["editor"],         "stages": ["editor", "cover"] },
+      { "id": "publish", "zh": "发布",       "adapters": ["publisher"],      "stages": ["publisher"] }
+    ]
+  },
+
+  "stages": {
+    "_note": "八步线性流水线（抖音链接为输入不算 stage）；title 走 rewrite(mode=title)、cover 走 editor(mode=cover)",
+    "order": ["asr", "rewrite", "title", "tts", "avatar", "editor", "cover", "publisher"],
+    "zh": {
+      "asr": "提取文案", "rewrite": "文案仿写", "title": "标题话题",
+      "tts": "配音", "avatar": "数字人", "editor": "视频剪辑",
+      "cover": "封面制作", "publisher": "发布"
+    }
+  },
+
+  "preflight_checks": [
+    { "id": "ratio_supported",    "zh": "当前模型不支持此画面比例，请选择其他比例", "stage": ["avatar"] },
+    { "id": "reference_required", "zh": "此模型需要参考图片",                     "stage": ["avatar"] },
+    { "id": "key_configured",     "zh": "尚未配置该服务商的 API Key，去配置",     "stage": ["asr", "rewrite", "title", "tts", "avatar"], "action": "guide_to_configure" },
+    { "id": "quota_sufficient",   "zh": "账户额度不足，请充值后重试",             "stage": [], "scope": "platform_quota_only", "enabled": false, "reason": "一期纯 BYOK 买断，不做平台额度" },
+    { "id": "license_valid",      "zh": "管理员激活码无效或已过期",               "stage": [], "scope": "startup" }
+  ],
+
+  "output_contract": "contracts/artifacts.schema.json",
+  "quality_core": "生成质量 = 共用提示词模板 + 统一音色 ID + 统一输出规格 + 云端 medium/标点恢复；与 local/cloud 无关"
+}

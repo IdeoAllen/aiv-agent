@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>选择口播数据文件夹</title>
+    <style>
+      :root {
+        color: #162033;
+        background: #eef5ff;
+        font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        background:
+          linear-gradient(135deg, rgba(219, 235, 255, 0.86) 0%, rgba(242, 253, 255, 0.92) 48%, rgba(247, 251, 255, 1) 100%);
+      }
+
+      button {
+        font: inherit;
+      }
+
+      .page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+      }
+
+      .shell {
+        width: min(980px, 100%);
+        min-height: 620px;
+        overflow: hidden;
+        border: 1px solid rgba(167, 197, 230, 0.75);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 26px 70px rgba(42, 76, 122, 0.18);
+      }
+
+      .header {
+        padding: 30px 34px 22px;
+        border-bottom: 1px solid #d9e7f5;
+        background: linear-gradient(135deg, #f7fcff 0%, #edf8fb 100%);
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: #3eb2ca;
+        font-size: 14px;
+        font-weight: 800;
+      }
+
+      h1 {
+        margin: 0;
+        color: #111b31;
+        font-size: 28px;
+        line-height: 1.25;
+      }
+
+      .desc {
+        max-width: 720px;
+        margin: 12px 0 0;
+        color: #5d708a;
+        font-size: 15px;
+        line-height: 1.75;
+      }
+
+      .content {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 20px;
+        padding: 24px 28px 18px;
+      }
+
+      .sidebar,
+      .browser,
+      .result {
+        border: 1px solid #d6e7f6;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #ffffff 0%, #f7fcff 100%);
+      }
+
+      .sidebar {
+        padding: 14px;
+      }
+
+      .section-title {
+        margin: 0 0 10px;
+        color: #25344f;
+        font-size: 14px;
+        font-weight: 900;
+      }
+
+      .quick-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .quick-btn,
+      .drive-btn,
+      .folder-row,
+      .soft-btn {
+        border: 1px solid #d7e7f5;
+        border-radius: 10px;
+        background: #fff;
+        color: #26374f;
+        cursor: pointer;
+        transition:
+          border-color 0.16s ease,
+          background-color 0.16s ease,
+          color 0.16s ease,
+          transform 0.16s ease;
+      }
+
+      .quick-btn,
+      .drive-btn {
+        min-height: 42px;
+        padding: 0 12px;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 800;
+      }
+
+      .quick-btn:hover,
+      .drive-btn:hover,
+      .folder-row:hover,
+      .soft-btn:hover {
+        border-color: #62c5d8;
+        background: #edfbff;
+        color: #067f96;
+        transform: translateY(-1px);
+      }
+
+      .drive-wrap {
+        margin-top: 18px;
+      }
+
+      .drive-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .browser {
+        min-height: 390px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .path-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        border-bottom: 1px solid #dceaf6;
+        background: #f5faff;
+      }
+
+      .path-text {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        padding: 10px 12px;
+        border: 1px solid #dce7f2;
+        border-radius: 8px;
+        background: #fff;
+        color: #33445f;
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .soft-btn {
+        min-height: 38px;
+        padding: 0 14px;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .folder-list {
+        flex: 1;
+        min-height: 0;
+        padding: 10px;
+        overflow: auto;
+      }
+
+      .folder-row {
+        width: 100%;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        padding: 0 12px;
+        text-align: left;
+      }
+
+      .folder-icon {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: #e7f8fb;
+        color: #1094aa;
+        font-weight: 900;
+      }
+
+      .folder-name {
+        min-width: 0;
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 800;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .empty {
+        min-height: 220px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #8aa0b9;
+        font-size: 14px;
+      }
+
+      .result {
+        margin: 0 28px 22px;
+        padding: 14px 16px;
+      }
+
+      .result-label {
+        margin: 0 0 8px;
+        color: #4b637f;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .result-path {
+        overflow: hidden;
+        padding: 12px 14px;
+        border: 1px solid rgba(65, 181, 207, 0.28);
+        border-radius: 10px;
+        background: #eefcff;
+        color: #087f95;
+        font-size: 14px;
+        font-weight: 800;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 28px 26px;
+        border-top: 1px solid #dceaf6;
+      }
+
+      .hint {
+        color: #6a7f9b;
+        font-size: 13px;
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+      }
+
+      .primary,
+      .secondary {
+        min-width: 132px;
+        height: 44px;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      .primary {
+        border: 0;
+        background: #3eb6cf;
+        color: #fff;
+        box-shadow: 0 14px 30px rgba(62, 182, 207, 0.28);
+      }
+
+      .primary:disabled {
+        cursor: wait;
+        opacity: 0.68;
+        box-shadow: none;
+      }
+
+      .secondary {
+        border: 1px solid #d5e4f0;
+        background: #fff;
+        color: #5a6c82;
+      }
+
+      .status {
+        min-height: 18px;
+        margin-top: 8px;
+        color: #dc2626;
+        font-size: 13px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <section class="shell">
+        <header class="header">
+          <p class="eyebrow">首次使用</p>
+          <h1>选择口播数据文件夹</h1>
+          <p class="desc">请选择一个保存素材和成片的父级文件夹，软件会在里面自动创建专用数据目录。</p>
+        </header>
+
+        <div class="content">
+          <aside class="sidebar">
+            <p class="section-title">常用位置</p>
+            <div id="quickList" class="quick-list"></div>
+            <div class="drive-wrap">
+              <p class="section-title">磁盘</p>
+              <div id="driveList" class="drive-grid"></div>
+            </div>
+          </aside>
+
+          <section class="browser">
+            <div class="path-bar">
+              <button id="upButton" class="soft-btn" type="button">上一级</button>
+              <div id="currentPath" class="path-text"></div>
+              <button id="defaultButton" class="soft-btn" type="button">默认位置</button>
+            </div>
+            <div id="folderList" class="folder-list"></div>
+          </section>
+        </div>
+
+        <section class="result">
+          <p class="result-label">将创建的数据目录</p>
+          <div id="resultPath" class="result-path"></div>
+          <div id="status" class="status"></div>
+        </section>
+
+        <footer class="footer">
+          <span id="folderHint" class="hint">tts音频、背景音乐、参考音频、封面图片、画中画素材库、剪辑视频等文件夹会自动生成。</span>
+          <div class="actions">
+            <button id="cancelButton" class="secondary" type="button">退出</button>
+            <button id="confirmButton" class="primary" type="button">使用此位置</button>
+          </div>
+        </footer>
+      </section>
+    </div>
+
+    <script>
+      const api = window.electronAPI && window.electronAPI.dataRootSetup
+      const state = {
+        currentPath: '',
+        parentPath: '',
+        defaultParent: '',
+        dataRootFolderName: '',
+        pathSeparator: '\\',
+        saving: false,
+      }
+
+      const quickList = document.getElementById('quickList')
+      const driveList = document.getElementById('driveList')
+      const folderList = document.getElementById('folderList')
+      const currentPath = document.getElementById('currentPath')
+      const resultPath = document.getElementById('resultPath')
+      const status = document.getElementById('status')
+      const upButton = document.getElementById('upButton')
+      const defaultButton = document.getElementById('defaultButton')
+      const confirmButton = document.getElementById('confirmButton')
+      const cancelButton = document.getElementById('cancelButton')
+      const folderHint = document.getElementById('folderHint')
+
+      function joinDataRoot(parentPath) {
+        if (!parentPath)
+          return ''
+        const separator = state.pathSeparator || '\\'
+        const trimmed = parentPath.endsWith('\\') || parentPath.endsWith('/')
+          ? parentPath.slice(0, -1)
+          : parentPath
+        return `${trimmed}${separator}${state.dataRootFolderName}`
+      }
+
+      function setStatus(message, isError = true) {
+        status.textContent = message || ''
+        status.style.color = isError ? '#dc2626' : '#0f766e'
+      }
+
+      function renderPath() {
+        currentPath.textContent = state.currentPath || ''
+        resultPath.textContent = joinDataRoot(state.currentPath)
+        upButton.disabled = !state.parentPath || state.parentPath === state.currentPath
+      }
+
+      function createButton(label, className, onClick) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = className
+        button.textContent = label
+        button.addEventListener('click', onClick)
+        return button
+      }
+
+      function renderQuickPlaces(items) {
+        quickList.innerHTML = ''
+        items.forEach((item) => {
+          quickList.appendChild(createButton(item.name, 'quick-btn', () => loadDirectory(item.path)))
+        })
+      }
+
+      function renderRoots(items) {
+        driveList.innerHTML = ''
+        items.forEach((item) => {
+          driveList.appendChild(createButton(item.name, 'drive-btn', () => loadDirectory(item.path)))
+        })
+      }
+
+      function renderFolders(items) {
+        folderList.innerHTML = ''
+        if (!items.length) {
+          const empty = document.createElement('div')
+          empty.className = 'empty'
+          empty.textContent = '当前文件夹没有可进入的子文件夹'
+          folderList.appendChild(empty)
+          return
+        }
+
+        items.forEach((item) => {
+          const row = document.createElement('button')
+          row.type = 'button'
+          row.className = 'folder-row'
+          row.innerHTML = '<span class="folder-icon">□</span><span class="folder-name"></span>'
+          row.querySelector('.folder-name').textContent = item.name
+          row.addEventListener('click', () => loadDirectory(item.path))
+          folderList.appendChild(row)
+        })
+      }
+
+      async function loadDirectory(targetPath) {
+        if (!api)
+          return
+        setStatus('')
+        folderList.innerHTML = '<div class="empty">正在读取文件夹...</div>'
+        const res = await api.listDirectory(targetPath)
+        if (!res || res.code !== 0) {
+          setStatus((res && res.message) || '读取文件夹失败')
+          renderFolders([])
+          return
+        }
+        state.currentPath = res.data.currentPath
+        state.parentPath = res.data.parentPath
+        renderPath()
+        renderFolders(res.data.entries || [])
+      }
+
+      async function confirmCurrentPath() {
+        if (!state.currentPath || state.saving)
+          return
+        state.saving = true
+        confirmButton.disabled = true
+        confirmButton.textContent = '正在保存...'
+        setStatus('正在创建数据目录...', false)
+
+        const res = await api.confirmParent(state.currentPath)
+        if (!res || res.code !== 0) {
+          state.saving = false
+          confirmButton.disabled = false
+          confirmButton.textContent = '使用此位置'
+          setStatus((res && res.message) || '保存失败，请选择其他文件夹')
+          return
+        }
+        setStatus('设置完成，正在进入软件...', false)
+      }
+
+      async function init() {
+        if (!api) {
+          setStatus('初始化接口不可用，请重新启动软件')
+          return
+        }
+        const res = await api.getState()
+        if (!res || res.code !== 0) {
+          setStatus((res && res.message) || '初始化失败')
+          return
+        }
+        state.defaultParent = res.data.defaultParent
+        state.dataRootFolderName = res.data.dataRootFolderName
+        state.pathSeparator = res.data.pathSeparator
+        if (res.data.dataFolderLocale === 'ko') {
+          const folderNames = Array.isArray(res.data.managedDataFolders) ? res.data.managedDataFolders : []
+          folderHint.textContent = `${folderNames.join('、')} 폴더가 자동으로 생성됩니다.`
+        }
+        renderQuickPlaces(res.data.quickPlaces || [])
+        renderRoots(res.data.roots || [])
+        await loadDirectory(state.defaultParent)
+      }
+
+      upButton.addEventListener('click', () => {
+        if (state.parentPath)
+          loadDirectory(state.parentPath)
+      })
+      defaultButton.addEventListener('click', () => loadDirectory(state.defaultParent))
+      confirmButton.addEventListener('click', confirmCurrentPath)
+      cancelButton.addEventListener('click', () => api && api.cancel())
+
+      init()
+    </script>
+  </body>
+</html>

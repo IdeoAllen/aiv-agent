@@ -1,0 +1,97 @@
+# ============================================================
+# 5.8 爆款口播智能体 · 根版本控制规则
+# 入库：源码 / 脚本 / 文档 / 配置 / 小型数据
+# 排除：依赖、构建产物、运行期数据、大媒体、模型权重、快照备份
+# 说明：只忽略，不删除任何文件；用户历史数据一律不动。
+# ============================================================
+
+# ---- 依赖 / 缓存 / 临时 ----
+node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.vite/
+*.log
+*.map
+*.tmp
+.DS_Store
+Thumbs.db
+
+# ---- 运行期数据（本机账号库、历史项目、上传素材、推理产物）----
+ai-video-agent/data/
+AIAgent-clone/user_data/
+工程底座/会话素材/
+**/临时文件/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ---- 构建产物 / 打包二进制 ----
+ai-video-agent/app/web_dist/
+ai-video-agent/webapp/dist/
+**/dist/win-unpacked/
+*.exe
+*.dll
+*.so
+*.dylib
+*.pyd
+*.node
+*.pak
+*.asar
+*.bin
+*.dat
+*.zip
+*.7z
+*.rar
+*.msi
+*.pdb
+
+# ---- 大媒体 / 字库 / 模型权重 / 语料大表 ----
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.m4v
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.wma
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.ico
+*.ttf
+*.otf
+*.woff
+*.woff2
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.npz
+*.fst
+*.t7
+*.tiktoken
+
+# 数字人模型目录本身以 .mp4 结尾（如 成哥坐姿_20261127.mp4/），
+# 上面的 *.mp4 会连目录一起忽略，导致目录内 info.json 丢失。
+# 取消对「.mp4 结尾目录」的忽略；目录内的 mp4/jpg 文件仍按扩展名排除。
+!*.mp4/
+
+# ---- 改动前快照 / 备份目录（保留在磁盘，不入库）----
+**/*备份_*/
+
+# ---- WorkBuddy 工具数据（非项目代码）----
+.workbuddy/

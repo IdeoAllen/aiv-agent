@@ -1,0 +1,1 @@
+import{i as e,o as c,a as s,I as l,b2 as a,_ as t}from"./index-D6FiXhm3.js";const r={class:"wh-full flex items-center"},n=e({__name:"ColorBlock",props:{color:{}},setup(o){return(_,d)=>(c(),s("div",r,[l("div",{class:"color-block",style:a({background:o.color})},null,4)]))}}),p=t(n,[["__scopeId","data-v-f1bd2799"]]);export{p as default};

@@ -1,0 +1,19 @@
+{
+  "measure": [
+    "negative",
+    "integer",
+    "integer_part",
+    "fractional_part",
+    "quantity",
+    "numerator",
+    "denominator",
+    "vulgar",
+    "units",
+    "letters"
+  ],
+  "money": [
+    "integer_part",
+    "currency_maj",
+    "fractional_part"
+  ]
+}

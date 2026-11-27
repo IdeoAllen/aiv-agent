@@ -1,0 +1,164 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "节点端口 typed 契约 v1.0",
+  "description": "前后端共用的端口类型定义源。合法连线 = sourcePort.type == targetPort.type 或任一为 any。前端 isValidConnection 拦截、后端 validate 复校。web/src/canvas/nodeRegistry.ts 依本文件生成 TS 类型。",
+  "type": "object",
+  "definitions": {
+    "PortType": {
+      "type": "string",
+      "enum": ["text", "srt", "json", "audio", "video", "image", "url", "any"]
+    },
+    "Port": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string", "description": "端口 id，用于 edge.sourceHandle / targetHandle" },
+        "type": { "$ref": "#/definitions/PortType" },
+        "required": { "type": "boolean", "default": false, "description": "必填输入，缺失时校验失败" },
+        "multiple": { "type": "boolean", "default": false, "description": "是否允许接多条入边（汇聚节点用）" },
+        "display": { "type": "string", "description": "端口显示名" }
+      }
+    },
+    "NodeDef": {
+      "type": "object",
+      "required": ["type", "ports"],
+      "properties": {
+        "type": { "type": "string", "description": "node_type，如 process.asr" },
+        "category": { "type": "string", "enum": ["input", "process", "asset", "prompt", "control", "group", "example"] },
+        "label": { "type": "string" },
+        "icon": { "type": "string" },
+        "color": { "type": "string" },
+        "multiInstance": { "type": "boolean", "default": true },
+        "defaultProfile": { "type": "string", "enum": ["local", "cloud", "builtin", "example"] },
+        "defaultProvider": { "type": ["string", "null"] },
+        "defaults": { "type": "object", "default": {} },
+        "ports": {
+          "type": "object",
+          "required": ["inputs", "outputs"],
+          "properties": {
+            "inputs": { "type": "array", "items": { "$ref": "#/definitions/Port" } },
+            "outputs": { "type": "array", "items": { "$ref": "#/definitions/Port" } }
+          }
+        }
+      }
+    }
+  },
+  "typeAliases": {
+    "TS": "export type PortType = 'text'|'srt'|'json'|'audio'|'video'|'image'|'url'|'any';"
+  },
+  "portTypeColors": {
+    "text": "#8b5cf6", "srt": "#a855f7", "json": "#eab308",
+    "audio": "#3b82f6", "video": "#ef4444", "image": "#22c55e",
+    "url": "#14b8a6", "any": "#94a3b8"
+  },
+  "edgePalette": [
+    "#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16", "#22c55e",
+    "#10b981", "#14b8a6", "#06b6d4", "#0ea5e9", "#3b82f6", "#6366f1",
+    "#8b5cf6", "#a855f7", "#d946ef", "#ec4899", "#f43f5e", "#94a3b8"
+  ],
+
+  "_nodeDefs_note": "前后端单一数据源。web/src/canvas/nodeRegistry.ts 与 app/services/dag.py 均读本表；新增节点类型只改这里。",
+  "nodeDefs": [
+    { "type": "input.douyin", "category": "input", "label": "抖音链接/素材", "icon": "link", "color": "#14b8a6", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null,
+      "defaults": { "url": "", "cookie_profile": "default", "prefer_local": true },
+      "ports": { "inputs": [], "outputs": [ { "id": "media", "type": "video", "display": "素材" } ] } },
+
+    { "type": "process.asr", "category": "process", "label": "口播提取 ASR", "icon": "mic", "color": "#3b82f6", "multiInstance": true,
+      "defaultProfile": "local", "defaultProvider": "volcengine",
+      "defaults": { "lang": "zh", "model": "ggml-small", "punct_restore": true },
+      "ports": { "inputs": [ { "id": "media", "type": "video", "required": true, "display": "素材" } ],
+                 "outputs": [ { "id": "transcript", "type": "text", "display": "文案" }, { "id": "srt", "type": "srt", "display": "字幕" } ] } },
+
+    { "type": "process.rewrite", "category": "process", "label": "AI 改写/润色/规则", "icon": "sparkles", "color": "#8b5cf6", "multiInstance": true,
+      "defaultProfile": "local", "defaultProvider": "volcengine",
+      "defaults": { "prompt": "prompts/rewrite.md", "rules": "prompts/rules.md", "video_type": "口播", "persona": "", "language": "zh", "temperature": 0.7 },
+      "ports": { "inputs": [ { "id": "transcript", "type": "text", "required": true, "display": "原文" } ],
+                 "outputs": [ { "id": "script", "type": "text", "display": "改写稿" } ] } },
+
+    { "type": "process.title", "category": "process", "label": "标题话题", "icon": "hash", "color": "#eab308", "multiInstance": true,
+      "defaultProfile": "local", "defaultProvider": "volcengine",
+      "defaults": { "prompt": "prompts/title.md", "count": 5, "topics": 8 },
+      "ports": { "inputs": [ { "id": "script", "type": "text", "required": true, "display": "改写稿" } ],
+                 "outputs": [ { "id": "titles", "type": "json", "display": "标题话题" } ] } },
+
+    { "type": "process.tts", "category": "process", "label": "配音/声音克隆", "icon": "volume", "color": "#3b82f6", "multiInstance": true,
+      "defaultProfile": "local", "defaultProvider": "volcengine",
+      "defaults": { "voice_id": "default", "speed": 1.0, "sample_rate": 24000, "rvc_ref": "" },
+      "ports": { "inputs": [ { "id": "script", "type": "text", "required": true, "display": "文案" } ],
+                 "outputs": [ { "id": "voice", "type": "audio", "display": "配音" } ] } },
+
+    { "type": "process.avatar", "category": "process", "label": "数字人", "icon": "user", "color": "#ef4444", "multiInstance": true,
+      "defaultProfile": "local", "defaultProvider": "volcengine",
+      "defaults": { "engine": "musetalk", "resolution": "1080x1920", "ref_required": true },
+      "ports": { "inputs": [ { "id": "voice", "type": "audio", "required": true, "display": "配音" },
+                             { "id": "ref", "type": "image", "required": true, "display": "形象" } ],
+                 "outputs": [ { "id": "clip", "type": "video", "display": "数字人片段" } ] } },
+
+    { "type": "process.editor", "category": "process", "label": "剪辑/字幕/封面", "icon": "film", "color": "#22c55e", "multiInstance": true,
+      "defaultProfile": "local", "defaultProvider": null, "forceLocal": true,
+      "defaults": { "subtitle_style": "default", "cover_ratio": "3:4", "bgm": "" },
+      "ports": { "inputs": [ { "id": "clip", "type": "video", "required": true, "display": "片段" },
+                             { "id": "voice", "type": "audio", "display": "配音" },
+                             { "id": "srt", "type": "srt", "display": "字幕" },
+                             { "id": "cover", "type": "image", "display": "封面" } ],
+                 "outputs": [ { "id": "final", "type": "video", "display": "成片" },
+                              { "id": "srt", "type": "srt", "display": "字幕" },
+                              { "id": "png", "type": "image", "display": "封面" } ] } },
+
+    { "type": "process.publisher", "category": "process", "label": "发布", "icon": "send", "color": "#ec4899", "multiInstance": false,
+      "defaultProfile": "local", "defaultProvider": null, "forceLocal": true,
+      "defaults": { "platform": "douyin", "confirm_required": true },
+      "ports": { "inputs": [ { "id": "final", "type": "video", "required": true, "display": "成片" },
+                             { "id": "titles", "type": "json", "required": true, "display": "标题" } ],
+                 "outputs": [ { "id": "result", "type": "json", "display": "发布结果" } ] } },
+
+    { "type": "asset.image", "category": "asset", "label": "图片素材", "icon": "image", "color": "#22c55e", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "path": "", "disclaimer": "本地示意素材" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "image", "display": "图片" } ] } },
+    { "type": "asset.audio", "category": "asset", "label": "音频素材", "icon": "music", "color": "#3b82f6", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "path": "" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "audio", "display": "音频" } ] } },
+    { "type": "asset.video", "category": "asset", "label": "视频素材", "icon": "video", "color": "#ef4444", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "path": "" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "video", "display": "视频" } ] } },
+    { "type": "asset.text", "category": "asset", "label": "文本素材", "icon": "file-text", "color": "#8b5cf6", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "path": "" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "text", "display": "文本" } ] } },
+    { "type": "ref.image", "category": "asset", "label": "参考图/形象", "icon": "portrait", "color": "#22c55e", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "path": "" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "image", "display": "形象" } ] } },
+    { "type": "prompt.template", "category": "prompt", "label": "提示词模板", "icon": "code", "color": "#a855f7", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "template": "", "variables": {} },
+      "ports": { "inputs": [ { "id": "in", "type": "text", "display": "变量" } ], "outputs": [ { "id": "out", "type": "text", "display": "提示词" } ] } },
+    { "type": "script.screenplay", "category": "prompt", "label": "剧本", "icon": "book", "color": "#a855f7", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "body": "" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "text", "display": "剧本" } ] } },
+    { "type": "storyboard.shot", "category": "prompt", "label": "分镜", "icon": "grid", "color": "#f59e0b", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "body": "" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "json", "display": "分镜" } ] } },
+    { "type": "shot.note", "category": "prompt", "label": "镜头说明", "icon": "sticky", "color": "#f59e0b", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "body": "" },
+      "ports": { "inputs": [], "outputs": [ { "id": "out", "type": "text", "display": "说明" } ] } },
+    { "type": "generate.generic", "category": "process", "label": "通用生成", "icon": "wand", "color": "#6366f1", "multiInstance": true,
+      "defaultProfile": "cloud", "defaultProvider": "volcengine", "defaults": { "model_key": "" },
+      "ports": { "inputs": [ { "id": "in", "type": "any", "display": "输入" } ], "outputs": [ { "id": "out", "type": "any", "display": "输出" } ] } },
+    { "type": "control.branch", "category": "control", "label": "条件分支", "icon": "git-branch", "color": "#0ea5e9", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "expr": "" },
+      "ports": { "inputs": [ { "id": "in", "type": "any", "required": true, "display": "输入" } ],
+                 "outputs": [ { "id": "out_true", "type": "any", "display": "真" }, { "id": "out_false", "type": "any", "display": "假" } ] } },
+    { "type": "control.merge", "category": "control", "label": "汇聚", "icon": "git-merge", "color": "#0ea5e9", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "strategy": "concat" },
+      "ports": { "inputs": [ { "id": "in_a", "type": "any", "multiple": true, "display": "A" }, { "id": "in_b", "type": "any", "multiple": true, "display": "B" } ],
+                 "outputs": [ { "id": "out", "type": "any", "display": "输出" } ] } },
+    { "type": "group.frame", "category": "group", "label": "编组框", "icon": "frame", "color": "#94a3b8", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "label": "分组", "color": "#94a3b8" },
+      "ports": { "inputs": [], "outputs": [] } },
+    { "type": "annotation.note", "category": "group", "label": "注释", "icon": "message", "color": "#94a3b8", "multiInstance": true,
+      "defaultProfile": "builtin", "defaultProvider": null, "defaults": { "body": "" },
+      "ports": { "inputs": [], "outputs": [] } },
+    { "type": "example.replay", "category": "example", "label": "离线示例回放", "icon": "play", "color": "#f59e0b", "multiInstance": true,
+      "defaultProfile": "example", "defaultProvider": null, "defaults": {},
+      "ports": { "inputs": [ { "id": "in", "type": "any", "display": "输入" } ], "outputs": [ { "id": "out", "type": "any", "display": "产物" } ] } }
+  ]
+}

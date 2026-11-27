@@ -1,0 +1,66 @@
+[
+  {
+    "timelineIn": 0.0,
+    "timelineOut": 5.0,
+    "fontUrl": "https://bldjfilesystem.oss-cn-shanghai.aliyuncs.com/webFont/TsukuhouShogoMin-TTF.ttf",
+    "lineSpacing": -5,
+    "fontColor": "#ffffff",
+    "spacing": -2,
+    "fontFace": {
+      "italic": true,
+      "bold": true
+    },
+    "subtitleEffects": [
+      {
+        "bord": 2.0,
+        "type": "Shadow",
+        "xShift": 0.04,
+        "yShift": 0.04,
+        "color": "#333333",
+        "blur": 5.0,
+        "opacity": 0.6
+      }
+    ],
+    "type": "Text",
+    "alignment": "Left",
+    "fontSize": 160,
+    "y": 0.07,
+    "adaptMode": "AutoWrap"
+  },
+  {
+    "timelineIn": 0.0,
+    "timelineOut": 5.0,
+    "fontUrl": "https://bldjfilesystem.oss-cn-shanghai.aliyuncs.com/webFont/%E8%BF%AB%E7%9C%9F%E6%89%93%E5%AD%97%E6%B2%B9%E5%8D%B0%E4%BD%93.ttf",
+    "lineSpacing": -5,
+    "fontColor": "#59f57b",
+    "spacing": -5,
+    "subtitleEffects": [
+      {
+        "bord": 2.0,
+        "type": "Shadow",
+        "xShift": 0.03,
+        "color": "#171717",
+        "yShift": 0.03,
+        "blur": 3.0,
+        "opacity": 0.6
+      },
+      {
+        "bord": 1.0,
+        "type": "Shadow",
+        "xShift": 0.06,
+        "color": "#171717",
+        "yShift": 0.06,
+        "opacity": 0.62
+      }
+    ],
+    "type": "Text",
+    "alignment": "TopCenter",
+    "fontSize": 95,
+    "fontFace": {
+      "underline": true
+    },
+    "x": 0.2,
+    "y": 0.1,
+    "adaptMode": "AutoWrap"
+  }
+]

@@ -1,0 +1,11 @@
+{
+    "enabled":  true,
+    "channel":  "production",
+    "manifestUrl":  "https://static.qiniuyun.highvenue.cn/Metahuman-4.0/latest.json",
+    "manifestUrls":  {
+                         "production":  "https://static.qiniuyun.highvenue.cn/Metahuman-4.0/latest.json",
+                         "test":  "https://static.qiniuyun.highvenue.cn/Metahuman-4.0ceshi/latest.json"
+                     },
+    "checkDelayMs":  5000,
+    "checkIntervalMs":  14400000
+}

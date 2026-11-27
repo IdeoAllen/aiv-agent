@@ -1,0 +1,1 @@
+System.register([],function(e,t){"use strict";return{execute:function(){e("d",function(e,t){if(!e)return;const n=document.createElement("a");n.href=e,void 0!==t&&(n.download=t),document.body.appendChild(n),n.click(),document.body.removeChild(n)})}}});

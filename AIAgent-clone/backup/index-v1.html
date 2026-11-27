@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文案提取AI智能体</title>
+<style>
+  :root{
+    --bg0:#070f24; --bg1:#0d1a38; --bg2:#122343;
+    --panel:#132447; --panel-h:#182c55; --line:#263d6b; --line2:#2f4a80;
+    --card-hd1:#1d3a6d; --card-hd2:#172c53;
+    --txt:#dbe6fb; --txt2:#9fb2d8; --dim:#7186ad;
+    --acc:#7c5cff; --acc2:#a86bff; --cyan:#54c8ff; --ok:#4ade80; --warn:#ffd166;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{color-scheme:dark;background:radial-gradient(900px 500px at 78% -8%,#16305f 0%,#0b1730 45%,var(--bg0) 100%);
+       color:var(--txt);font:13px/1.55 "Microsoft YaHei",system-ui;min-height:100vh;overflow-x:hidden}
+  /* ---------- 顶栏 ---------- */
+  .topbar{height:52px;display:flex;align-items:center;gap:14px;padding:0 18px;
+          background:linear-gradient(180deg,#14264a,#101c37);border-bottom:1px solid var(--line)}
+  .logo{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#7c5cff,#54c8ff);
+        display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+  .appname{font-size:15px;font-weight:600;letter-spacing:.4px}
+  .topnav{display:flex;gap:6px;margin-left:10px}
+  .topnav span{font-size:12px;color:var(--txt2);padding:4px 10px;border-radius:7px;cursor:pointer}
+  .topnav span.on{background:#1d3055;color:#cfe2ff}
+  .topright{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .pill{display:flex;align-items:center;gap:7px;font-size:12px;padding:6px 12px;border-radius:20px;
+        background:#16274a;border:1px solid var(--line2);color:#c3d4f2;cursor:pointer}
+  .pill.ok{background:#0e3324;border-color:#1e6b47;color:var(--ok)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  /* ---------- 布局 ---------- */
+  .shell{display:grid;grid-template-columns:236px 1fr;min-height:calc(100vh - 52px)}
+  /* 左侧步骤导航 */
+  .side{padding:18px 14px;border-right:1px solid #1b2d52;position:relative}
+  .taskbtn{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#cfe2ff;
+           background:linear-gradient(135deg,#3d4fd1,#6e49e6);padding:7px 14px;border-radius:18px;
+           border:1px solid #6c5bff;margin-bottom:26px;cursor:default;box-shadow:0 0 18px #3d4fd155}
+  .steps{position:relative}
+  .steps::before{content:"";position:absolute;left:15px;top:14px;bottom:34px;width:1px;background:#2a416f}
+  .step{position:relative;display:flex;gap:12px;padding:11px 6px;cursor:pointer;border-radius:10px}
+  .step:hover{background:#12213f}
+  .step .num{position:relative;width:31px;height:31px;border-radius:50%;border:1px solid #35538c;background:#0f1f3d;
+             display:flex;align-items:center;justify-content:center;font-size:11px;color:#7ea0d6;flex:none;z-index:1}
+  .step.on .num{border-color:var(--cyan);color:#eaf8ff;background:#12395c;box-shadow:0 0 12px #54c8ff66}
+  .step.done .num{border-color:#3f7f5f;color:#8fe0b0;background:#0f2e22}
+  .step.done .num::after{content:'✓';position:absolute;right:-2px;top:-3px;width:12px;height:12px;border-radius:50%;
+           background:#0f2e22;border:1px solid #3f7f5f;font-size:8px;line-height:10px;text-align:center;color:var(--ok)}
+  .step .t{font-size:13px;color:#9db2d8;line-height:1.25}
+  .step.on .t{color:#eaf4ff;font-weight:600}
+  .step .s{font-size:11px;color:#5f7295;margin-top:2px}
+  .step.on .s{color:#7fb6d8}
+  /* 右侧工作区 */
+  .work{padding:16px 18px 84px;display:grid;grid-template-columns:1fr 330px;gap:16px;max-width:1360px}
+  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  /* 卡片 */
+  .card{background:linear-gradient(180deg,#16294b,#12213f);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .chd{display:flex;align-items:center;gap:10px;padding:10px 14px;
+       background:linear-gradient(90deg,var(--card-hd1),var(--card-hd2));border-bottom:1px solid #24406f}
+  .chd h3{font-size:13px;font-weight:600;color:#d6e4ff}
+  .badge{margin-left:auto;font-size:11px;padding:2px 11px;border-radius:11px;background:#22314f;color:#8b9dbe;white-space:nowrap}
+  .badge.on{background:#123a26;color:var(--ok)}
+  .badge.ing{background:#3a2f12;color:var(--warn)}
+  .cbd{padding:13px 14px}
+  .note{font-size:11.5px;color:var(--dim);line-height:1.6;margin-bottom:9px}
+  .lbl{font-size:11.5px;color:#b9c9e6;margin:9px 0 5px}
+  .lbl:first-child{margin-top:0}
+  input,textarea,select{width:100%;background:#0e1c37;border:1px solid var(--line2);border-radius:8px;
+        color:var(--txt);padding:8px 10px;font:12.5px/1.5 "Microsoft YaHei",system-ui;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:#4a7bd0;box-shadow:0 0 0 2px #2b4c8222}
+  textarea{resize:vertical;min-height:96px}
+  input::placeholder,textarea::placeholder{color:#5d7191}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#7ea0d6 50%),linear-gradient(135deg,#7ea0d6 50%,transparent 50%);
+        background-position:calc(100% - 16px) 15px,calc(100% - 11px) 15px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:28px}
+  .btn{background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;border-radius:8px;color:#fff;
+       padding:8px 16px;font:600 12.5px "Microsoft YaHei";cursor:pointer;white-space:nowrap;transition:.15s}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:#1a2f55;border:1px solid var(--line2);color:#c8d8f6;font-weight:500}
+  .btn.sm{padding:6px 12px;font-size:12px}
+  .btn.full{width:100%;padding:10px}
+  .row{display:flex;gap:8px;align-items:center}
+  .row.wrap{flex-wrap:wrap}
+  .grow{flex:1;min-width:0}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  /* 滑杆 */
+  .sld{margin:7px 0}
+  .sld .h{display:flex;justify-content:space-between;font-size:11px;color:#93a8cc;margin-bottom:3px}
+  input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:3px;background:#1c3157;outline:none;padding:0;border:0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;
+        background:#8ec5ff;border:2px solid #cdE8ff;box-shadow:0 0 8px #54c8ff99;cursor:pointer}
+  input[type=color]{padding:2px;height:28px;width:100%;cursor:pointer}
+  /* 竖屏预览 */
+  .stage{background:linear-gradient(180deg,#16294b,#101c38);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+         position:sticky;top:16px;align-self:start}
+  .stage .chd{background:linear-gradient(90deg,#1d3a6d,#172c53)}
+  .stagebody{padding:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .phone{width:100%;aspect-ratio:9/16;background:#050b18;border-radius:10px;overflow:hidden;position:relative;
+         display:flex;align-items:center;justify-content:center;border:1px solid #223a63}
+  .phone video,.phone img{width:100%;height:100%;object-fit:contain;background:#000}
+  .phone .empty{color:#4d6288;font-size:12px;text-align:center;line-height:1.8}
+  .phone .tag{position:absolute;left:8px;top:8px;font-size:10.5px;background:#00000090;border:1px solid #3a5586;
+              color:#a9c4ea;padding:2px 8px;border-radius:9px}
+  /* 底部导航 */
+  .foot{position:fixed;right:0;bottom:0;left:236px;height:58px;display:flex;align-items:center;justify-content:flex-end;
+        gap:10px;padding:0 26px;background:linear-gradient(180deg,#0e1a33ee,#0b152b);border-top:1px solid #1c2f52;backdrop-filter:blur(6px)}
+  .foot .logbtn{margin-right:auto;font-size:11.5px;color:#7d93b8;display:flex;gap:6px;align-items:center;cursor:pointer}
+  /* 平台图标 */
+  .plats{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .plat{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-size:11px;font-weight:700;color:#fff;border:1px solid #ffffff22;cursor:pointer;opacity:.95}
+  .plat.sel{outline:2px solid var(--cyan);outline-offset:2px}
+  /* 其它 */
+  .logbox{background:#070f1f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+          font:11.5px/1.7 Consolas,monospace;color:#8fb0d8;max-height:150px;overflow:auto;white-space:pre-wrap}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid #ffffff44;border-top-color:#fff;border-radius:50%;
+        animation:sp .7s linear infinite;vertical-align:-2px;margin-right:5px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hide{display:none!important}
+  .thumb{width:100%;border-radius:8px;border:1px solid #223a63}
+  .tiny{font-size:11px;color:#5f7295}
+  .kbd{background:#1b2e52;border:1px solid #2f4a80;border-radius:5px;padding:1px 6px;font-size:11px;color:#a9c1e4}
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<div class="topbar">
+  <div class="logo">AI</div>
+  <div class="appname">文案提取AI智能体</div>
+  <div class="topnav"><span class="on">项目</span><span>筛选</span></div>
+  <div class="topright">
+    <div class="pill">隐私控制台 ▾</div>
+    <div class="pill ok" id="enginePill"><span class="dot"></span>本机已连接</div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- 左侧 6 步导航 -->
+  <aside class="side">
+    <div class="taskbtn">◈ 创建视频任务</div>
+    <div class="steps" id="steps"></div>
+  </aside>
+
+  <!-- 主工作区 -->
+  <main class="work">
+    <div class="col" id="panes"></div>
+
+    <!-- 竖屏预览舞台 -->
+    <div class="stage">
+      <div class="chd"><h3>竖屏预览舞台</h3></div>
+      <div class="stagebody">
+        <div class="note" style="margin:0">在此检查口播、画面与声音合成，无需到剪辑界面即可复核细节。</div>
+        <div class="phone">
+          <span class="tag" id="stageTag">待生成</span>
+          <div class="empty" id="stageEmpty">完成 04 数字人视频后<br>将在此预览 9:16 成片</div>
+          <video id="stageVideo" controls preload="metadata" class="hide"></video>
+          <img id="stageImg" class="hide">
+        </div>
+        <div class="tiny" id="stageMeta">—</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 底部导航 -->
+<div class="foot">
+  <div class="logbtn" onclick="toggleLog()">ⓘ 运行日志</div>
+  <button class="btn ghost" onclick="prevStep()">上一步</button>
+  <button class="btn" id="nextBtn" onclick="nextStep()">下一步</button>
+</div>
+<div class="logbox hide" id="logPanel" style="position:fixed;right:20px;bottom:70px;width:520px;z-index:9"></div>
+
+<script>
+/* ================= 状态 ================= */
+let S = {};          // 后端状态
+let cur = 1;         // 当前步骤 1-6
+const PAGES = [
+  {no:1, name:"文案仿写",  sub:"文案提取与改写",  next:"去设置标题话题"},
+  {no:2, name:"标题话题",  sub:"标题与标签优化",  next:"去生成口播音频"},
+  {no:3, name:"口播音频",  sub:"音色与音频生成",  next:"去生成数字人"},
+  {no:4, name:"数字人视频",sub:"形象与视频生成",  next:"去视频剪辑"},
+  {no:5, name:"剪辑封面",  sub:"字幕标题与封面",  next:"去发布"},
+  {no:6, name:"发布平台",  sub:"平台账号与上传",  next:"完成"}
+];
+const $ = id => document.getElementById(id);
+const esc = s => (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const fmtT = t => { t=Number(t)||0; const m=Math.floor(t/60), s=(t%60); return `${String(m).padStart(2,"0")}:${s.toFixed(0).padStart(2,"0")}`; };
+
+/* ================= 渲染框架 ================= */
+function renderSteps(){
+  $("steps").innerHTML = PAGES.map(p=>{
+    const done = isDone(p.no);
+    return `<div class="step ${cur===p.no?'on':''} ${done?'done':''}" onclick="go(${p.no})">
+      <div class="num">${String(p.no).padStart(2,"0")}</div>
+      <div><div class="t">${p.name}</div><div class="s">${p.sub}</div></div></div>`;
+  }).join("");
+  const p = PAGES[cur-1];
+  $("nextBtn").textContent = p.next;
+  $("nextBtn").disabled = cur >= 6;
+}
+function isDone(n){
+  if(n===1) return !!S.rewritten || !!S.copy;
+  if(n===2) return !!S.title;
+  if(n===3) return !!S.audio_url;
+  if(n===4) return !!S.avatar_url;
+  if(n===5) return !!S.final_url && !!S.cover_url;
+  if(n===6) return !!S.final_url;
+  return false;
+}
+function go(n){ cur = n; renderSteps(); renderPane(); }
+
+/* ================= 各步骤页面 ================= */
+function renderPane(){
+  const map = {1:pane1,2:pane2,3:pane3,4:pane4,5:pane5,6:pane6};
+  $("panes").innerHTML = map[cur]();
+  if(cur===5) afterP5();
+  if(cur===6) afterP6();
+  renderStage();
+}
+
+const badge = (n) => isDone(n)
+  ? '<span class="badge on">已完成</span>'
+  : '<span class="badge">待生成</span>';
+
+/* --- 01 文案仿写 --- */
+function pane1(){
+  const meta = S.source_meta && S.source_meta.title
+    ? `<div class="tiny" style="margin-top:6px">对标：${esc(S.source_meta.title)}${S.source_meta.author?' · '+esc(S.source_meta.author):''}${S.source_meta.durationText?' · '+S.source_meta.durationText:''}</div>` : "";
+  return `
+  <div class="card">
+    <div class="chd"><h3>提取文案</h3>${badge(1)}</div>
+    <div class="cbd">
+      <div class="note">先粘贴抖音投喂或分享文案，再开始提取口播文案。</div>
+      <textarea id="linkBox" style="min-height:74px" placeholder="粘贴抖音分享链接或整段分享口令…">${esc(S.link_pasted||"")}</textarea>
+      <div class="row" style="margin-top:8px">
+        <div class="grow" style="height:4px;background:#1c3157;border-radius:3px;overflow:hidden">
+          <div id="prog" style="height:100%;width:${S.copy?100:0}%;background:linear-gradient(90deg,#54c8ff,#7c5cff)"></div>
+        </div>
+        <span class="tiny" id="progTxt">${S.copy?'100%':'0%'}</span>
+        <button class="btn ghost sm" onclick="pasteLink()">粘贴</button>
+        <button class="btn" onclick="doExtract(this)">开始提取</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="btn ghost sm" style="display:inline-block">上传本地对标视频<input type="file" accept="video/*" hidden onchange="uploadSource(this)"></label>
+        <span class="tiny">无链接时可上传本地视频，同样可转写文案</span>
+      </div>
+      ${meta}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chd"><h3>原始口播文案</h3><button class="btn ghost sm" onclick="copyText(S.copy)">复制文案</button></div>
+    <div class="cbd">
+      <div class="note">提取成功后进入此处，可直接修改、编辑或复制，再用于改写。</div>
+      <textarea style="min-height:118px" oninput="S.copy=this.value" placeholder="此处显示从对标视频提取的口播文案">${esc(S.copy)}</textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chd"><h3>改写文案</h3>${badge(2)}</div>
+    <div class="cbd">
+      <div class="note">选择改写润色档次后生成；系统将自动按该风格生成原创文案。</div>
+      <div class="grid3">
+        <div><div class="lbl">视频类型</div>
+          <select id="vtype"><option>带货口播</option><option>知识分享</option><option>剧情反转</option><option>门店探店</option></select></div>
+        <div><div class="lbl">人设类型</div>
+          <select id="ptype"><option>命理人设</option><option>老板人设</option><option>专家人设</option><option>宝妈人设</option></select></div>
+        <div><div class="lbl">改写语言</div>
+          <select id="lang"><option>中文（简体）</option><option>中文（繁体）</option><option>English</option></select></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="product" placeholder="推广主体 / 产品（可空）" class="grow">
+        <button class="btn" onclick="doRewrite(this)">开始改写</button>
+      </div>
+      <textarea id="rewrittenBox" style="min-height:130px;margin-top:9px" oninput="S.rewritten=this.value"
+        placeholder="改写后的文案会展示在这里，也支持继续手动润色。">${esc(S.rewritten)}</textarea>
+    </div>
+  </div>`;
+}
+
+/* --- 02 标题话题 --- */
+function pane2(){
+  return `
+  <div class="card">
+    <div class="chd"><h3>标题话题生成</h3><button class="btn" onclick="doTitle(this)">生成标题和话题</button></div>
+    <div class="cbd">
+      <div class="note">标题和话题会按当前口播文案生成，支持后续手动微调。</div>
+      <div class="lbl">标题</div>
+      <input id="titleBox" value="${esc(S.title)}" placeholder="不超过 20 字的爆款标题">
+      <div class="lbl">视频号短标题（可选，6-16 字）</div>
+      <input id="shortBox" value="${esc(S.short_title||"")}" placeholder="视频号短标题，用于推荐展示">
+      <div class="lbl">话题</div>
+      <input id="tagsBox" value="${esc((S.tags||[]).join(' '))}" placeholder="#话题1 #话题2 #话题3">
+      <div class="note" style="margin-top:10px">确认后，后续发布将沿用在此处设置的标题和话题。</div>
+    </div>
+  </div>`;
+}
+
+/* --- 03 口播音频 --- */
+function pane3(){
+  return `
+  <div class="card">
+    <div class="chd"><h3>音频</h3>${badge(3)}</div>
+    <div class="cbd">
+      <div class="lbl">参考音色</div>
+      <div class="row">
+        <select id="voice" class="grow">${(S._voices||[]).map(v=>`<option>${v}</option>`).join("")}</select>
+        <button class="btn ghost sm" onclick="loadVoices(true)">刷新音色</button>
+      </div>
+      <div class="note" style="margin-top:8px">
+        当前文案字符数：${(S.rewritten||S.copy||"").length} ｜ 预计时长：${fmtT((S.rewritten||S.copy||"").length/5)}
+        ${S.audio_url?' ｜ 已生成音频 '+fmtT(S.audio_duration||0):' ｜ 尚未生成'}
+      </div>
+      <button class="btn full" style="margin-top:6px" onclick="doTTS(this)">生成音频</button>
+      <div class="note" style="margin-top:8px">生成成功后可在此试听音频，并自动产出 wav/srt 字幕时间轴。</div>
+      ${S.audio_url?`<audio controls src="${S.audio_url}" style="width:100%;margin-top:4px"></audio>`:""}
+    </div>
+  </div>
+  <div class="card">
+    <div class="chd"><h3>数字人管理</h3><button class="btn ghost sm" onclick="$('avImgInput').click()">上传形象</button></div>
+    <div class="cbd">
+      <div class="note">更多素材请在【数字人管理】上传；仅作形象底图，上传后形象会添加进素材库，供 04 步骤选用。</div>
+      <div class="grid3" id="avatarGrid">${(S.avatars||[]).map(a=>`
+        <div style="text-align:center"><img class="thumb" src="${a.url}" style="aspect-ratio:3/4;object-fit:cover">
+        <div class="tiny" style="margin-top:3px">${a.name}</div></div>`).join("")||
+        '<div class="tiny">暂无形象素材</div>'}</div>
+      <input type="file" id="avImgInput" accept="image/*" hidden onchange="uploadAvatarImage(this)">
+    </div>
+  </div>`;
+}
+
+/* --- 04 数字人视频 --- */
+function pane4(){
+  const opts = ["智能循环","从头循环"];
+  return `
+  <div class="card">
+    <div class="chd"><h3>视频</h3>${badge(4)}</div>
+    <div class="cbd">
+      <div class="lbl">数字人形象</div>
+      <div class="row">
+        <select id="avatarSel" class="grow">
+          ${(S.avatars||[]).length
+            ? S.avatars.map(a=>`<option value="${a.path}">${a.name}</option>`).join("")
+            : '<option value="">（暂无形象，请先上传）</option>'}
+        </select>
+        <button class="btn ghost sm" onclick="$('avImgInput2').click()">刷新形象</button>
+      </div>
+      <div class="note" style="margin-top:8px">更多素材请在【数字人管理】上传；仅作形象底图，上传后会添加进素材库。</div>
+      <div class="lbl">素材时长不限制</div>
+      <div class="grid2">
+        ${opts.map((o,i)=>`<label class="card" style="padding:9px 11px;border-color:${i===0?'#4a7bd0':'var(--line)'};cursor:pointer">
+          <div class="row" style="gap:6px">
+            <input type="radio" name="loop" value="${o}" ${i===0?'checked':''} style="width:auto">
+            <b style="font-size:12px">${o}</b></div>
+          <div class="tiny" style="margin-top:4px">${i===0?'从头到尾循环使用同一段素材，适配长文案。':'把整段素材从头播放一遍，循环使用，适配短文案。'}</div>
+        </label>`).join("")}
+      </div>
+      <button class="btn full" style="margin-top:10px" onclick="doDH(this)">生成数字人视频</button>
+      <div class="row" style="margin-top:8px">
+        <label class="btn ghost sm" style="display:inline-block">改上传我的出镜视频<input type="file" accept="video/*" hidden onchange="uploadAvatar(this)"></label>
+        <span class="tiny">未配置 ComfyUI 时，可直接上传你本人出镜视频作为底片</span>
+      </div>
+      ${S.avatar_url?`<video controls src="${S.avatar_url}" style="width:100%;margin-top:10px;border-radius:8px"></video>`:""}
+    </div>
+  </div>
+  <div class="card">
+    <div class="chd"><h3>生成日志</h3></div>
+    <div class="cbd"><div class="logbox" id="logMini">${esc((S.logs||[]).slice(-6).join("\n"))||"—"}</div></div>
+  </div>`;
+}
+
+/* --- 05 剪辑封面 --- */
+function pane5(){
+  const cp = S.cover_params||{}, ep = S.edit_params||{};
+  return `
+  <div class="card">
+    <div class="chd"><h3>字幕与标题</h3>${badge(5)}</div>
+    <div class="cbd">
+      <div class="lbl">选择预置样式</div>
+      <select id="styleSel"><option>白字黑边</option><option>黄字黑边</option><option>黄底黑字</option></select>
+      <div class="row" style="margin-top:10px">
+        <div style="width:150px">
+          <div class="phone" style="aspect-ratio:9/16">
+            ${S.final_url?`<video src="${S.final_url}" muted playsinline preload="metadata"
+                poster="/api/thumb?path=${encodeURIComponent(decodeURIComponent(S.final_url.split("?path=")[1]||""))}&t=1.2"
+                style="width:100%;height:100%;object-fit:contain"></video>`
+              :`<div class="empty">成片预览</div>`}
+          </div>
+        </div>
+        <div class="grow">
+          ${slider("scaleX","缩放 X",50,"%")}
+          ${slider("scaleY","缩放 Y",17,"%")}
+          ${slider("posX","位置 X",50,"%")}
+          ${slider("posY","位置 Y",68,"%")}
+          ${slider("titleBox","标题盒",8,"%")}
+          ${slider("fontPct","字号",78,"%")}
+        </div>
+      </div>
+      <div class="lbl">顶部标题条（可空）</div>
+      <input id="mainTitleEdit" value="${esc(cp.main_title||"")}" placeholder="例如：用心，只为顾客，太原面店正道坚守">
+      <button class="btn full" style="margin-top:10px" onclick="doEdit(this)">合成成片</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chd"><h3>背景音乐</h3><button class="btn ghost sm" onclick="$('bgmInput').click()">上传背景BGM</button></div>
+    <div class="cbd">
+      <div class="note">${S.bgm_url?'已上传：'+esc((S.bgm||"").split(/[\\/]/).pop()):'上传背景BGM.mp3 后自动混入，音量可调。'}</div>
+      ${slider("bgmVol","背景音量",30,"%")}
+      <input type="file" id="bgmInput" accept="audio/*" hidden onchange="uploadBgm(this)">
+      ${S.bgm_url?`<audio controls src="${S.bgm_url}" style="width:100%;margin-top:8px"></audio>`:""}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chd"><h3>封面参数</h3><span class="badge ${S.cover_url?'on':''}">${S.cover_url?'已完成':'待生成'}</span></div>
+    <div class="cbd">
+      <div class="note">封面文案尺寸固定按抖音尺寸比例，可设置主标题、标题颜色、描边、字号与帧点。</div>
+      <div class="lbl">封面主标题</div>
+      <div class="row">
+        <input id="coverTitle" class="grow" value="${esc(cp.main_title||"")}" placeholder="用心，只为顾客，太原面店正道坚守">
+        <button class="btn sm" onclick="doCoverAI(this)">AI生成</button>
+      </div>
+      <div class="lbl">封面帧点</div>
+      <div class="row">
+        <input id="frameTime" class="grow" value="${esc(cp.frame_time||"00:00:01.200")}">
+        <button class="btn ghost sm" onclick="useCurFrame()">采用当前帧</button>
+      </div>
+      <div class="note" style="margin-top:6px">拖动预览进度，松手后会自动同步到这里，也可手动改到任意时间。</div>
+      <div class="grid2" style="margin-top:8px">
+        <div><div class="lbl">标题颜色</div><input type="color" id="cTitleColor" value="${cp.title_color||'#FFD700'}"></div>
+        <div><div class="lbl">标题大小 <b id="cSizeV">${cp.title_size||70}</b></div>
+          <input type="range" id="cSize" min="30" max="120" value="${cp.title_size||70}" oninput="$('cSizeV').textContent=this.value"></div>
+        <div><div class="lbl">描边颜色</div><input type="color" id="cOutlineColor" value="${cp.outline_color||'#2B6CFF'}"></div>
+        <div><div class="lbl">描边粗细 <b id="cWidthV">${cp.outline_width||1.75}</b></div>
+          <input type="range" id="cWidth" min="0" max="6" step="0.25" value="${cp.outline_width||1.75}" oninput="$('cWidthV').textContent=this.value"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn grow" onclick="doCover(this)">生成封面</button>
+        <button class="btn ghost" onclick="exportPng()">导出 PNG</button>
+      </div>
+      ${S.cover_url?`<img class="thumb" style="margin-top:10px" src="${S.cover_url}">`:""}
+    </div>
+  </div>`;
+}
+
+/* --- 06 发布平台 --- */
+function pane6(){
+  return `
+  <div class="card">
+    <div class="chd"><h3>发布信息</h3>${badge(6)}</div>
+    <div class="cbd">
+      <div class="lbl">视频文件</div>
+      <input readonly value="${S.final_url?('成片 '+(S.final_video||'').split(/[\\\\/]/).pop()+'（'+fmtT(S.final_duration||0)+'）'):'尚未合成成片'}">
+      <div class="lbl">视频标题（小红书发布时自动截取前 20 字）</div>
+      <input id="pubTitle" value="${esc(S.title)}">
+      <div class="lbl">视频号短标题（可选，6-16 字）</div>
+      <input id="pubShort" value="${esc(S.short_title||"")}" placeholder="视频号短标题，用于推荐展示">
+      <div class="lbl">话题标签（快手最多 3 个）</div>
+      <input id="pubTags" value="${esc((S.tags||[]).join(' '))}">
+      <div class="lbl">封面图片（可选）</div>
+      <div class="note" style="margin:0;word-break:break-all">${S.cover?('已带入封面：'+(S.cover||"").replace(/\\\\/g,"\\\\")):'未生成封面'}</div>
+      <div class="row" style="margin-top:12px">
+        <div class="plats" id="plats"></div>
+        <button class="btn" style="margin-left:auto" onclick="doPublish(this)">一键上传</button>
+      </div>
+      <div class="note" style="margin-top:8px" id="pubNote">自动发布需各平台创作者授权（Cookie/开放平台），二期接入；当前可一键复制标题+话题后手动发布。</div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost sm" onclick="copyPublish()">复制标题+话题</button>
+        <button class="btn ghost sm" onclick="openFolder()">打开成片目录</button>
+        <button class="btn ghost sm" onclick="resetAll()">重置项目</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="chd"><h3>封面预览</h3><span class="badge ${S.cover_url?'on':''}">${S.cover_url?'已完成':'待生成'}</span></div>
+    <div class="cbd">
+      <div style="display:flex;gap:10px">
+        <div style="width:132px">
+          <div class="phone" style="aspect-ratio:9/16">
+            ${S.final_url?`<video src="${S.final_url}" muted playsinline preload="metadata"
+              poster="/api/thumb?path=${encodeURIComponent(decodeURIComponent(S.final_url.split("?path=")[1]||""))}&t=1.2"
+              style="width:100%;height:100%;object-fit:contain"></video>`:'<div class="empty">成片</div>'}
+          </div>
+        </div>
+        <div style="width:132px">
+          <div class="phone" style="aspect-ratio:9/16">
+            ${S.cover_url?`<img src="${S.cover_url}" style="width:100%;height:100%;object-fit:cover">`:'<div class="empty">封面预览<br>暂未生成封面</div>'}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ================= 通用控件 ================= */
+function slider(id,label,val,unit){
+  return `<div class="sld"><div class="h"><span>${label}</span><b>${val}${unit}</b></div>
+    <input type="range" id="${id}" min="0" max="100" value="${val}" step="1"
+      oninput="this.previousElementSibling.querySelector('b').textContent=this.value+'${unit}'"></div>`;
+}
+function renderStage(){
+  const v = $("stageVideo"), img = $("stageImg"), empty = $("stageEmpty"), tag=$("stageTag"), meta=$("stageMeta");
+  const src = S.final_url || S.avatar_url || S.source_url;
+  if(src){
+    v.classList.remove("hide"); img.classList.add("hide"); empty.classList.add("hide");
+    if(!v.src || decodeURIComponent(v.src) !== location.origin + decodeURIComponent(src)){
+      v.src = src;
+      v.poster = "/api/thumb?path=" + encodeURIComponent(decodeURIComponent(src.split("?path=")[1]||"")) + "&t=1.2";
+    }
+    tag.textContent = S.final_url ? "成片" : (S.avatar_url ? "数字人" : "对标素材");
+  }else{
+    v.classList.add("hide"); empty.classList.remove("hide"); tag.textContent = "待生成";
+  }
+  meta.textContent = S.final_url
+    ? `时长 ${fmtT(S.final_duration||0)} ｜ 字幕 ${S.srt?'已就绪':'未生成'} ｜ 封面 ${S.cover_url?'已生成':'未生成'}`
+    : (S.copy? `文案 ${S.copy.length} 字` : "—");
+  const ap = $("audioPlayer");
+  if(ap){ if(S.audio_url){ ap.classList.remove("hide"); if(ap.src!==location.origin+S.audio_url) ap.src = S.audio_url; } else ap.classList.add("hide"); }
+}
+
+/* ================= 交互 ================= */
+async function api(url, form, btn, txt){
+  if(btn){ btn.dataset.t = btn.innerHTML; btn.innerHTML = `<span class="spin"></span>${txt||'处理中…'}`; btn.disabled = true; }
+  try{
+    const r = await fetch(url, {method:"POST", body:form});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.detail || JSON.stringify(j));
+    return j;
+  }catch(e){
+    alert("失败：" + e.message);
+    throw e;
+  }finally{
+    if(btn){ btn.innerHTML = btn.dataset.t; btn.disabled = false; }
+  }
+}
+const F = o => { const f = new FormData(); for(const k in o) f.append(k, o[k]); return f; };
+
+async function refresh(){
+  S = await (await fetch("/api/state")).json();
+  if(!S._voices) await loadVoices();
+  renderSteps();
+  try{ renderPane(); }
+  catch(e){ $("panes").innerHTML = '<div class="card"><div class="cbd" style="color:#ff8c8c">界面渲染异常：'+esc(e.message)+'<br>'+esc(String(e.stack||"").split("\n")[1]||"")+'</div></div>'; }
+}
+async function loadVoices(notify){
+  const j = await (await fetch("/api/voices")).json();
+  S._voices = j.voices;
+  if(notify) renderPane();
+}
+function pasteLink(){ navigator.clipboard.readText().then(t=>{ $("linkBox").value = t; }).catch(()=>alert("请手动粘贴")); }
+async function doExtract(btn){
+  const link = $("linkBox").value.trim();
+  S.link_pasted = link;
+  const j = await api("/api/extract", F({link}), btn, "提取中…");
+  S.copy = j.copy; S.raw_text = j.raw_text; S.source_meta = j.meta||{};
+  $("prog").style.width = "100%"; $("progTxt").textContent = "100%";
+  await refresh();
+}
+async function uploadSource(el){
+  const f = new FormData(); f.append("file", el.files[0]);
+  await fetch("/api/upload_source", {method:"POST", body:f});
+  alert("本地视频已上传，点击『开始提取』转写文案");
+}
+async function doRewrite(btn){
+  const j = await api("/api/rewrite", F({
+    persona_type: $("ptype").value, video_type: $("vtype").value,
+    language: $("lang").value, product: $("product").value, persona: ""
+  }), btn, "改写中…");
+  S.rewritten = j.rewritten;
+  await refresh();
+}
+async function doTitle(btn){
+  const j = await api("/api/title", F({mode:"generate"}), btn, "生成中…");
+  S.title = j.title; S.short_title = j.short_title; S.tags = j.tags;
+  await refresh();
+}
+async function doTTS(btn){
+  const j = await api("/api/tts", F({voice: $("voice") ? $("voice").value : "zh-CN-YunyangNeural"}), btn, "合成中…");
+  await refresh();
+}
+async function uploadAvatarImage(el){
+  const f = new FormData(); f.append("file", el.files[0]);
+  await fetch("/api/upload_avatar_image", {method:"POST", body:f});
+  await refresh();
+}
+async function uploadAvatar(el){
+  const f = new FormData(); f.append("file", el.files[0]);
+  await fetch("/api/upload_avatar", {method:"POST", body:f});
+  await refresh();
+}
+async function doDH(btn){
+  const loop = document.querySelector('input[name=loop]:checked')?.value || "智能循环";
+  const img = $("avatarSel") ? $("avatarSel").value : "";
+  try{ await api("/api/digital_human", F({loop_mode: loop, avatar_image: img}), btn, "生成中…"); }
+  catch(e){ /* 未配置 ComfyUI 时提示已由 alert 给出 */ }
+  await refresh();
+}
+async function uploadBgm(el){
+  const f = new FormData(); f.append("file", el.files[0]);
+  await fetch("/api/upload_bgm", {method:"POST", body:f});
+  await refresh();
+}
+async function doEdit(btn){
+  const j = await api("/api/edit", F({
+    sub_on: true, style: $("styleSel").value,
+    scale_x: $("scaleX").value, scale_y: $("scaleY").value,
+    pos_x: $("posX").value, pos_y: $("posY").value,
+    title_box: $("titleBox").value, font_pct: $("fontPct").value,
+    bgm_volume: $("bgmVol").value, main_title: $("mainTitleEdit").value
+  }), btn, "合成中…");
+  await refresh();
+}
+async function doCoverAI(btn){
+  btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="spin"></span>';
+  try{
+    const j = await (await fetch("/api/cover_ai_title")).json();
+    if(j.title) $("coverTitle").value = j.title;
+  }catch(e){ alert("AI 生成失败"); }
+  finally{ btn.innerHTML = btn.dataset.t; }
+}
+function useCurFrame(){
+  const v = document.querySelector('.phone video');
+  if(!v || !v.duration){ alert("预览中没有可定位的视频"); return; }
+  const t = v.currentTime || 0;
+  const hh = "00", mm = String(Math.floor(t/60)).padStart(2,"0");
+  const ss = String(Math.floor(t%60)).padStart(2,"0"), ms = String(Math.round((t%1)*1000)).padStart(3,"0");
+  $("frameTime").value = `${hh}:${mm}:${ss}.${ms}`;
+}
+async function doCover(btn){
+  await api("/api/cover", F({
+    main_title: $("coverTitle").value, frame_time: $("frameTime").value,
+    title_color: $("cTitleColor").value, title_size: $("cSize").value,
+    outline_color: $("cOutlineColor").value, outline_width: $("cWidth").value
+  }), btn, "生成中…");
+  await refresh();
+}
+function exportPng(){ if(S.cover_url) window.open(S.cover_url, "_blank"); else alert("请先生成封面"); }
+function copyText(t){ navigator.clipboard.writeText(t||""); }
+async function copyPublish(){
+  const t = ($("pubTitle")?.value || S.title) + "\n\n" + ($("pubTags")?.value || (S.tags||[]).join(" "));
+  await navigator.clipboard.writeText(t);
+  $("pubNote").textContent = "已复制标题+话题，打开各平台 App 粘贴发布。";
+}
+function openFolder(){
+  if(!S.final_video){ alert("尚未合成成片"); return; }
+  navigator.clipboard.writeText(S.final_video.replace(/[^\\/]+$/, ""));
+  alert("成片目录路径已复制到剪贴板：\n" + S.final_video.replace(/[^\\/]+$/, ""));
+}
+async function doPublish(btn){
+  const j = await api("/api/publish_info", F({short_title: $("pubShort")?.value||""}), btn, "提交中…");
+  $("pubNote").textContent = "已生成发布信息（标题/短标题/话题/封面）。自动上传需平台授权，二期接入；可先复制后手动发布。";
+}
+async function resetAll(){
+  if(!confirm("确认重置当前项目？已生成的文件仍保留在 user_data 目录。")) return;
+  await fetch("/api/reset", {method:"POST"});
+  location.reload();
+}
+function prevStep(){ if(cur>1) go(cur-1); }
+function nextStep(){ if(cur<6) go(cur+1); }
+function toggleLog(){ $("logPanel").classList.toggle("hide"); $("logPanel").textContent = (S.logs||[]).join("\n") || "—"; }
+function afterP5(){ const v=document.querySelectorAll('.phone video'); v.forEach(x=>{x.controls=false}); }
+function afterP6(){
+  fetch("/api/platforms").then(r=>r.json()).then(j=>{
+    const ICON={douyin:"抖",xhs:"红",wxchannel:"视",kuaishou:"快",baijia:"百"};
+    $("plats").innerHTML = j.platforms.map(p=>`<div class="plat sel" style="background:${p.color}" title="${p.name}">${ICON[p.key]||p.name[0]}</div>`).join("");
+  });
+}
+
+/* 启动 */
+(async()=>{
+  const q = new URLSearchParams(location.search).get("step");
+  if(q && +q>=1 && +q<=6) cur = +q;
+  await loadVoices();
+  await refresh();
+  // 引擎状态
+  fetch("http://127.0.0.1:11434/api/tags").then(()=>{}).catch(()=>{
+    $("enginePill").className = "pill"; $("enginePill").innerHTML = "本机引擎未启动";
+  });
+  document.addEventListener("keydown", e=>{
+    if(e.altKey && e.key==="ArrowRight") nextStep();
+    if(e.altKey && e.key==="ArrowLeft") prevStep();
+  });
+})();
+</script>
+</body>
+</html>

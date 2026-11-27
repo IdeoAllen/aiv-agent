@@ -1,0 +1,31 @@
+{
+  "date": [
+    "year",
+    "month",
+    "day"
+  ],
+  "electronic": [
+    "protocol",
+    "username",
+    "domain"
+  ],
+  "money": [
+    "integer_part",
+    "fractional_part",
+    "quantity",
+    "currency",
+    "minor"
+  ],
+  "telephone": [
+    "prompt",
+    "country_code",
+    "number_part"
+  ],
+  "time": [
+    "hours",
+    "minutes",
+    "seconds",
+    "suffix",
+    "zone"
+  ]
+}

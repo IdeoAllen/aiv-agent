@@ -1,0 +1,1 @@
+System.register(["./index-legacy-C1-lT7Sn.js"],function(e,t){"use strict";var n;return{setters:[e=>{n=e.C}],execute:function(){e("u",function(e){const t=n(!1),u=n(!1);return{show:t,toggle:function(n,s){e.reset(),u.value=!1,t.value=n??!t.value,t.value?e.open(s):e.close(s)},loading:u}})}}});

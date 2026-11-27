@@ -1,0 +1,1 @@
+import{i as n,a4 as o,o as a,a as s,b as c,L as _,a8 as r}from"./index-D6FiXhm3.js";const i={class:"base-container"},d=n({__name:"index",setup(l){const e=o();return(u,p)=>{const t=r;return a(),s("div",i,[c(t,{title:"多级导航-".concat(String(_(e).meta.title))},null,8,["title"])])}}});export{d as default};

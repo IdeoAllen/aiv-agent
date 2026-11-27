@@ -1,0 +1,41 @@
+{
+  "name": "hit-material-player",
+  "version": "1.0.0",
+  "description": "爆款素材播放器 - 无边框桌面窗口",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.chengge.hitplayer",
+    "productName": "HitMaterialPlayer",
+    "artifactName": "爆款素材播放器.exe",
+    "compression": "maximum",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "app.ico",
+      "*.mp4",
+      "*.jpg",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "app.ico",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "unicode": true
+    }
+  }
+}

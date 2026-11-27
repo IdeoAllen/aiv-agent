@@ -1,0 +1,25 @@
+{
+  "decimal": [
+    "prefix",
+    "negative",
+    "integer_part",
+    "fractional_part",
+    "fraction",
+    "quantity"
+  ],
+  "measure": [
+    "prefix",
+    "negative",
+    "integer",
+    "integer_part",
+    "fractional_part",
+    "fraction",
+    "units"
+  ],
+  "time": [
+    "prefix",
+    "hours",
+    "minutes",
+    "suffix"
+  ]
+}

@@ -1,0 +1,1 @@
+System.register(["./index-legacy-C1-lT7Sn.js"],function(e,t){"use strict";var r,n,s,c,o;return{setters:[e=>{r=e._,n=e.r,s=e.o,c=e.a,o=e.b}],execute:function(){const t={class:"h-100% w-100% bg-[var(--custom-base-color)]"};e("default",r({},[["render",function(e,r){const u=n("RouterView");return s(),c("main",t,[o(u)])}]]))}}});

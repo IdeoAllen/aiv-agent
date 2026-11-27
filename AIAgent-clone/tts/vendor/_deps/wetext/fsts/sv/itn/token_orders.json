@@ -1,0 +1,22 @@
+{
+  "date": [
+    "year",
+    "month",
+    "day",
+    "era"
+  ],
+  "fraction": [
+    "negative",
+    "integer_part",
+    "numerator",
+    "denominator"
+  ],
+  "time": [
+    "prefix",
+    "hours",
+    "minutes",
+    "seconds",
+    "suffix",
+    "zone"
+  ]
+}

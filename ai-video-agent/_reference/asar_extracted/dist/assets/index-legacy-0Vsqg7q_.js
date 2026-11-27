@@ -1,0 +1,1 @@
+System.register(["./index-legacy-C1-lT7Sn.js"],function(t,e){"use strict";var n,s,i,r,a,c,u;return{setters:[t=>{n=t.i,s=t.a4,i=t.o,r=t.a,a=t.b,c=t.L,u=t.a8}],execute:function(){const e={class:"base-container"};t("default",n({__name:"index",setup(t){const n=s();return(t,s)=>{const l=u;return i(),r("div",e,[a(l,{title:`多级导航-${String(c(n).meta.title)}`},null,8,["title"])])}}}))}}});
