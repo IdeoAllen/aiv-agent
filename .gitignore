@@ -14,6 +14,7 @@ __pycache__/
 venv/
 .vite/
 *.log
+render_log*.txt
 *.map
 *.tmp
 .DS_Store
