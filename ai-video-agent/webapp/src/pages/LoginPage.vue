@@ -3,12 +3,19 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSession } from '../stores/session';
 import { BRAND } from '../brand';
+import { playTransition } from '../stores/transition';
 
 const s = useSession();
 const router = useRouter();
 const mode = ref<'login' | 'register' | 'license'>('login');
-const username = ref('');
-const password = ref('');
+// 零配置：首次启动已在 db.py::_seed_default_user 播种本机账号，
+// 登录页默认填好，客户双击即用、无需记忆账号密码；仍可手动修改。
+// 若部署方用 AIV_DEFAULT_ACCOUNT / AIV_DEFAULT_PASSWORD 改了播种值，
+// 在这里改下面两个常量即可（或直接在输入框里改）。
+const DEFAULT_ACCOUNT = 'review_v9';
+const DEFAULT_PASSWORD = 'ReviewV9!2026';
+const username = ref(DEFAULT_ACCOUNT);
+const password = ref(DEFAULT_PASSWORD);
 const confirm = ref('');
 const showPwd = ref(false);
 const licenseCode = ref('');
@@ -35,8 +42,16 @@ function mapErr(raw: string): string {
   return raw;
 }
 
+/** 首次进入：boot 校验期间显示过渡页，避免白屏 /「卡住」错觉。 */
 onMounted(async () => {
-  await s.boot();
+  const booting = s.boot();
+  await playTransition({
+    title: '正在校验本机授权',
+    label: '正在连接本地服务…',
+    steps: ['校验本机环境', '读取授权状态', '载入工作台界面'],
+    doneLabel: '准备就绪，正在进入…',
+  });
+  await booting;
   if (s.logged_in && s.licensed) router.push('/');
   else if (s.logged_in && !s.licensed) mode.value = 'license';
 });
@@ -52,8 +67,22 @@ async function submit() {
       msg.value = r.message || '注册成功，请使用刚才的账号登录';
     } else {
       await s.loginAccount(username.value.trim(), password.value);
-      if (s.licensed) router.push('/');
-      else { mode.value = 'license'; msg.value = ''; }
+      if (s.licensed) {
+        await playTransition({
+          title: '正在进入工作台',
+          steps: ['账号验证通过', '读取本机授权', '载入工作台界面'],
+          doneLabel: '准备就绪，正在进入…',
+        });
+        router.push('/');
+      } else {
+        // 登录成功但未授权：先出过渡页，再切到本机授权页（用户明确诉求）。
+        await playTransition({
+          title: '正在进入本机授权',
+          steps: ['账号验证通过', '读取本机设备码', '准备授权页'],
+          doneLabel: '准备就绪，正在打开授权…',
+        });
+        mode.value = 'license'; msg.value = '';
+      }
     }
   } catch (e: any) {
     msg.value = e.message || '操作失败，请重试';
@@ -65,11 +94,29 @@ async function activate() {
   busy.value = true; msg.value = '';
   try {
     const r = await s.activate(licenseCode.value.trim());
-    if (r.ok) { s.say('本机永久授权已激活'); router.push('/'); }
-    else msg.value = mapErr(r.message || '授权码无效');
+    if (r.ok) {
+      s.say('本机永久授权已激活');
+      await playTransition({
+        title: '正在进入工作台',
+        steps: ['校验授权码', '绑定本机设备', '载入工作台界面'],
+        doneLabel: '授权完成，正在进入…',
+      });
+      router.push('/');
+    } else msg.value = mapErr(r.message || '授权码无效');
   } catch (e: any) {
     msg.value = mapErr(e.message || '激活失败');
   } finally { busy.value = false; }
+}
+
+/** 回到登录：恢复默认账号密码（从授权页返回 / 注册后返回都走这里）。 */
+function backToLogin() {
+  mode.value = 'login'; msg.value = '';
+  username.value = DEFAULT_ACCOUNT; password.value = DEFAULT_PASSWORD; confirm.value = '';
+}
+/** 切到注册：清空预填值，避免把默认账号误当成要注册的新账号。 */
+function toRegister() {
+  mode.value = 'register'; msg.value = '';
+  username.value = ''; password.value = ''; confirm.value = '';
 }
 
 function copyFp() {
@@ -108,8 +155,8 @@ function copyFp() {
             <h2>账号与本机授权</h2>
             <p class="muted">登录后继续你的创作。</p>
             <div class="tabs">
-              <button :class="{ on: mode === 'login' }" @click="mode = 'login'; msg = ''">账号登录</button>
-              <button :class="{ on: mode === 'register' }" @click="mode = 'register'; msg = ''">注册账号</button>
+              <button :class="{ on: mode === 'login' }" @click="backToLogin">账号登录</button>
+              <button :class="{ on: mode === 'register' }" @click="toRegister">注册账号</button>
             </div>
 
             <label class="fld">用户名
@@ -146,7 +193,7 @@ function copyFp() {
             <button class="btn primary submit" :disabled="!licenseCode.trim() || busy" @click="activate">
               {{ busy ? '验证中…' : '激活本机永久授权' }}
             </button>
-            <button class="btn ghost submit" @click="mode = 'login'; msg = ''">返回账号登录</button>
+            <button class="btn ghost submit" @click="backToLogin">返回账号登录</button>
           </template>
 
           <p v-if="msg" class="msg">{{ msg }}</p>

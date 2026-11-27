@@ -99,7 +99,7 @@ async function refresh() { await m.reload(); s.say('音色列表已刷新'); }
           <button class="btn primary sm" @click="fileInput?.click()">上传声音</button>
           <input ref="fileInput" type="file" accept=".wav,.mp3,.m4a" hidden @change="onLocal" />
           <button class="btn sm" @click="addLocal">添加音色</button>
-          <button class="btn ghost sm" @click="listen(samples[0]?.url || defaults[0]?.url || '')">播放样本</button>
+          <button class="btn ghost sm" @click="listen(defaults.find(v => /\.wav$/i.test(v.url))?.url || defaults[0]?.url || samples[0]?.url || '')">播放样本</button>
         </div>
         <table class="u-table">
           <thead><tr><th>声音名称</th><th>来源</th><th>类型</th><th style="width:220px">操作</th></tr></thead>

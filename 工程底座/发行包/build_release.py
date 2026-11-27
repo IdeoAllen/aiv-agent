@@ -5,7 +5,9 @@
 客户机器不需要：Python、ffmpeg、Ollama、Node、商业引擎、任何环境变量配置。
 
 包结构：
-  启动.bat          零配置入口（全部 %~dp0 相对，无绝对路径）
+  叙影.exe          主入口：Electron 原生桌面窗口（单实例、关窗停服务）
+  resources/app/    桌面窗口主进程 / 启动过渡页 / 窗口图标
+  启动.bat          备用入口（命令行方式，全部 %~dp0 相对，无绝对路径）
   runtime/          自带 CPython 3.11 + 精简 site-packages
   server/           工程版 FastAPI（app/ 含 web_dist、adapters/、license/）
   classic/          经典 4.0 皮肤（app.py、config.json、static/、assets/、core/）
@@ -16,6 +18,7 @@
   python build_release.py              # 完整构建（含 ffmpeg）
   python build_release.py --no-ffmpeg  # 跳过 484MB ffmpeg（调试用）
   python build_release.py --clean      # 先清空输出目录
+  python build_release.py --desktop-only  # 只重新组装 Electron 桌面窗口层
 
 注意：下面的 PY_HOME / VENV_SP / FFMPEG_BIN 是**构建机**路径，只在本脚本里使用，
       绝不会写进产品包；产品包内所有路径均为包内相对路径（由 release_check.py 强制校验）。
@@ -39,6 +42,9 @@ VENV_SP = Path(r"C:\Users\43594\AppData\Local\hermes\hermes-agent\venv\Lib\site-
 FFMPEG_BIN = Path(r"C:\Users\43594\AppData\Local\Microsoft\WinGet\Packages"
                   r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe"
                   r"\ffmpeg-8.1.2-full_build\bin")
+# Electron 离线运行时（构建机缓存，零网络组装）；桌面窗口源码目录
+ELECTRON_ZIP = Path("C:/Users/43594/AppData/Local/electron/Cache/electron-v33.4.11-win32-x64.zip")
+DESKTOP_SRC = HERE / "桌面窗口"
 
 # 产品运行必需的最小第三方依赖（版本已在开发机验证）
 DEPS = [
@@ -84,7 +90,7 @@ def _copyfile(src: Path, dst: Path) -> None:
 
 
 def build_python_runtime() -> None:
-    print("[1/7] 自带 Python 运行时")
+    print("[1/8] 自带 Python 运行时")
     rt = OUT / "runtime"
     rt.mkdir(parents=True, exist_ok=True)
     for d in ("DLLs", "Lib", "libs", "include", "Scripts", "tcl"):
@@ -124,7 +130,7 @@ def build_python_runtime() -> None:
 
 
 def build_server() -> None:
-    print("[2/7] 工程版服务端")
+    print("[2/8] 工程版服务端")
     srv = OUT / "server"
     srv.mkdir(parents=True, exist_ok=True)
     for d in ("app", "adapters", "license", "migrations"):
@@ -146,7 +152,7 @@ def build_server() -> None:
 
 
 def build_classic() -> None:
-    print("[3/7] 经典 4.0 皮肤")
+    print("[3/8] 经典 4.0 皮肤")
     cl = OUT / "classic"
     cl.mkdir(parents=True, exist_ok=True)
     for f in ("app.py", "config.json"):
@@ -169,7 +175,7 @@ def build_classic() -> None:
 
 
 def build_bin(with_ffmpeg: bool) -> None:
-    print("[4/7] 自带 ffmpeg")
+    print("[4/8] 自带 ffmpeg")
     b = OUT / "bin"
     b.mkdir(parents=True, exist_ok=True)
     if not with_ffmpeg:
@@ -206,6 +212,7 @@ echo   爆款口播智能体 已启动
 echo   工程版:  http://127.0.0.1:%AIV_PORT%/
 echo   经典版:  http://127.0.0.1:%AIV_PORT%/classic/
 echo   关闭本窗口即停止服务
+echo   原生桌面窗口：双击同目录 叙影.exe
 echo ==========================================================
 "%PY%" -m uvicorn app.main:app --host 127.0.0.1 --port %AIV_PORT%
 echo.
@@ -215,29 +222,52 @@ endlocal
 
 README = """# 爆款口播智能体 · 零配置独立版
 
-## 直接用
-1. 解压后**保持目录结构完整**（不要只拷 exe，exe 依赖同级 runtime/ server/ 等目录）。
-2. **推荐**：双击 `爆款口播智能体.exe` —— 无黑框、自动起服务、自动打开界面，
-   右下角托盘图标右键可「打开工程版 / 打开经典版 / 查看日志 / 退出并停止服务」。
-3. 备用入口：双击 `启动.bat`（命令行窗口方式，关闭窗口即停止服务）。
-4. 浏览器打开 http://127.0.0.1:8765/ （工程版，6 主题）
+## 直接用（推荐：原生桌面窗口）
+1. 解压后**保持目录结构完整**（不要只拷单个 exe）。
+2. **双击 `叙影.exe`** —— 打开一个独立的本地应用窗口：
+   - 窗口内自动启动本地服务，启动过程有进度条过渡页，不会白屏；
+   - 不打开系统浏览器、不驻留托盘、单窗口单实例；
+   - **关闭窗口即自动停止后台服务**，不留残留进程；
+   - 授权校验、进入授权页、进入工作台均有过渡页（进度条 + 分步提示）。
+3. 备用入口（按需）：
+   - `爆款口播智能体.exe`：托盘 + 系统浏览器模式（无黑框启动壳）；
+   - `启动.bat`：命令行模式，关闭黑框即停止服务。
+4. 如需在浏览器中使用：服务运行后打开
+   http://127.0.0.1:8765/ （工程版，6 主题）
    或 http://127.0.0.1:8765/classic/ （经典 4.0 皮肤，免登录）。
 
 工程版登录：`review_v9` / `ReviewV9!2026`
 
-**不需要**安装 Python、ffmpeg、Ollama、Node 或任何商业软件；
+**不需要**安装 Python、ffmpeg、Ollama、Node、Electron 或任何商业软件；
 **不需要**配置环境变量；**不读写**包外任何目录。所有数据都在本包 `data/` 下，
 卸载时直接删掉整个目录即可。
 
 ## 包内有什么
 | 目录 | 内容 |
 |---|---|
-| `爆款口播智能体.exe` | 原生启动壳（单文件，无黑框，托盘退出即停服务） |
+| `叙影.exe` | **主入口**：Electron 原生桌面窗口（单实例、关窗停服务） |
+| `resources/app/` | 桌面窗口主进程、启动过渡页、品牌图标（logo / ico） |
+| `爆款口播智能体.exe` | 备用：无黑框启动壳（托盘 + 浏览器） |
 | `runtime/` | 自带 CPython 3.11 与最小运行依赖 |
 | `server/` | 工程版服务端 + 已构建前端 `app/web_dist/` |
 | `classic/` | 经典 4.0 皮肤（页面 / 素材 / 字体） |
 | `bin/` | 自带 ffmpeg / ffprobe |
-| `data/` | 运行期项目数据（首次启动自动创建） |
+| `data/` | 运行期项目数据与桌面服务日志 |
+
+## 桌面窗口说明
+- 架构：Vue3 前端 → Electron BrowserWindow → 主进程守护包内 uvicorn 服务（单端口 8765）。
+- 性能：单窗口单实例；渲染进程 sandbox + contextIsolation，禁用 Node 集成；
+  不额外启动浏览器进程，不常驻托盘；端口已有本服务时直接复用，不重复拉起。
+- 体验：启动过渡页（服务启动进度）→ 授权过渡页（校验进度）→ 登录 / 工作台，全程无白屏；
+  隐藏菜单栏，外链自动交给系统浏览器，页面不会被导航离开本地服务。
+- 若 8765 被其他程序占用，窗口会提示失败并可在弹窗里重试；服务日志见 `data/desktop-service.log`。
+
+## 品牌标识
+「叙影 / XUYING」为自有产品标识：取景框（帧 / 影）+ 朱砂声波叙事线（叙 / 口播）
++ 落帧点（成片），对应主张「把想法，讲成一条片子」。
+窗口图标、任务栏图标、exe 图标、启动过渡页、浏览器 favicon 与界面 logo 全部同源：
+`resources/app/brand/` 与 `server/app/web_dist/brand/` 由构建期 `桌面窗口/make_brand.py`
+从同一组矢量坐标生成，不存在各处重画造成的差异。
 
 ## 能力说明
 - **默认全离线可用**：8 阶段流水线、文案整理、原创改写、标题话题、封面标题、
@@ -248,7 +278,8 @@ README = """# 爆款口播智能体 · 零配置独立版
   基础包不因此产生任何依赖。
 
 ## 端口
-默认 8765。若被占用，编辑 `启动.bat` 里的 `AIV_PORT` 即可。
+默认 8765。若被占用，编辑 `启动.bat` 里的 `AIV_PORT`，或给 `叙影.exe`
+设置环境变量 `AIV_PORT` 后启动即可。
 """
 
 
@@ -349,7 +380,7 @@ def sync_deps() -> None:
 
 
 def build_entry() -> None:
-    print("[5/7] 入口与说明")
+    print("[5/8] 入口与说明")
     sanitize_package()
     sync_deps()
     (OUT / "启动.bat").write_text(LAUNCHER, encoding="utf-8")
@@ -358,11 +389,76 @@ def build_entry() -> None:
     (OUT / "data" / ".gitkeep").write_text("", encoding="utf-8")
 
 
+def make_desktop_icon(dst: Path) -> None:
+    """窗口图标直接复用品牌唯一真源生成的 app.ico（ADR-0026），不再各自 Pillow 自绘。
+
+    前端 SVG / favicon / 窗口 ico / exe ico / 启动过渡页图标全部由
+    桌面窗口/make_brand.py 的同一组几何坐标生成。
+    """
+    src = DESKTOP_SRC / "brand" / "app.ico"
+    if not src.is_file():
+        raise RuntimeError("缺少品牌图标，请先运行 桌面窗口/make_brand.py：" + str(src))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+
+def build_desktop() -> None:
+    """组装 Electron 原生桌面窗口层（ADR-0025）：零网络，从构建机离线包解压。"""
+    import zipfile
+    print("[6/8] Electron 原生桌面窗口")
+    if not ELECTRON_ZIP.exists():
+        print("  [警告] 缺少 Electron 离线运行时包，跳过桌面窗口（启动.bat / exe 仍可用）")
+        return
+    with zipfile.ZipFile(ELECTRON_ZIP) as z:
+        z.extractall(OUT)
+    src_exe, dst_exe = OUT / "electron.exe", OUT / "叙影.exe"
+    if src_exe.exists():
+        if dst_exe.exists():
+            dst_exe.unlink()
+        src_exe.rename(dst_exe)
+    daf = OUT / "resources" / "default_app.asar"
+    if daf.exists():
+        daf.unlink()
+    appdir = OUT / "resources" / "app"
+    appdir.mkdir(parents=True, exist_ok=True)
+    for f in ("package.json", "main.cjs", "splash.html"):
+        s = DESKTOP_SRC / f
+        if not s.exists():
+            raise RuntimeError("桌面窗口源文件缺失: " + str(s))
+        _copyfile(s, appdir / f)
+    # 品牌资产：启动过渡页图标与窗口 ico 共用，必须与前端 SVG 同源（ADR-0026）
+    bsrc = DESKTOP_SRC / "brand"
+    if not (bsrc / "app.ico").is_file():
+        raise RuntimeError("缺少品牌资产，请先运行 桌面窗口/make_brand.py")
+    bdst = appdir / "brand"
+    if bdst.exists():
+        shutil.rmtree(bdst, ignore_errors=True)
+    shutil.copytree(bsrc, bdst)
+    make_desktop_icon(appdir / "app.ico")  # 兼容旧路径，同时满足门禁 REQUIRED 清单
+    print("  [桌面窗口] 叙影.exe + resources/app/ 已就位（%d MB）"
+          % (dst_exe.stat().st_size // 1024 // 1024))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-ffmpeg", action="store_true")
     ap.add_argument("--clean", action="store_true")
+    ap.add_argument("--desktop-only", action="store_true",
+                    help="只重新组装 Electron 桌面窗口层，不重建其余内容")
     a = ap.parse_args()
+
+    if a.desktop_only:
+        OUT.mkdir(parents=True, exist_ok=True)
+        print(f"输出: {OUT}\n")
+        build_desktop()
+        # 同步刷新入口与说明（完整构建时 build_entry 也会写，幂等）
+        (OUT / "启动.bat").write_text(LAUNCHER, encoding="utf-8")
+        (OUT / "说明.md").write_text(README, encoding="utf-8")
+        total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
+        files = sum(1 for p in OUT.rglob("*") if p.is_file())
+        print(f"\n[完成] 桌面窗口层已组装: {files} 文件 / {total / 1024 / 1024:.1f} MB")
+        return 0
+
     if a.clean and OUT.exists():
         shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -372,6 +468,7 @@ def main() -> int:
     build_classic()
     build_bin(not a.no_ffmpeg)
     build_entry()
+    build_desktop()
     # 原生 exe 启动壳（PyInstaller 只在构建机使用，产物为包根单个 exe）
     try:
         import subprocess as _sp
@@ -383,7 +480,7 @@ def main() -> int:
         print("  [警告] exe 启动壳跳过:", _e)
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     files = sum(1 for p in OUT.rglob("*") if p.is_file())
-    print(f"\n[7/7] 构建完成: {files} 文件 / {total / 1024 / 1024:.1f} MB")
+    print(f"\n[8/8] 构建完成: {files} 文件 / {total / 1024 / 1024:.1f} MB")
     print("接下来请运行: python release_check.py")
     return 0
 

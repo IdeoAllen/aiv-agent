@@ -29,18 +29,16 @@ FINAL = OUT / "爆款口播智能体.exe"
 
 
 def make_icon() -> Path:
-    from PIL import Image, ImageDraw
+    """exe 图标直接复用品牌唯一真源生成的 app.ico（ADR-0026）。
+
+    不再自绘通用播放三角：前端 SVG / favicon / 窗口 ico / exe ico 全部同源。
+    """
+    shared = HERE.parent / "桌面窗口" / "brand" / "app.ico"
     WORK.mkdir(parents=True, exist_ok=True)
-    # 256x256 深空蓝圆角底 + 白色播放三角 + 一圈亮蓝描边
-    img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((8, 8, 248, 248), radius=56, fill=(24, 33, 64, 255))
-    d.rounded_rectangle((8, 8, 248, 248), radius=56, outline=(59, 130, 246, 255), width=8)
-    d.polygon([(104, 76), (104, 180), (192, 128)], fill=(255, 255, 255, 255))
-    d.polygon([(104, 76), (104, 180), (192, 128)], outline=(191, 219, 254, 255), width=3)
-    img.save(ICON, format="ICO",
-             sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    print("[1/4] 图标生成:", ICON)
+    if not shared.is_file():
+        raise SystemExit("缺少品牌图标，请先运行 桌面窗口/make_brand.py：" + str(shared))
+    shutil.copy2(shared, ICON)
+    print("[1/4] 品牌图标:", shared)
     return ICON
 
 

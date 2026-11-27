@@ -137,7 +137,13 @@ export const useFlow = defineStore('flow', {
       const vs = this.media.state.voices, avs = this.media.state.avatars;
       this.voiceId = p.voice_id || vs[0]?.id || '';
       this.avatarId = p.avatar_id || avs[0]?.id || '';
-      if (!this.audioUrl) this.audioUrl = this.media.of('audio_outputs')[0]?.url || '';
+      // 兜底只取 44.1kHz 高清音色示例：audio_outputs 里那份 22.05kHz / 310s 的
+      // 开发期遗留 TTS 产物高频上限仅 11kHz，听感发闷，不能当默认试听源（ADR-0027）。
+      if (!this.audioUrl) {
+        const vs = this.media.of('voices');
+        const hi = vs.find(v => /\.wav$/i.test(v.url)) || vs.find(v => /\.mp3$/i.test(v.url));
+        this.audioUrl = hi?.url || '';
+      }
       if (this.videoUrl) { this.clip.videoUrl = this.videoUrl; this.clip.percent = 100; }
       if (!this.clip.videoUrl) this.clip.videoUrl = avs[0]?.video || '';
       if (this.coverUrl) { this.cover.url = this.coverUrl; this.cover.generated = true; }

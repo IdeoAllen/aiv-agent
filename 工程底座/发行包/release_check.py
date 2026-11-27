@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """发行包零依赖门禁（分级）：确保产品包不绑死在开发者本机。
 
-扫描范围：产品自有代码与配置（server/、classic/、启动.bat、说明.md）。
+扫描范围：产品自有代码与配置（server/、classic/、resources/app/、启动.bat、说明.md）。
 runtime/ 为随包自带的 Python 标准库与依赖，不参与文本门禁（只校验存在性）。
 
 分级原则：
@@ -31,7 +31,7 @@ BANNED_HARD = [
     r"ChengGe-ComfyUI",
 ]
 BANNED_WARN = [r"35005", r"9880", r"11434", r"8188"]
-SCAN_SUFFIX = {".py", ".bat", ".json", ".md", ".txt", ".js", ".css", ".html", ".yaml", ".yml"}
+SCAN_SUFFIX = {".py", ".bat", ".json", ".md", ".txt", ".js", ".cjs", ".css", ".html", ".yaml", ".yml"}
 # 只认「前面不是字母/数字/下划线/斜杠」的盘符路径，避免把 http:// 的 "p://" 误判为绝对路径
 ABS_PATH = re.compile(r"(?<![A-Za-z0-9_/])[A-Za-z]:[\\/][^\s\"']+")
 # Windows 系统字体是通用系统资源，不是开发者本机安装，允许保留
@@ -39,6 +39,9 @@ SYSTEM_FONT = re.compile(r"C:[\\/]Windows[\\/]Fonts", re.I)
 
 REQUIRED = [
     "启动.bat", "说明.md", "爆款口播智能体.exe",
+    "叙影.exe",
+    "resources/app/package.json", "resources/app/main.cjs",
+    "resources/app/splash.html", "resources/app/app.ico",
     "runtime/python.exe", "runtime/python311.dll",
     "runtime/Lib/site-packages/fastapi",
     "server/app/main.py", "server/app/config.py", "server/app/legacy.py",
@@ -71,7 +74,7 @@ def main() -> int:
 
     print("\n--- 2. 本机依赖痕迹（HARD 硬阻断）---")
     scanned = 0
-    for scope in ("server", "classic"):
+    for scope in ("server", "classic", "resources/app"):
         base = root / scope
         if not base.exists():
             continue
@@ -127,6 +130,64 @@ def main() -> int:
             issues.append("exe 启动壳体积异常")
     else:
         print("  INFO 未含 exe（仅 启动.bat 入口）；如已集成构建器应为 FAIL")
+
+    print("\n--- 3c. Electron 原生桌面窗口 ---")
+    dexe = root / "叙影.exe"
+    if dexe.exists():
+        dsz = dexe.stat().st_size / 1024 / 1024
+        dok = dsz > 100
+        print(f"  {'OK  ' if dok else 'FAIL'} 叙影.exe ({dsz:.1f} MB, Electron 运行时)")
+        if not dok:
+            issues.append("桌面窗口主程序体积异常")
+    else:
+        print("  FAIL 缺少 叙影.exe")
+        issues.append("缺少桌面窗口主程序 叙影.exe")
+    mc = root / "resources" / "app" / "main.cjs"
+    if mc.exists():
+        mt = mc.read_text("utf-8", errors="ignore")
+        checks = {
+            "单实例锁": "requestSingleInstanceLock" in mt,
+            "BrowserWindow": "BrowserWindow" in mt,
+            "关窗停服务": "before-quit" in mt and "stopBackend" in mt,
+            "外链拦截": "setWindowOpenHandler" in mt,
+            "渲染层 sandbox": "sandbox: true" in mt,
+            "载入本地服务": "loadURL(BASE" in mt,
+            "无托盘/浏览器": "pystray" not in mt and "openDefaultBrowser" not in mt,
+        }
+        for k, v in checks.items():
+            print(f"  {'OK  ' if v else 'FAIL'} {k}")
+            if not v:
+                issues.append("桌面窗口主进程缺少: " + k)
+    else:
+        print("  FAIL 缺少 resources/app/main.cjs")
+        issues.append("缺少桌面窗口主进程 main.cjs")
+
+    print("\n--- 3d. 品牌标识同源（ADR-0026） ---")
+    bdir = root / "resources" / "app" / "brand"
+    wbrand = root / "server" / "app" / "web_dist" / "brand"
+    for f in ("logo.svg", "favicon.svg", "app-icon.svg", "app.ico"):
+        p = bdir / f
+        ok = p.is_file() and p.stat().st_size > 100
+        print(f"  {'OK  ' if ok else 'FAIL'} resources/app/brand/{f}")
+        if not ok:
+            issues.append("缺少品牌资产: " + f)
+    a, b = bdir / "favicon.svg", bdir / "app-icon.svg"
+    if a.is_file() and b.is_file():
+        same = a.read_bytes() == b.read_bytes()
+        print(f"  {'OK  ' if same else 'FAIL'} favicon 与 app-icon 同源")
+        if not same:
+            issues.append("favicon 与 app-icon 内容不一致")
+    i1, i2 = root / "resources" / "app" / "app.ico", bdir / "app.ico"
+    if i1.is_file() and i2.is_file():
+        same = i1.read_bytes() == i2.read_bytes()
+        print(f"  {'OK  ' if same else 'FAIL'} 窗口图标与品牌 ico 一致")
+        if not same:
+            issues.append("窗口图标与品牌 ico 不一致")
+    for f in ("logo.svg", "favicon.svg"):
+        ok = (wbrand / f).is_file()
+        print(f"  {'OK  ' if ok else 'FAIL'} web_dist/brand/{f}")
+        if not ok:
+            issues.append("前端缺少品牌资产: " + f)
 
     print("\n--- 4. 经典皮肤配置 ---")
     cfgp = root / "classic" / "config.json"

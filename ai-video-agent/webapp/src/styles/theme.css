@@ -273,3 +273,8 @@ table.list td{padding:9px 10px;border-bottom:1px solid var(--rule);color:var(--t
 .num-font{font-family:var(--num);font-variant-numeric:tabular-nums}
 .eyebrow{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3)}
 .hairline{height:1px;background:var(--rule);border:0}
+
+/* 授权 / 启动过渡层（ADR-0024）：进入瞬间不透明盖严白屏，退出时淡出平滑显现目标页。
+   不做 enter 淡入：否则头 200ms 半透明会透出下层表单，形成「重叠」观感。 */
+.tr-leave-active{transition:opacity .26s ease}
+.tr-leave-to{opacity:0}

@@ -1,0 +1,7 @@
+{
+  "name": "xuying-desktop",
+  "version": "1.0.0",
+  "description": "叙影 · 本地视频工作台（原生桌面窗口）",
+  "main": "main.cjs",
+  "private": true
+}

@@ -158,9 +158,12 @@ def port_open(p: int, t=0.6) -> bool:
 def l0(s: Suite):
     L = "L0 基础设施"
     p = {x: port_open(x) for x in (8765, 8766, 35005, 9880)}
-    s.add("L0-01", L, "端口收敛 + 外部引擎在线",
-          p[8765] and not p[8766] and p[35005] and p[9880],
-          "8765/35005/9880 通，8766 不通", str(p))
+    # 外部引擎 35005/9880 是可选增强：零配置独立包不依赖，按红线不自动启动商业对象。
+    # 在线时由 L0-03 / L5-01 / L5-05 完整校验；本项只校验底座端口收敛。
+    s.add("L0-01", L, "端口收敛（8765 通 / 8766 不通）",
+          p[8765] and not p[8766],
+          "8765 通、8766 不通；外部引擎可选（见 L5-01）", str(p),
+          note="零配置包不依赖 35005/9880；引擎在线时另有专项校验")
 
     st, j, txt, ms = s.jreq("GET", "/api/health")
     ok = (st == 200 and isinstance(j, dict) and j.get("port") == 8765
@@ -171,10 +174,13 @@ def l0(s: Suite):
     s.extra["health"] = j
 
     st, j, txt, ms = s.jreq("GET", "/api/health/engines")
+    eng_on = port_open(35005) and port_open(9880)
     ok = (st == 200 and isinstance(j, dict) and j.get("self_reachable") is True
           and j.get("m40_online") is True and not j.get("last_error"))
     s.add("L0-03", L, "引擎自检自愈（原 404 故障）", ok,
-          "self_reachable=true / m40_online=true / last_error 空", txt[:200], ms=ms)
+          "self_reachable=true / m40_online=true / last_error 空", txt[:200], ms=ms,
+          note="可选外部引擎离线时 SKIP；在线时必须自愈成功",
+          skip=not eng_on)
     s.extra["engines"] = j
 
     d, _, _, _ = s.req("GET", "/docs")
@@ -649,9 +655,12 @@ def ffprobe(args: list[str]) -> str:
 def l5(s: Suite, with_render=False):
     L = "L5 真实链路"
     e = s.extra.get("engines") or {}
-    s.add("L5-01", L, "35005 / 9880 在线（只读）",
-          port_open(35005) and port_open(9880), "均 HTTP 200",
-          f"35005={port_open(35005)} 9880={port_open(9880)}", pri="P1")
+    eng_on = port_open(35005) and port_open(9880)
+    s.add("L5-01", L, "35005 / 9880 在线（只读，可选）",
+          eng_on, "均 HTTP 200（离线时 SKIP）",
+          f"35005={port_open(35005)} 9880={port_open(9880)}",
+          note="商业引擎为可选增强，零配置包不依赖；按红线不自动启动商业对象",
+          pri="P1", skip=not eng_on)
 
     if SAMPLE_VIDEO.exists():
         size = SAMPLE_VIDEO.stat().st_size
@@ -673,12 +682,14 @@ def l5(s: Suite, with_render=False):
     s.add("L5-04", L, "成片画面可解码", frame.exists() and frame.stat().st_size > 10000,
           "抽帧 PNG 存在且非空", f"{frame.stat().st_size if frame.exists() else 0}B", pri="P1")
 
-    s.add("L5-05", L, "引擎自检字段",
+    s.add("L5-05", L, "引擎自检字段（可选）",
           bool(e.get("m40_online")) and bool(e.get("tts_engine"))
           and bool(e.get("avatar_engine")) and e.get("self_reachable") is True,
           "m40/tts/avatar 可用 + self_reachable",
           f"m40={e.get('m40_online')} tts={e.get('tts_engine')} "
-          f"avatar={e.get('avatar_engine')} self={e.get('self_reachable')}", pri="P1")
+          f"avatar={e.get('avatar_engine')} self={e.get('self_reachable')}",
+          note="可选外部引擎离线时 SKIP；在线时字段必须齐全",
+          pri="P1", skip=not eng_on)
 
     if not with_render:
         s.add("L5-03", L, "真实渲染出片", False, "产出新 mp4",
