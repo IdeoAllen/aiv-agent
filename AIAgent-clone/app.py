@@ -451,11 +451,16 @@ def llm(prompt: str, system: str = "", temperature: float = 0.7) -> str:
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
-    r = httpx.post(url, json={"model": CONFIG.get("ollama_model", "qwen2.5vl:7b"),
-                              "messages": messages, "stream": False,
-                              "options": {"temperature": temperature}}, timeout=300)
-    r.raise_for_status()
-    return r.json()["message"]["content"].strip()
+    try:
+        r = httpx.post(url, json={"model": CONFIG.get("ollama_model", "qwen2.5vl:7b"),
+                                  "messages": messages, "stream": False,
+                                  "options": {"temperature": temperature}}, timeout=300)
+        r.raise_for_status()
+        return r.json()["message"]["content"].strip()
+    except (httpx.HTTPError, OSError) as e:
+        # 本机 Ollama 未启动/超时/返回异常时，给出明确的 503，而不是 500 traceback。
+        # 调用方可按需降级（见 api_cover_ai_title）；其余 AI 接口会带可读提示。
+        raise HTTPException(503, f"本机大模型未就绪（Ollama {url}）：{e.__class__.__name__}。请启动 Ollama 或在设置中切换模型")
 
 
 def llm_json(prompt: str, system: str = "") -> dict:
@@ -1592,16 +1597,41 @@ async def api_cover(main_title: str = Form(""), frame_time: str = Form("00:00:01
     return _do_cover(p)
 
 
+def _offline_cover_title(text: str) -> str:
+    """本机 LLM 离线时的封面标题降级：从文案首句提取 12-20 字短标题。
+
+    不依赖任何外部服务，保证 /api/cover_ai_title 在 Ollama 未启动时仍返回 200，
+    封面编辑流程不被打断。返回纯文本，前端无需改动。
+    """
+    first = re.split(r"[。！？!?\n]", text.strip(), maxsplit=1)[0]
+    cleaned = re.sub(r"[\s，,、；;：:『』「」“”\"'（）()【】\[\]]+", "", first)
+    if not cleaned:
+        cleaned = re.sub(r"\s+", "", text.strip())[:20]
+    if len(cleaned) > 20:
+        cut = -1
+        for sep in "，,、 ":
+            pos = cleaned.rfind(sep, 12, 20)
+            if pos > cut:
+                cut = pos
+        cleaned = cleaned[:cut if cut >= 12 else 18]
+    return cleaned or "这条片子值得一看"
+
+
 @app.get("/api/cover_ai_title")
 async def api_cover_ai_title():
     s = state()
     text = s["rewritten"] or s["copy"]
     if not text:
         raise HTTPException(400, "请先完成文案")
-    t = llm(f"为这条短视频拟一句封面主标题，12-20字，口语化、有画面感、可直接印在封面上，只输出标题本身：\n\n{text}",
-            system="你是抖音爆款封面文案专家。", temperature=0.9)
-    t = t.strip().strip('"').strip("「").strip("」").replace("\n", "")
-    return {"title": t}
+    try:
+        t = llm(f"为这条短视频拟一句封面主标题，12-20字，口语化、有画面感、可直接印在封面上，只输出标题本身：\n\n{text}",
+                system="你是抖音爆款封面文案专家。", temperature=0.9)
+        t = t.strip().strip('"').strip("「").strip("」").replace("\n", "")
+        return {"title": t}
+    except (HTTPException, httpx.HTTPError, OSError):
+        # Ollama 离线：用文案首句生成离线标题，接口保持可用（不再 500）
+        return {"title": _offline_cover_title(text), "mode": "offline",
+                "note": "本机大模型未就绪，已用文案首句生成离线封面标题"}
 
 
 @app.get("/api/frame")

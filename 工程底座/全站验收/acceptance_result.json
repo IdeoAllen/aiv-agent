@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26 20:26:27",
+  "generated_at": "2026-11-27 11:57:14",
   "verdict": "✅ 验收通过（P0 全绿、无 FAIL）",
   "counts": {
     "PASS": 78,
@@ -9,7 +9,7 @@
   },
   "rate": 100.0,
   "p0_fail": [],
-  "new_project_id": "a2687d83-78e7-4eb3-8a28-9022ee07efae",
+  "new_project_id": "2d3bed69-0e41-41d7-9c84-51c346aa4b8a",
   "cases": [
     {
       "id": "L0-01",
@@ -30,7 +30,7 @@
       "expect": "200 / port=8765 / single-process / 51 路由",
       "actual": "HTTP 200 {\"ok\":true,\"service\":\"ai-video-agent\",\"port\":8765,\"schema_version\":\"1.0\",\"migrations\":[],\"stages\":[\"asr\",\"rewrite\",\"title\",\"tts\",\"avatar\",\"editor\",\"co",
       "note": "",
-      "ms": 16,
+      "ms": 1,
       "priority": "P0"
     },
     {
@@ -41,7 +41,7 @@
       "expect": "self_reachable=true / m40_online=true / last_error 空",
       "actual": "{\"self_base\":\"http://127.0.0.1:8765\",\"self_reachable\":true,\"m40_online\":true,\"m40_disabled\":false,\"tts_engine\":\"open\",\"avatar_engine\":\"open\",\"last_error\":{}}",
       "note": "",
-      "ms": 31,
+      "ms": 44,
       "priority": "P0"
     },
     {
@@ -52,7 +52,7 @@
       "expect": "200 / paths>=35",
       "actual": "docs=200 openapi=200 paths=46",
       "note": "",
-      "ms": 0,
+      "ms": 1,
       "priority": "P0"
     },
     {
@@ -116,7 +116,7 @@
       "name": "8765 单进程",
       "status": "PASS",
       "expect": "仅 1 个监听 PID",
-      "actual": "pids=['68324']",
+      "actual": "pids=['16404']",
       "note": "",
       "ms": 0,
       "priority": "P0"
@@ -138,9 +138,9 @@
       "name": "正确账号密码登录",
       "status": "PASS",
       "expect": "200 / ok=true / token",
-      "actual": "HTTP 200 {\"ok\":true,\"token\":\"744dc4e6e5924647b49a407bc793231a\",\"user_id\":\"63549e99-2df3-4970-9fac-7b34dd9aaa0f\",\"account\":\"review",
+      "actual": "HTTP 200 {\"ok\":true,\"token\":\"b8ca168333064c8c8de4c3245fa785f6\",\"user_id\":\"63549e99-2df3-4970-9fac-7b34dd9aaa0f\",\"account\":\"review",
       "note": "",
-      "ms": 7,
+      "ms": 12,
       "priority": "P0"
     },
     {
@@ -151,7 +151,7 @@
       "expect": "200 / user.account=review_v9",
       "actual": "HTTP 200 account=review_v9",
       "note": "",
-      "ms": 9,
+      "ms": 7,
       "priority": "P0"
     },
     {
@@ -162,7 +162,7 @@
       "expect": "400 且不发放 token",
       "actual": "HTTP 400 {\"detail\":\"用户名或密码不正确\"}",
       "note": "",
-      "ms": 6,
+      "ms": 13,
       "priority": "P0"
     },
     {
@@ -173,7 +173,7 @@
       "expect": "400 且不发放 token",
       "actual": "HTTP 400 {\"detail\":\"账号不存在，请先注册\"}",
       "note": "",
-      "ms": 6,
+      "ms": 5,
       "priority": "P0"
     },
     {
@@ -206,7 +206,7 @@
       "expect": "两接口 200 且 JSON 非空",
       "actual": "status=200 {\"activated\":true,\"role\":\"admin\",\"tier\":\"buyout\",\"expire_at\":\"2036-11-22T00:25:33\",\"machine_fp\":\"cc5c46948a69b | machine=200 {\"machine_fp\":\"cc5c46948a69bf58499163cc6a8a14d0\",\"source\":\"cim\",\"note\":\"请把此机器码发给",
       "note": "",
-      "ms": 9,
+      "ms": 8,
       "priority": "P0"
     },
     {
@@ -217,7 +217,7 @@
       "expect": "logout 200 / me 401",
       "actual": "logout=200 me=401",
       "note": "",
-      "ms": 0,
+      "ms": 1,
       "priority": "P0"
     },
     {
@@ -226,9 +226,9 @@
       "name": "GET /api/projects 列表",
       "status": "PASS",
       "expect": "200 / items 数组",
-      "actual": "HTTP 200 项目数=24",
+      "actual": "HTTP 200 项目数=26",
       "note": "",
-      "ms": 12,
+      "ms": 13,
       "priority": "P0"
     },
     {
@@ -248,9 +248,9 @@
       "name": "创建离线示例项目",
       "status": "PASS",
       "expect": "200 / 返回 id",
-      "actual": "HTTP 200 id=a2687d83-78e7-4eb3-8a28-9022ee07efae",
-      "note": "本轮新增数据，报告登记 ID: a2687d83-78e7-4eb3-8a28-9022ee07efae",
-      "ms": 15,
+      "actual": "HTTP 200 id=2d3bed69-0e41-41d7-9c84-51c346aa4b8a",
+      "note": "本轮新增数据，报告登记 ID: 2d3bed69-0e41-41d7-9c84-51c346aa4b8a",
+      "ms": 16,
       "priority": "P0"
     },
     {
@@ -259,7 +259,7 @@
       "name": "启动 8-stage 离线流水线",
       "status": "PASS",
       "expect": "200 / ok=true",
-      "actual": "HTTP 200 {\"ok\":true,\"mode\":\"example\",\"project_id\":\"a2687d83-78e7-4eb3-8a28-9022ee07efae\",\"message\":\"流水线已在后台启动，进度经 /ws/progress 推送\"}",
+      "actual": "HTTP 200 {\"ok\":true,\"mode\":\"example\",\"project_id\":\"2d3bed69-0e41-41d7-9c84-51c346aa4b8a\",\"message\":\"流水线已在后台启动，进度经 /ws/progress 推送\"}",
       "note": "",
       "ms": 7,
       "priority": "P0"
@@ -271,7 +271,7 @@
       "status": "PASS",
       "expect": "8/8 succeeded (<=60s)",
       "actual": "asr:succeeded; rewrite:succeeded; title:succeeded; tts:succeeded; avatar:succeeded; editor:succeeded; cover:succeeded; publisher:succeeded",
-      "note": "新增示例项目 a2687d83-78e7-4eb3-8a28-9022ee07efae 的 8 条 job 记录（未删除）",
+      "note": "新增示例项目 2d3bed69-0e41-41d7-9c84-51c346aa4b8a 的 8 条 job 记录（未删除）",
       "ms": 0,
       "priority": "P0"
     },
@@ -281,9 +281,9 @@
       "name": "jobs 列表",
       "status": "PASS",
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
-      "actual": "HTTP 200, 61543B, html=False",
-      "note": "响应片段: {\"items\":[{\"id\":\"7b6914df-1557-45bf-820b-a49f07388bd5\",\"project_id\":\"a2687d83-78",
-      "ms": 9,
+      "actual": "HTTP 200, 50881B, html=False",
+      "note": "响应片段: {\"items\":[{\"id\":\"37d3592e-f464-40b8-8f0a-c5ca329e9cc0\",\"project_id\":\"2d3bed69-0e",
+      "ms": 14,
       "priority": "P0"
     },
     {
@@ -292,9 +292,9 @@
       "name": "事件历史",
       "status": "PASS",
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
-      "actual": "HTTP 200, 31231B, html=False",
-      "note": "响应片段: {\"items\":[{\"type\":\"ProgressEvent\",\"job_id\":\"c93ff7b2-2757-43f1-ab54-82daf1127811",
-      "ms": 3,
+      "actual": "HTTP 200, 15621B, html=False",
+      "note": "响应片段: {\"items\":[{\"type\":\"ProgressEvent\",\"job_id\":\"37d3592e-f464-40b8-8f0a-c5ca329e9cc0",
+      "ms": 2,
       "priority": "P0"
     },
     {
@@ -305,7 +305,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 12B, html=False",
       "note": "响应片段: {\"items\":[]}",
-      "ms": 7,
+      "ms": 10,
       "priority": "P0"
     },
     {
@@ -316,7 +316,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 12B, html=False",
       "note": "响应片段: {\"items\":[]}",
-      "ms": 7,
+      "ms": 10,
       "priority": "P0"
     },
     {
@@ -338,7 +338,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 31572B, html=False",
       "note": "响应片段: {\"count\":58,\"groups\":{\"audio_outputs\":[{\"id\":\"audio_outputs:2026_05_07_01_40_34_",
-      "ms": 16,
+      "ms": 10,
       "priority": "P0"
     },
     {
@@ -349,7 +349,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 3433B, html=False",
       "note": "响应片段: {\"guide_done\":true,\"config\":{\"copy_service\":\"系统自带\",\"aliyun_app_id\":\"\",\"aliyun_ap",
-      "ms": 14,
+      "ms": 18,
       "priority": "P0"
     },
     {
@@ -360,7 +360,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 422, 90B, html=False",
       "note": "响应片段: {\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"file\"],\"msg\":\"Field required\",\"inpu",
-      "ms": 0,
+      "ms": 1,
       "priority": "P0"
     },
     {
@@ -371,7 +371,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 968B, html=False",
       "note": "响应片段: {\"default\":[\"volcengine\",\"dashscope\"],\"extensible\":[\"minimax\",\"gemini\",\"elevenla",
-      "ms": 4,
+      "ms": 6,
       "priority": "P0"
     },
     {
@@ -393,7 +393,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 319B, html=False",
       "note": "响应片段: {\"declared\":true,\"requirements\":{\"gpu_vendor\":\"nvidia\",\"vram_gb_min\":8,\"os\":[\"Wi",
-      "ms": 0,
+      "ms": 2,
       "priority": "P0"
     },
     {
@@ -415,7 +415,7 @@
       "expect": "非 5xx",
       "actual": "list=200 条数=8 detail=200",
       "note": "",
-      "ms": 20,
+      "ms": 18,
       "priority": "P0"
     },
     {
@@ -448,7 +448,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 422, 88B, html=False",
       "note": "响应片段: {\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"id\"],\"msg\":\"Field required\",\"input\"",
-      "ms": 1,
+      "ms": 2,
       "priority": "P0"
     },
     {
@@ -459,7 +459,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 4355B, html=False",
       "note": "响应片段: {\"voices\":[{\"id\":\"v1\",\"name\":\"云扬 · 男声 播报\",\"engine\":\"edge\",\"voice\":\"zh-CN-Yunyang",
-      "ms": 3,
+      "ms": 397,
       "priority": "P0"
     },
     {
@@ -470,7 +470,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 8268B, html=False",
       "note": "响应片段: {\"fonts\":[{\"name\":\"AlimamaShuHeiTi-Bold\",\"alias\":\"数黑体\",\"family\":\"Alimama ShuHeiT",
-      "ms": 6,
+      "ms": 457,
       "priority": "P0"
     },
     {
@@ -481,7 +481,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 3280B, html=False",
       "note": "响应片段: {\"cues\":[{\"start\":0.1,\"end\":2.52,\"text\":\"各位老板今天给你们看一个非常\"},{\"start\":2.54,\"end\":5.",
-      "ms": 7,
+      "ms": 4,
       "priority": "P0"
     },
     {
@@ -492,7 +492,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 1781B, html=False",
       "note": "响应片段: {\"avatars\":[{\"name\":\"成哥坐姿\",\"path\":\"C:\\\\Users\\\\43594\\\\Desktop\\\\5.产品\\\\5.8爆款口播智能体\\\\",
-      "ms": 2,
+      "ms": 3,
       "priority": "P0"
     },
     {
@@ -514,7 +514,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 182B, html=False",
       "note": "响应片段: {\"ok\":true,\"python\":true,\"models\":true,\"script\":true,\"root\":\"D:/Comfy-Desktop/Co",
-      "ms": 84,
+      "ms": 57,
       "priority": "P0"
     },
     {
@@ -523,9 +523,9 @@
       "name": "GET /api/cover_ai_title",
       "status": "PASS",
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
-      "actual": "HTTP 200, 29B, html=False",
-      "note": "响应片段: {\"title\":\"打造短视频神器，轻松秒变视频大师！\"}",
-      "ms": 773,
+      "actual": "HTTP 200, 80B, html=False",
+      "note": "响应片段: {\"title\":\"各位老板今天给你们看一个非常实用且高\",\"mode\":\"offline\",\"note\":\"本机大模型未就绪，已用文案首句生成离线封面标题\"}",
+      "ms": 2080,
       "priority": "P0"
     },
     {
@@ -547,7 +547,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 310B, html=False",
       "note": "响应片段: {\"platforms\":[{\"name\":\"抖音\",\"key\":\"douyin\",\"color\":\"#14161C\"},{\"name\":\"小红书\",\"key\"",
-      "ms": 1,
+      "ms": 2,
       "priority": "P0"
     },
     {
@@ -556,9 +556,9 @@
       "name": "GET /api/info",
       "status": "PASS",
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
-      "actual": "HTTP 200, 2843B, html=False",
-      "note": "响应片段: {\"engine\":{\"online\":true,\"name\":\"本机引擎\",\"ollama_url\":\"http://127.0.0.1:11434\",\"mo",
-      "ms": 40,
+      "actual": "HTTP 200, 2833B, html=False",
+      "note": "响应片段: {\"engine\":{\"online\":false,\"name\":\"本机引擎未启动\",\"ollama_url\":\"http://127.0.0.1:11434\"",
+      "ms": 2033,
       "priority": "P0"
     },
     {
@@ -580,7 +580,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 200, 1279B, html=False",
       "note": "响应片段: {\"projects\":[{\"id\":\"20261126_201423\",\"title\":\"未命名项目\",\"created_at\":\"2026-11-26 20",
-      "ms": 28,
+      "ms": 7,
       "priority": "P0"
     },
     {
@@ -591,7 +591,7 @@
       "expect": "HTTP in (200, 400, 422, 405) 且非 404/5xx/HTML兜底",
       "actual": "HTTP 422, 90B, html=False",
       "note": "响应片段: {\"detail\":[{\"type\":\"missing\",\"loc\":[\"query\",\"path\"],\"msg\":\"Field required\",\"inpu",
-      "ms": 2,
+      "ms": 1,
       "priority": "P0"
     },
     {
@@ -624,7 +624,7 @@
       "expect": "含前缀改写 / 兜底脚本 / 回跳入口",
       "actual": "HTTP 200 marks=[True, True, True]",
       "note": "",
-      "ms": 4,
+      "ms": 3,
       "priority": "P0"
     },
     {
@@ -635,7 +635,7 @@
       "expect": "200 且为经典皮肤",
       "actual": "HTTP 200 133767B",
       "note": "",
-      "ms": 4,
+      "ms": 2,
       "priority": "P0"
     },
     {
@@ -688,7 +688,7 @@
       "name": "8 个 hash 路由逐页",
       "status": "PASS",
       "expect": "均渲染且无横向溢出",
-      "actual": "home:1458B/ov0; avatars:437B/ov0; voices:377B/ov0; assets:1843B/ov0; models:500B/ov0; history:2646B/ov0; settings:452B/ov0; project/a2687d83-78e7-4eb3-8a28-9022ee07efae/step/1:526B/ov0",
+      "actual": "home:1562B/ov0; avatars:437B/ov0; voices:377B/ov0; assets:1843B/ov0; models:500B/ov0; history:2826B/ov0; settings:452B/ov0; project/2d3bed69-0e41-41d7-9c84-51c346aa4b8a/step/1:526B/ov0",
       "note": "",
       "ms": 0,
       "priority": "P0"
@@ -853,7 +853,7 @@
       "name": "npm run build（vue-tsc）",
       "status": "PASS",
       "expect": "退出码 0",
-      "actual": "rc=0 /app/web_dist/\u001b[22m\u001b[36massets/index-BDyU_-Yp.js                      \u001b[39m\u001b[1m\u001b[2m110.55 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 43.60 kB\u001b[22m\n\u001b[32m✓ built in 2.84s\u001b[39m\n",
+      "actual": "rc=0 /app/web_dist/\u001b[22m\u001b[36massets/index-BDyU_-Yp.js                      \u001b[39m\u001b[1m\u001b[2m110.55 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 43.60 kB\u001b[22m\n\u001b[32m✓ built in 4.88s\u001b[39m\n",
       "note": "",
       "ms": 0,
       "priority": "P1"
