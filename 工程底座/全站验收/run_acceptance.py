@@ -424,6 +424,34 @@ def l3(s: Suite):
 
 
 # ---------------------------------------------------------------- L4
+def _launch_browser(p):
+    """优先用 Playwright 自带内核；版本不匹配时回退系统 Edge / 已装 Chromium。
+
+    2026-11-27：本机 playwright 升级后期望 chromium_headless_shell-1248，
+    但实际只装了 1223/1228/1243/1254，默认 launch 会让整个 L4 层 FAIL。
+    该 FAIL 属于环境内核缺失，与被测页面无关，故加自动回退。
+    """
+    import glob, os
+    try:
+        return p.chromium.launch(headless=True)
+    except Exception:
+        pass
+    cands = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    ]
+    cands += sorted(glob.glob(os.path.expandvars(
+        r"%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win\chrome.exe")), reverse=True)
+    for exe in cands:
+        if os.path.isfile(exe):
+            try:
+                return p.chromium.launch(headless=True, executable_path=exe)
+            except Exception:
+                continue
+    return p.chromium.launch(headless=True)  # 无可用内核时抛出原始错误
+
+
 def l4(s: Suite, enabled=True):
     L = "L4 前端 UI"
     if not enabled:
@@ -450,7 +478,7 @@ def l4(s: Suite, enabled=True):
 
     try:
         with sync_playwright() as p:
-            b = p.chromium.launch(headless=True)
+            b = _launch_browser(p)
             ctx = b.new_context(viewport={"width": 1440, "height": 900})
             pg = ctx.new_page()
             wire(pg, "ENG")

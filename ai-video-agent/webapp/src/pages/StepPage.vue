@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * 章节容器 · 设计语言「留白叙事」v1.1（ADR-0019 / ADR-0020）。
- * 页头（标题 + 副标题 + 全自动出片）、当前步骤提示条、内容区、底部状态栏。
+ * 页头（标题 + 副标题 + 全自动出片）、当前步骤提示条、内容区。
+ * 章节操作条（保存态 / 上一章 / 下一章）已提升到壳层 StepStatusBar，见 ADR-0023。
  * 五章名与 8-stage 分组集中在 brand.ts；调度器 / 控件链路 / 路由语义不变。
  */
 import { computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { useFlow } from '../stores/flow';
 import { useJobs } from '../stores/jobs';
 import { useSession } from '../stores/session';
@@ -17,7 +18,6 @@ import Step4Clip from '../steps/Step4Clip.vue';
 import Step5Publish from '../steps/Step5Publish.vue';
 
 const route = useRoute();
-const router = useRouter();
 const f = useFlow();
 const jobs = useJobs();
 const s = useSession();
@@ -26,10 +26,6 @@ const pid = computed(() => String(route.params.id || ''));
 const n = computed(() => Math.max(1, Math.min(5, Number(route.params.n) || 1)));
 
 const curStep = computed(() => CHAPTERS[n.value - 1]);
-const nextLabel = computed(() => {
-  if (n.value >= 5) return '流程已完成';
-  return `下一章 · ${CHAPTERS[n.value].name} →`;
-});
 const curState = computed(() => f.stepState(n.value - 1, CHAPTERS as any));
 const notice = computed(() => {
   const hints: Record<string, string> = {
@@ -46,8 +42,6 @@ onMounted(() => { void f.load(pid.value); jobs.connect(); });
 watch(pid, (v) => { if (v) void f.load(v); });
 watch(n, (v) => { f.n = v; });
 
-function goStep(i: number) { router.push(`/project/${pid.value}/step/${i}`); }
-function next() { if (n.value < 5) goStep(n.value + 1); }
 function retry() { void f.runTo(curStep.value.stages[0]); }
 </script>
 
@@ -83,15 +77,6 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
       <Step4Clip v-else-if="n === 4" />
       <Step5Publish v-else />
     </div>
-
-    <div class="statusbar">
-      <span class="saved"><i />制作参数已随项目保存</span>
-      <span class="sb-note">{{ curStep.name }} · {{ curStep.hint }}</span>
-      <span class="spacer" />
-      <button class="btn ghost sm" @click="router.push('/history')">返回日志</button>
-      <button class="btn ghost" :disabled="n === 1" @click="goStep(n - 1)">上一章</button>
-      <button class="btn primary" :disabled="f.busy || n === 5" @click="next">{{ nextLabel }}</button>
-    </div>
   </div>
 </template>
 
@@ -118,23 +103,10 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
 
 .body{display:flex;flex-direction:column;gap:var(--gap);flex:1;min-height:0}
 
-/* 底部状态栏：保存态 + 上一步 / 主操作 */
-.statusbar{
-  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
-  border-top:1px solid var(--rule);background:var(--sheet);
-  padding:11px 14px;margin-top:2px;border-radius:2px;
-  /* 章节内容超过一屏时（尤其 step3 音频+形象双栏、<=1100px 自然撑高），
-     粘在画布可视底部，避免被推到长内容最下方而看不到「上一章/下一章」。
-     sticky 相对 .canvas 滚动容器定位；wide 屏高度未超一屏时位置不变。 */
-  position:sticky;bottom:0;z-index:6;flex:none;
-  box-shadow:0 -6px 16px rgba(0,0,0,.10);
-}
-.saved{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ok);white-space:nowrap}
-.saved i{width:5px;height:5px;border-radius:50%;background:currentColor}
-.sb-note{font-size:11.5px;color:var(--ink3)}
-.spacer{flex:1}
-/* 窄屏解除 flex 压缩链：内容按自身高度自然撑开，由 .canvas 统一滚动。
-   否则 .step-page / .body 被压到约 200px，卡片内容溢出后会与状态栏、相邻卡片重叠。 */
+/* 章节操作条已提升到壳层（StepStatusBar），本组件只负责页头 / 提示条 / 内容区，
+   画布内不再有任何浮层，内容不会被拦腰盖住。
+   窄屏仍解除 flex 压缩链：内容按自身高度自然撑开，由 .canvas 统一滚动，
+   否则 .step-page / .body 被压扁后卡片内容会与相邻卡片重叠。 */
 @media (max-width:1100px){
   .step-page{flex:0 0 auto;min-height:auto}
   .body{flex:0 0 auto;min-height:auto}
@@ -142,8 +114,5 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
 @media (max-width:720px){
   .page-head{flex-direction:column;align-items:flex-start}
   .head-actions{justify-content:flex-start}
-  .statusbar{flex-direction:column;align-items:flex-start;gap:10px}
-  .statusbar .btn.primary{width:100%}
-  .sb-note,.spacer{display:none}
 }
 </style>

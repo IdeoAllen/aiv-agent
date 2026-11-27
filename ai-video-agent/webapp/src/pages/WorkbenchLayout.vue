@@ -16,6 +16,7 @@ import { useSession } from '../stores/session';
 import { useJobs } from '../stores/jobs';
 import { BRAND, CHAPTERS, THEMES } from '../brand';
 import GuideOverlay from '../components/GuideOverlay.vue';
+import StepStatusBar from '../components/StepStatusBar.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -126,6 +127,9 @@ const themeName = computed(() => THEMES.find(t => t.id === s.theme)?.name ?? '�
 
         <main class="canvas"><router-view /></main>
       </div>
+
+      <!-- 章节操作条属于壳层固定末项，不放在滚动画布内，避免与章节内容重叠 -->
+      <StepStatusBar v-if="inProject" />
 
       <footer class="footline">
         <span class="foot-dot"><i />{{ BRAND.fullName }}</span>
