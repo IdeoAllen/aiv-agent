@@ -72,6 +72,8 @@ ai-video-agent/webapp/dist/
 *.webp
 *.bmp
 *.ico
+*.pyc
+__pycache__/
 *.ttf
 *.otf
 *.woff
