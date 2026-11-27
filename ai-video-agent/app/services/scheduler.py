@@ -345,6 +345,12 @@ class Scheduler:
                          decision.get("provider"), now(), job_id))
                     self.conn.execute(
                         "UPDATE jobs SET cache_hit=1 WHERE id=?", (job_id,))
+                    try:
+                        cached_out = json.loads(hit["result_json"] or "{}")
+                    except Exception:
+                        cached_out = {}
+                    self._write_stage_metrics(job_id, stage, project_id, params,
+                                              cached_out, decision, 0, 1)
                     self.conn.commit()
                     self._emit_stage(job_id, stage, "cached", 100.0, cache_hit=True,
                                      profile=decision["profile"],
@@ -385,6 +391,8 @@ class Scheduler:
                 (ih, result_json, decision["profile"], decision.get("provider"),
                  elapsed, attempt, now(), job_id))
             self._backfill_project(project_id, stage, out)
+            self._write_stage_metrics(job_id, stage, project_id, params,
+                                      out, decision, elapsed, 0)
             self.conn.commit()
             self._emit_stage(job_id, stage, "succeeded", 100.0, elapsed_ms=elapsed,
                              profile=decision["profile"], provider=decision.get("provider"))
@@ -415,6 +423,22 @@ class Scheduler:
                 "project": dict(proj) if proj else {},
                 "inputs": inputs, "params": params,
                 "artifacts_dir": config.ARTIFACTS_DIR / str(project_id) / stage}
+
+    def _write_stage_metrics(self, job_id, stage, project_id, params, out,
+                             decision, elapsed_ms, cache_hit) -> None:
+        """P0 数据闭环旁路：写一行 stage_metrics（ADR-0029 / 设计稿第六节）。
+
+        严格「可失败降级」——任何异常只记日志，绝不外抛、绝不改变
+        jobs.succeeded 状态、不打断 8-stage 链、不碰缓存哈希。
+        """
+        try:
+            from .metrics_store import record_stage_metric
+            record_stage_metric(
+                self.conn, project_id=project_id, job_id=job_id, stage=stage,
+                params=params, out=out, decision=decision,
+                elapsed_ms=elapsed_ms, cache_hit=cache_hit)
+        except Exception as e:
+            print(f"[metrics] stage_metric bypass failed: {stage}/{job_id}: {e}")
 
     def _backfill_project(self, project_id: str, stage: str, out: Dict[str, Any]) -> None:
         """把 stage 产物中的文本字段回填到 projects 行，供前端步骤页读取。

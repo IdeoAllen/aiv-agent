@@ -1,7 +1,16 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "adr": "ADR-0018-前端控件全量对账与空转清零",
   "note": "前端可操作控件的唯一真值表。status=wired 的项由 scripts/contract_audit.py 校验 frontend_key 出现在 flow.ts、backend_key 出现在后端代码中，杜绝「说接了其实没接」。ui_only 项已在 UI 上明确标注「暂不生效」，不得对外承诺。",
+  "closed_loop": {
+    "design": "docs/双闭环缺口专项设计_20261127.md",
+    "decision": "ADR-0029",
+    "phase": "P0",
+    "status": "P0 已实现（数据闭环后端）；P1 输入端拆解 / P2 末端回流待实现",
+    "enabled": ["stage_metrics 旁路写入", "/api/metrics 只读查询"],
+    "tables_built_not_wired": ["inspirations", "publish_metrics", "v_benchmark", "publishes 扩展列", "projects.inspiration_id"],
+    "note": "判据仍以 controls 为准；本段仅登记双闭环进度，不改变任何控件状态、不冒充已实现"
+  },
   "controls": [
     {"path": "sourceText", "status": "wired", "frontend_key": "source_text", "backend_key": "source_text", "via": "save(source_text) → rewrite/title/tts"},
     {"path": "prompt", "status": "wired", "frontend_key": "prompt", "backend_key": "custom_prompt", "via": "meta.prompt → rewrite custom 模式"},
