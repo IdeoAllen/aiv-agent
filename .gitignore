@@ -96,3 +96,6 @@ ai-video-agent/webapp/dist/
 
 # ---- WorkBuddy 工具数据（非项目代码）----
 .workbuddy/
+
+# ---- 发行包产物（build_release.py 可一键复现，约 636MB，不入库）----
+工程底座/发行包/爆款口播智能体/

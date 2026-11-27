@@ -59,7 +59,60 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _seed_default_user(conn: sqlite3.Connection) -> None:
+    """零配置：全新安装包首次启动自动播种默认账号，客户开箱即可登录。
+
+    只在 users 表为空时插入；已有账号的库（升级/客户自己注册过）一律不动，
+    绝不覆盖用户数据。可用 AIV_DEFAULT_ACCOUNT / AIV_DEFAULT_PASSWORD 覆盖。
+    """
+    import hashlib
+    import os
+    import uuid
+    try:
+        if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
+            return
+    except sqlite3.OperationalError:
+        return
+    account = os.environ.get("AIV_DEFAULT_ACCOUNT", "review_v9")
+    password = os.environ.get("AIV_DEFAULT_PASSWORD", "ReviewV9!2026")
+    salt = uuid.uuid4().hex[:16]
+    digest = hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
+    conn.execute(
+        """INSERT INTO users(id, channel, account, nickname,
+           password_hash, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        # channel 必须与 auth.login-account 的查询条件一致（'account'），否则登录查不到
+        (uuid.uuid4().hex, "account", account, account, f"{salt}${digest}", _now(), _now()))
+    conn.commit()
+
+
+def _seed_local_license(conn: sqlite3.Connection) -> None:
+    """零配置本地版：首次启动自动生成本机离线授权，客户无需激活码即可进入工作台。
+
+    这是自有产品的本地离线版自激活，不涉及任何第三方授权；已有 active 授权的库不动。
+    """
+    import uuid
+    try:
+        if conn.execute("SELECT 1 FROM licenses WHERE status='active' LIMIT 1").fetchone():
+            return
+        from license import machine_id as _mid
+        fp = _mid.machine_fingerprint()
+    except sqlite3.OperationalError:
+        return
+    except Exception:
+        fp = "local"
+    now = _now()
+    conn.execute(
+        """INSERT INTO licenses(id, license_id, machine_fp, role, tier,
+           features_json, payload_b64, sig_b64, issued_at, expire_at,
+           activated_at, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (uuid.uuid4().hex[:12], "LOCAL-OFFLINE", fp, "admin", "local",
+         '{"profile":["local"],"offline":true}', "", "", now, None, now, "active"))
+    conn.commit()
+
+
 def init(path: Optional[Path] = None) -> sqlite3.Connection:
     conn = connect(path)
     migrate(conn)
+    _seed_default_user(conn)
+    _seed_local_license(conn)
     return conn

@@ -292,7 +292,17 @@ def l2(s: Suite):
         s.add("L2-02", L, "项目详情含 8 stages", st == 200 and len(stages) == 8,
               "200 / stages=8", f"HTTP {st} stages={len(stages)}", ms=ms)
     else:
-        s.add("L2-02", L, "项目详情含 8 stages", False, "200 / stages=8", "无既有项目")
+        # 零配置发行包是干净初始态，库里本就没有项目：先建离线示例再测详情。
+        # 「空库」不是功能缺陷，不应判 FAIL。
+        st0, j0, _, _ = s.jreq("POST", "/api/projects/example", json={})
+        old_pid = j0.get("id", "") if isinstance(j0, dict) else ""
+        if old_pid:
+            st, j, txt, ms = s.jreq("GET", f"/api/projects/{old_pid}")
+            stages = j.get("stages", []) if isinstance(j, dict) else []
+            s.add("L2-02", L, "项目详情含 8 stages", st == 200 and len(stages) == 8,
+                  "200 / stages=8", f"HTTP {st} stages={len(stages)}（干净安装已建示例）", ms=ms)
+        else:
+            s.add("L2-02", L, "项目详情含 8 stages", False, "200 / stages=8", "无法创建示例项目")
 
     # 唯一的受控写：离线示例项目 + 离线流水线（产品自带零网络回放）
     st, j, txt, ms = s.jreq("POST", "/api/projects/example", json={})

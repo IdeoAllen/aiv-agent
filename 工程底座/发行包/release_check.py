@@ -1,0 +1,156 @@
+# -*- coding: utf-8 -*-
+"""发行包零依赖门禁（分级）：确保产品包不绑死在开发者本机。
+
+扫描范围：产品自有代码与配置（server/、classic/、启动.bat、说明.md）。
+runtime/ 为随包自带的 Python 标准库与依赖，不参与文本门禁（只校验存在性）。
+
+分级原则：
+  HARD（FAIL）—— 开发者本机绝对路径、商业引擎/工具名、本机数据目录。
+                  出现即代表产品仍在依赖「我的本地安装」，必须清零。
+  WARN（列出）—— 可选 provider 的端口常量 / 历史参考注释。它们默认不生效，
+                  不构成运行时依赖，但如实登记、不掩盖。
+
+用法：python release_check.py [--dir <包目录>]
+退出码 0 = PASS（HARD 0 项），1 = FAIL。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "爆款口播智能体"
+
+BANNED_HARD = [
+    r"C:[\\/]Users[\\/]43594", r"qiboshi", r"hermes", r"KrLongAI", r"MetaHuman-V2",
+    r"爆款口播视频智能体数据", r"WorkBuddy", r"Comfy-Desktop", r"ComfyUI-Installs",
+    r"Gyan\.FFmpeg", r"AppData[\\/]Local", r"\.workbuddy", r"[D-F]:[\\/]Comfy",
+    r"ChengGe-ComfyUI",
+]
+BANNED_WARN = [r"35005", r"9880", r"11434", r"8188"]
+SCAN_SUFFIX = {".py", ".bat", ".json", ".md", ".txt", ".js", ".css", ".html", ".yaml", ".yml"}
+# 只认「前面不是字母/数字/下划线/斜杠」的盘符路径，避免把 http:// 的 "p://" 误判为绝对路径
+ABS_PATH = re.compile(r"(?<![A-Za-z0-9_/])[A-Za-z]:[\\/][^\s\"']+")
+# Windows 系统字体是通用系统资源，不是开发者本机安装，允许保留
+SYSTEM_FONT = re.compile(r"C:[\\/]Windows[\\/]Fonts", re.I)
+
+REQUIRED = [
+    "启动.bat", "说明.md",
+    "runtime/python.exe", "runtime/python311.dll",
+    "runtime/Lib/site-packages/fastapi",
+    "server/app/main.py", "server/app/config.py", "server/app/legacy.py",
+    "server/app/web_dist/index.html",
+    "server/adapters/contracts/capability.json",
+    "classic/app.py", "classic/config.json", "classic/static/index.html",
+    "bin/ffmpeg.exe", "bin/ffprobe.exe",
+]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", default=str(OUT))
+    a = ap.parse_args()
+    root = Path(a.dir)
+    issues: list[str] = []
+    warns: list[str] = []
+
+    print(f"门禁扫描: {root}\n")
+    if not root.exists():
+        print("[FAIL] 包目录不存在")
+        return 1
+
+    print("--- 1. 包结构完整性 ---")
+    for rel in REQUIRED:
+        ok = (root / rel).exists()
+        print(f"  {'OK  ' if ok else 'MISS'} {rel}")
+        if not ok:
+            issues.append(f"缺少必需文件: {rel}")
+
+    print("\n--- 2. 本机依赖痕迹（HARD 硬阻断）---")
+    scanned = 0
+    for scope in ("server", "classic"):
+        base = root / scope
+        if not base.exists():
+            continue
+        for p in base.rglob("*"):
+            if not p.is_file() or p.suffix.lower() not in SCAN_SUFFIX:
+                continue
+            if "__pycache__" in p.parts:
+                continue
+            scanned += 1
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            rel = str(p.relative_to(root))
+            for pat in BANNED_HARD:
+                if re.search(pat, txt, re.I):
+                    issues.append(f"[{scope}] HARD /{pat}/ : {rel}")
+            for pat in BANNED_WARN:
+                if re.search(pat, txt, re.I):
+                    warns.append(f"[{scope}] 可选服务常量 /{pat}/ : {rel}")
+            for m in ABS_PATH.finditer(txt):
+                s = m.group(0)
+                if SYSTEM_FONT.search(s):
+                    continue
+                issues.append(f"[{scope}] 绝对路径: {s[:80]} in {rel}")
+    for rel in ("启动.bat", "说明.md"):
+        p = root / rel
+        if p.exists():
+            scanned += 1
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+            for pat in BANNED_HARD:
+                if re.search(pat, txt, re.I):
+                    issues.append(f"HARD /{pat}/ : {rel}")
+            for m in ABS_PATH.finditer(txt):
+                issues.append(f"绝对路径: {m.group(0)[:80]} in {rel}")
+    print(f"  已扫描 {scanned} 个文本/配置文件；HARD {len(issues)} 项，WARN {len(warns)} 项")
+
+    print("\n--- 3. 启动器零配置校验 ---")
+    bat = root / "启动.bat"
+    if bat.exists():
+        t = bat.read_text(encoding="utf-8", errors="ignore")
+        ok = "%~dp0" in t and "runtime\\python.exe" in t and "AIV_LEGACY_DIR" in t
+        print(f"  {'OK  ' if ok else 'FAIL'} 包内相对路径 + 自带 Python + 经典皮肤挂载")
+        if not ok:
+            issues.append("启动.bat 未满足零配置要求")
+        if "python.exe" in t and "%PY%" not in t:
+            issues.append("启动.bat 疑似写死了解释器路径")
+
+    print("\n--- 4. 经典皮肤配置 ---")
+    cfgp = root / "classic" / "config.json"
+    if cfgp.exists():
+        cfg = json.loads(cfgp.read_text("utf-8"))
+        clean = (not (cfg.get("ollama_url") or "").strip()
+                 and not (cfg.get("douyin_download_script") or "").strip()
+                 and not (cfg.get("lipsync", {}).get("python") or "").strip()
+                 and not (cfg.get("comfyui", {}).get("url") or "").strip())
+        print(f"  {'OK  ' if clean else 'FAIL'} 外部服务/本机路径均为空（默认零依赖）")
+        if not clean:
+            issues.append("classic/config.json 仍含外部服务或本机路径")
+        print(f"  ffmpeg = {cfg.get('ffmpeg')}  (包内相对)")
+
+    total = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
+    files = sum(1 for p in root.rglob("*") if p.is_file())
+    print(f"\n--- 5. 包体积: {files} 文件 / {total / 1024 / 1024:.1f} MB ---")
+
+    print("\n" + "=" * 60)
+    if issues:
+        print(f"门禁: FAIL（HARD {len(issues)} 项）")
+        for x in issues[:40]:
+            print("  - " + x)
+        if len(issues) > 40:
+            print(f"  ... 另有 {len(issues) - 40} 项")
+        return 1
+    print("门禁: PASS —— 零开发者本机路径、零本机安装依赖、零外部服务硬编码")
+    if warns:
+        print(f"（WARN {len(warns)} 项：可选 provider 常量 / 历史参考注释，默认不生效）")
+        for x in warns[:8]:
+            print("  · " + x)
+        if len(warns) > 8:
+            print(f"  · ... 另有 {len(warns) - 8} 项")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

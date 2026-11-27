@@ -69,8 +69,9 @@ LLM_PROVIDERS = {
     "volcengine": {"base": "https://ark.cn-beijing.volces.com/api/v3",
                    "model": os.environ.get("AIV_LLM_MODEL", "doubao-seed-1-6-flash-250415")},
 }
-# 4.0 本地服务（兼容引擎 桌面端）：在线时可代理其数字人引擎
-DEFAULT_METAHUMAN_URL = os.environ.get("AIV_METAHUMAN_URL", "http://127.0.0.1:35005")
+# 可选外部数字人引擎：默认空（不启用）。仅当显式配置 AIV_METAHUMAN_URL 时才会调用，
+# 零配置发行包不连接任何客户机器上的服务。
+DEFAULT_METAHUMAN_URL = os.environ.get("AIV_METAHUMAN_URL", "")
 STATIC_MEDIA_DIR = Path(__file__).resolve().parents[2] / "app" / "static_media"
 
 
@@ -103,15 +104,11 @@ _CACHE: Dict[str, EngineInfo] = {}
 
 
 def _candidates() -> list[Path]:
+    # 零配置发行包：只使用随包自带的解释器；不扫描开发者或客户机器上的任何安装目录。
     out: list[Path] = []
     override = os.environ.get("AIV_ENGINE_PYTHON")
     if override:
         out.append(Path(override))
-    la = os.environ.get("LOCALAPPDATA", "")
-    if la:
-        out.append(Path(la) / "hermes" / "hermes-agent" / "venv" / "Scripts" / "python.exe")
-    out.extend(Path(p) for p in glob.glob(
-        str(Path.home() / ".coze" / "agents" / "*" / "workspace" / ".venv" / "Scripts" / "python.exe")))
     out.append(Path(sys.executable))
     return out
 
@@ -298,7 +295,8 @@ def llm(*, system: str, user: str, base_url: str, api_key: str,
 
 
 # ---- 本地 LLM（ADR-0013 默认主路径 / ADR-0015 后端可插拔，不再硬绑 Ollama）----
-_LOCAL_LLM_URL = os.environ.get("AIV_LOCAL_LLM_URL", "http://127.0.0.1:11434").rstrip("/")
+# 默认空：零配置包不主动探测任何本地常驻服务；需外部模型时显式配置 AIV_LOCAL_LLM_URL
+_LOCAL_LLM_URL = os.environ.get("AIV_LOCAL_LLM_URL", "").rstrip("/")
 _LLM_PREFER = os.environ.get("AIV_LLM_PREFER", "local").strip().lower()
 # backend: auto（默认，依次探测）| ollama | openai（llama.cpp server / LM Studio / vLLM）| gguf（进程内 llama_cpp，零常驻服务）
 _LOCAL_LLM_BACKEND = os.environ.get("AIV_LOCAL_LLM_BACKEND", "auto").strip().lower()

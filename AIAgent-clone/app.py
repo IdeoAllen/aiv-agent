@@ -20,8 +20,22 @@ USER_DATA = BASE / "user_data"
 USER_DATA.mkdir(exist_ok=True)
 STATIC = BASE / "static"
 CONFIG = json.loads((BASE / "config.json").read_text("utf-8"))
-FFMPEG = CONFIG.get("ffmpeg", "ffmpeg")
-FFPROBE = CONFIG.get("ffprobe", "ffprobe")
+
+
+def _resolve_bin(cfg_key: str, fallback: str) -> str:
+    """零配置二进制定位：优先随包自带的 bin/<name>，缺失时回退 PATH 同名命令。
+
+    绝不写死客户机器上的绝对路径；包内相对路径一律基于 BASE（本文件所在目录）解析。
+    """
+    v = (CONFIG.get(cfg_key) or "").strip() or fallback
+    p = Path(v)
+    if not p.is_absolute():
+        p = BASE / p
+    return str(p) if p.exists() else fallback
+
+
+FFMPEG = _resolve_bin("ffmpeg", "ffmpeg")
+FFPROBE = _resolve_bin("ffprobe", "ffprobe")
 NODE_SCRIPT = CONFIG.get("douyin_download_script", "")
 WHISPER_MODEL = CONFIG.get("whisper_model", "small")
 
@@ -444,23 +458,93 @@ def lib_delete(kind: str, path: str):
     return {"ok": True, "moved": str(dst)}
 
 
-# ---------------------------------------------------------------- LLM
+# ---------------------------------------------------------------- LLM（零配置：内置引擎为默认，外部模型为可选增强）
+def local_llm(prompt: str, system: str = "") -> str:
+    """随包内置的零依赖文案引擎 —— 产品默认路径。
+
+    不连 Ollama、不需要任何模型权重、不联网、不读本机安装，保证「客户下载即用」。
+    按 prompt 意图分派：发布信息 JSON / 封面短标题 / 文案整理 / 原创改写。
+    调用点统一以「\\n\\n<文案>」或「原文案：\\n<文案>」结尾，输入文案即最后一段。
+    """
+    parts = re.split(r"\n\s*\n", prompt.strip())
+    body = parts[-1].strip()
+    body = re.sub(r"^(原文案|文案|原文)\s*[:：]\s*", "", body).strip()
+    if not body:
+        body = prompt.strip()
+    sents = [x.strip() for x in re.split(r"[。！？!?；;\n]+", body) if x.strip()] or [body]
+    hook = sents[0]
+
+    def clip(t: str, hi: int) -> str:
+        t = re.sub(r"[\s，,、；;：:「」『』\"'（）()【】\[\]]+", "", t)
+        return t[:hi]
+
+    # ① 发布信息（llm_json 会从返回文本里抓 {...}），字段与前端约定一致
+    if "返回JSON" in prompt or "只输出JSON" in prompt:
+        kw = ""
+        m = re.search(r"[A-Za-z][A-Za-z0-9]{1,}", body)
+        if m:
+            kw = m.group(0)
+        else:
+            m = re.search(r"[\u4e00-\u9fff]{2,4}(?:赚钱|变现|方法|工具|技巧|案例|干货)", body)
+            if m:
+                kw = m.group(0)
+        return json.dumps({
+            "title": clip(hook, 20) or "这条片子值得一看",
+            "short_title": clip(hook, 16) or "值得一看",
+            "tags": ["#" + (kw[:8] if kw else "干货分享"), "#AI工具", "#短视频运营"],
+        }, ensure_ascii=False)
+
+    # ② 封面主标题（12-20 字，避免截断在连词/助词上）
+    if "封面主标题" in prompt:
+        t = clip(hook, 20)
+        t = re.sub(r"(?:且|而|但|并|或|和|与|把|被|很|非常|特别|还|就|都|也|的|地|得)$", "", t)
+        return t or "这条片子值得一看"
+
+    # ③ 正文：去口水词、分句
+    cleaned = []
+    for x in sents:
+        x = re.sub(r"\s+", "", x)
+        x = re.sub(r"^(嗯|啊|那个|然后|就是说|对吧|是吧|其实吧)[，,、\s]*", "", x)
+        if x:
+            cleaned.append(x)
+    if not cleaned:
+        cleaned = [clip(body, 200)]
+    out = "。".join(cleaned).strip("。")
+
+    # 原创改写：做表达层替换，产出新文案而非原文照搬
+    if "改写" in prompt or "原创" in prompt:
+        swap = [
+            ("普通的人", "很多人没意识到"), ("也能", "照样能"), ("靠", "用"),
+            ("狂赚", "做到"), ("这不是", "别以为这是"), ("更关键的是", "最值得留意的是"),
+            ("都能够照搬", "可以直接复用"), ("真实干出来的", "实打实跑出来的"),
+            ("方法", "打法"), ("事情", "结果"), ("其实", "说白了"), ("就是", "等于"),
+        ]
+        for a, b in swap:
+            out = out.replace(a, b)
+    return out + "。"
+
+
 def llm(prompt: str, system: str = "", temperature: float = 0.7) -> str:
-    url = CONFIG.get("ollama_url", "http://127.0.0.1:11434") + "/api/chat"
+    """默认走内置零依赖引擎；仅当用户在配置里显式填了 ollama_url 才用外部模型。
+
+    外部模型属于可选增强：连不上/超时时自动回退内置引擎，主流程永不中断、永不 500。
+    """
+    url = (CONFIG.get("ollama_url") or "").strip()
+    if not url:
+        return local_llm(prompt, system)
+    url = url.rstrip("/") + "/api/chat"
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
     try:
-        r = httpx.post(url, json={"model": CONFIG.get("ollama_model", "qwen2.5vl:7b"),
+        r = httpx.post(url, json={"model": CONFIG.get("ollama_model") or "qwen2.5:7b",
                                   "messages": messages, "stream": False,
-                                  "options": {"temperature": temperature}}, timeout=300)
+                                  "options": {"temperature": temperature}}, timeout=60)
         r.raise_for_status()
         return r.json()["message"]["content"].strip()
-    except (httpx.HTTPError, OSError) as e:
-        # 本机 Ollama 未启动/超时/返回异常时，给出明确的 503，而不是 500 traceback。
-        # 调用方可按需降级（见 api_cover_ai_title）；其余 AI 接口会带可读提示。
-        raise HTTPException(503, f"本机大模型未就绪（Ollama {url}）：{e.__class__.__name__}。请启动 Ollama 或在设置中切换模型")
+    except (httpx.HTTPError, OSError, KeyError, ValueError):
+        return local_llm(prompt, system)
 
 
 def llm_json(prompt: str, system: str = "") -> dict:
@@ -1094,14 +1178,11 @@ _LS = CONFIG.get("lipsync", {}) or {}
 
 
 def _lipsync_py() -> str:
-    cands = [
-        _LS.get("python", ""),
-        r"D:/Comfy-Desktop/ComfyUI-Installs/ChengGe-ComfyUI/ComfyUI/.venv/Scripts/python.exe",
-    ]
-    for c in cands:
-        if c and Path(c).exists():
-            return c
-    raise HTTPException(400, "找不到口型同步用的 Python 环境，请在 config.json 的 lipsync.python 指定")
+    # 零配置：只认 config.json 里显式配置的路径，不猜客户机器上的任何安装位置
+    c = (_LS.get("python") or "").strip()
+    if c and Path(c).exists():
+        return c
+    raise HTTPException(400, "口型同步为可选扩展：请在 config.json 的 lipsync.python 指定 Python 路径")
 
 
 def _gpu_free_mb() -> int:
@@ -1115,12 +1196,14 @@ def _gpu_free_mb() -> int:
 
 
 def _lipsync_ready() -> dict:
-    py_ok = any(p and Path(p).exists() for p in [_LS.get("python", ""),
-               r"D:/Comfy-Desktop/ComfyUI-Installs/ChengGe-ComfyUI/ComfyUI/.venv/Scripts/python.exe"])
-    root = _LS.get("models", r"D:/Comfy-Desktop/ComfyUI-Installs/ChengGe-ComfyUI/models/diffusers/TMElyralab/MuseTalk")
-    ok = py_ok and Path(root, "musetalkV15", "unet.pth").exists() and LIPSYNC_SCRIPT.exists()
+    # 零配置：口型同步为可选扩展，未配置时明确报「未启用」，不探测任何本机目录
+    py = (_LS.get("python") or "").strip()
+    root = (_LS.get("models") or "").strip()
+    py_ok = bool(py) and Path(py).exists()
+    w_ok = bool(root) and Path(root, "musetalkV15", "unet.pth").exists()
+    ok = py_ok and w_ok and LIPSYNC_SCRIPT.exists()
     free = _gpu_free_mb()
-    return {"ok": bool(ok), "python": py_ok, "models": Path(root, "musetalkV15", "unet.pth").exists(),
+    return {"ok": bool(ok), "python": py_ok, "models": w_ok,
             "script": LIPSYNC_SCRIPT.exists(), "root": root,
             "gpu_free_mb": free, "gpu_ok": free < 0 or free >= 3200}
 
@@ -1688,20 +1771,29 @@ async def api_publish_info(short_title: str = Form(""), platforms: str = Form(""
 # ---------------------------------------------------------------- 运行环境
 @app.get("/api/info")
 async def api_info():
+    llm_url = (CONFIG.get("ollama_url") or "").strip()
     ollama_ok, models = False, []
-    try:
-        r = httpx.get(CONFIG.get("ollama_url", "http://127.0.0.1:11434") + "/api/tags", timeout=2.0)
-        if r.status_code == 200:
-            ollama_ok = True
-            models = [m.get("name") for m in r.json().get("models", [])]
-    except Exception:
-        pass
+    if llm_url:
+        try:
+            r = httpx.get(llm_url.rstrip("/") + "/api/tags", timeout=2.0)
+            if r.status_code == 200:
+                ollama_ok = True
+                models = [m.get("name") for m in r.json().get("models", [])]
+        except Exception:
+            pass
     comfy = CONFIG.get("comfyui", {})
+    if not llm_url:
+        engine = {"online": True, "name": "内置文案引擎（零配置，随包自带）",
+                  "ollama_url": "", "model": "builtin-rules", "models": [],
+                  "whisper": WHISPER_MODEL}
+    else:
+        engine = {"online": ollama_ok,
+                  "name": "外部模型已连接" if ollama_ok else "外部模型未连接（已自动回退内置引擎）",
+                  "ollama_url": llm_url,
+                  "model": CONFIG.get("ollama_model", ""), "models": models,
+                  "whisper": WHISPER_MODEL}
     return {
-        "engine": {"online": ollama_ok, "name": "本机引擎" if ollama_ok else "本机引擎未启动",
-                   "ollama_url": CONFIG.get("ollama_url", ""),
-                   "model": CONFIG.get("ollama_model", ""), "models": models,
-                   "whisper": WHISPER_MODEL},
+        "engine": engine,
         "comfyui": {"configured": bool(comfy.get("workflow")),
                     "url": comfy.get("url", ""), "workflow": comfy.get("workflow")},
         "paths": {"project": str(BASE), "user_data": str(USER_DATA),

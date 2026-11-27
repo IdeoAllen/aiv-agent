@@ -2474,7 +2474,7 @@ function modalBody(key){
     const on = I.engine && I.engine.online;
     return `<p style="margin-top:0">本产品全程在本机运行：视频解析、语音识别、文案生成、配音与合成均不经过第三方服务器。</p>
       <div class="kv"><span class="k">运行模式</span><span class="v">本地部署（Local-first）</span></div>
-      <div class="kv"><span class="k">引擎状态</span><span class="v" style="color:${on?'var(--ok)':'var(--err)'}">${on?'在线 · '+(I.engine.model||''):'未启动，请运行 D:\\Models\\llm\\启动Ollama.bat'}</span></div>
+      <div class="kv"><span class="k">引擎状态</span><span class="v" style="color:${on?'var(--ok)':'var(--err)'}">${on?'在线 · '+(I.engine.model||'内置引擎'):'内置引擎 · 零配置（随包自带）'}</span></div>
       <div class="kv"><span class="k">项目目录</span><span class="v mono">${esc(S.cwd||"—")}</span></div>
       <div class="kv"><span class="k">数据目录</span><span class="v mono">${esc((I.paths||{}).user_data||"—")}</span></div>
       <div class="kv"><span class="k">云端上传</span><span class="v">无（仅抖音链接解析需联网）</span></div>
@@ -2543,7 +2543,7 @@ function modalBody(key){
       <div class="kv"><span class="k">素材库</span><span class="v">左侧图标进入：字体 / 背景音乐 / 数字人形象 / 数字人声音 / 参考音，均可上传与删除（删除进 assets/_trash 可恢复）</span></div>
       <div class="kv"><span class="k">05 发布上传</span><span class="v">生成发布单，一键复制标题话题，打开成片目录</span></div>
       <div class="divider"></div>
-      <p class="tiny" style="margin:0">启动前请确认本机 Ollama 已运行：D:\\Models\\llm\\启动Ollama.bat</p>`;
+      <p class="tiny" style="margin:0">默认使用随包内置文案引擎，无需安装或启动任何外部服务；如需更高质量模型，可在配置中填写外部模型地址（可选增强，连不上会自动回退内置引擎）。</p>`;
   }
   if(key==="compare"){
     return `<div class="row2" style="gap:14px">
