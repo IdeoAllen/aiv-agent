@@ -73,11 +73,13 @@ export const useFlow = defineStore('flow', {
     cover: { template: '', bgSource: '形象封面', customBg: '', title1: '', title2: '',
              url: '', generated: false },
     // Step5
-    // 顺序逐字对齐 4.0 GET /video/publish/platforms/ 运行态实测（ADR-0033）
+    // 顺序逐字对齐 4.0 GET /video/publish/platforms/ 运行态实测（ADR-0033）。
+    // ADR-0042：4.0 国内版 N 数组视频号与抖音并列、未 disabled；
+    // 按 4.0 publish(C) 逐平台契约接通视频号（仅改启用布尔值，界面样式零改动）。
     platforms: [
       { id: 'douyin', name: '抖音', on: true, state: '未提交', open: true },
       { id: 'kuaishou', name: '快手', on: false, state: '未提交', open: false },
-      { id: 'shipinhao', name: '视频号', on: false, state: '未提交', open: false },
+      { id: 'shipinhao', name: '视频号', on: false, state: '未提交', open: true },
       { id: 'xiaohongshu', name: '小红书', on: false, state: '未提交', open: false },
     ],
     templateSaveOpen: false, templateName: '', pipPickerOpen: false, subPickerOpen: false,
@@ -406,9 +408,9 @@ export const useFlow = defineStore('flow', {
     async publish() {
       await this.save({ titles_json: JSON.stringify(this.titles),
                         topics_json: JSON.stringify(this.topics) });
-      // 真实发布：meta.auto_publish=true → publisher stage 打开持久化浏览器
-      // 自动上传抖音（登录一次后免扫码）。完成后关掉开关，避免后续链路弹窗。
-      // ADR-0036：把用户勾选的平台如实带入发布包（不承诺多平台真发）
+      // 真实发布：meta.auto_publish=true → publisher stage 打开持久化浏览器，
+      // 按 4.0 for(e){ publish(C) } 逐平台自动上传（登录一次后免扫码）。
+      // ADR-0042：抖音/视频号已接通，其余如实记录未接通；完成后关掉开关。
       const meta = { ...(this.proj.meta ? JSON.parse(this.proj.meta) : {}),
                      auto_publish: true,
                      platforms: this.platforms.filter(x => x.on)
@@ -423,7 +425,9 @@ export const useFlow = defineStore('flow', {
                         auto_publish: false };
         await this.save({ meta: JSON.stringify(meta2) });
       }
-      this.say(this.publishInfo?.published ? '已发布到抖音' : '发布未完成，可重试');
+      const done = (this.publishInfo?.platforms || []).join('、') || '所选平台';
+      this.say(this.publishInfo?.published
+        ? `已发布到 ${done}` : `发布未完成，可重试（${done}）`);
     },
     async saveTemplate() {
       const name = this.templateName.trim();

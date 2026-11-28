@@ -1,17 +1,21 @@
-"""发布 · local 真实实现（ADR-0008 · 照搬 4.0：Playwright 持久化浏览器）。
+"""发布 · local 真实实现（ADR-0008 Playwright 等效层 + 4.0 publish(C) 契约）。
+
+4.0 真值（release-CfZ-uod4.js）：发布页对「用户勾选的每个平台」各调一次
+    publish({platform:g, video_file, auto_publish, title, topics, cover})
+本模块把勾选项如实转成平台 id 列表传入 engines.publish → publish_worker，
+由 worker 逐平台执行（抖音 / 视频号），并把逐平台结果回写 payload 供闭环落库。
 
 两级行为（客户操作无压力）：
-- 默认（auto_publish 未开）：生成「发布包」——成片 + 标题 + 话题就绪，
-  第⑤步点「发布」才打开浏览器，避免任何意外弹窗；
-- auto_publish=true：Playwright 持久化 Chromium（data/chrome_profile，
-  登录一次免扫码）自动上传抖音创作者平台、填标题话题、点发布。
-  失败时浏览器保留 90 秒供人工兜底，成片绝不吞掉。
+- 默认（auto_publish 未开）：逐平台生成「发布单」，成片 + 标题 + 话题就绪；
+- auto_publish=true：Playwright 持久化浏览器逐平台自动上传（登录一次免扫码），
+  失败保留浏览器 90 秒供人工兜底，成片绝不吞掉；只有观察到成功信号才算已发。
 
 统一签名 run(ctx) -> Artifacts。provider None；usage_units 0。
 """
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -78,6 +82,29 @@ def _titles(params: dict) -> list:
     return [str(x) for x in (t or []) if x]
 
 
+def _platforms(params: dict):
+    """把 flow.ts 提交的 [{id,name}] 拆成 (ids, names)，对齐 4.0 e 数组。"""
+    selected = params.get("platforms") or []
+    if isinstance(selected, str):
+        try:
+            selected = json.loads(selected)
+        except Exception:
+            selected = []
+    ids, names = [], []
+    for x in selected:
+        if isinstance(x, dict):
+            pid = str(x.get("id") or x.get("platform") or "").strip().lower()
+            pname = str(x.get("name") or pid)
+        else:
+            pid, pname = str(x).strip().lower(), str(x)
+        if pid and pid not in ids:
+            ids.append(pid)
+            names.append(pname)
+    if not ids:                          # 4.0 默认抖音 1 行
+        return ["douyin"], ["抖音"]
+    return ids, names
+
+
 def run(ctx: dict) -> Artifacts:
     job_id = ctx.get("job_id", "")
     stage = ctx.get("stage") or "publisher"
@@ -91,56 +118,53 @@ def run(ctx: dict) -> Artifacts:
 
     titles, topics = _titles(params), _topics(params)
     title = titles[0] if titles else ""
-    # ADR-0036：4.0 release「选择同步平台·可多选」——把用户勾选的平台
-    # 如实带入发布包。4.0 实测仅抖音可发，其余「暂未开放」，本产品同样
-    # 只真发抖音；这里只记录选择，不伪装成多平台已发布。
-    selected = params.get("platforms") or []
-    if isinstance(selected, str):
-        try:
-            selected = json.loads(selected)
-        except Exception:
-            selected = []
-    platform_names = [str(x.get("name") or x.get("id") or "")
-                      for x in selected if isinstance(x, dict)]
-    import os
+    platform_ids, platform_names = _platforms(params)
     data_dir = Path(os.environ.get("AIV_DATA_DIR") or
                     Path(__file__).resolve().parents[2] / "data")
     profile_dir = str(data_dir / "chrome_profile")
 
-    # 默认发布包（不弹浏览器）；第⑤步显式点「发布」才 auto_publish
+    # 默认发布单（不弹浏览器）；第⑤步显式点「发布」才 auto_publish
     if not params.get("auto_publish"):
         pkg_path = str(out / "package.json")
         try:
             r = engines.publish(video=video, title=title, topics=topics,
-                                dry_run=True, package_path=pkg_path)
+                                dry_run=True, package_path=pkg_path,
+                                platforms=platform_ids)
         except engines.EngineError as e:
             return _failed(job_id, stage, "ENGINE_UNAVAILABLE", str(e))
         if not r.get("ok"):
             return _failed(job_id, stage, "ENGINE_UNAVAILABLE",
-                           str(r.get("error", "发布包生成失败")))
+                           str(r.get("error", "发布单生成失败")))
         return Artifacts(
             job_id=job_id, profile_source="local", provider=None,
-            files=Files(),            # 发布包不是四文件终态之一
+            files=Files(),            # 发布单不是四文件终态之一
             metadata=Metadata(stage=stage, created_at=_now()),
             payload={"engine": "package", "real": True,
                      "published": False, "dry_run": True,
                      "title": title, "topics": topics,
                      "package": pkg_path,
                      "platforms": platform_names,
-                     "platform_note": ("多平台选择已记录；当前仅抖音支持真发，"
-                                       "其余平台暂未开放" if len(platform_names) > 1 else ""),
-                     "hint": "到第⑤步点「发布」打开浏览器自动上传",
+                     "platform_ids": platform_ids,
+                     "by_platform": r.get("by_platform", []),
+                     "package_data": r.get("package"),
+                     "platform_note": ("逐平台发布单已生成（4.0 publish(C)×%d）；"
+                                       "当前抖音与视频号已接通，其余如实标注未接通"
+                                       % len(platform_ids)),
+                     "hint": "到第⑤步点「发布」打开浏览器逐平台自动上传",
                      "auto_publish_requirements": {
-                         "login": "首次需人工扫码登录抖音创作者中心，登录态保存在 data/chrome_profile",
-                         "browser": "需 Playwright + Chromium（本机已安装）",
-                         "network": "真发必须联网；平台风控/资质由用户自行承担",
-                         "not_promised": "默认只出发布包，不承诺「一键自动发布」",
+                         "login": "首次需人工扫码登录抖音创作者中心 / 视频号助手，"
+                                  "登录态按域名隔离保存在 data/chrome_profile",
+                         "browser": "真发需 Playwright + Chromium；"
+                                    "零配置包默认只出发布单，不承诺免登录自动发布",
+                         "network": "真发必须联网；平台风控/资质/编码由用户自行承担",
+                         "not_promised": "默认只出发布单，不承诺「一键自动发布成功」",
                      }})
 
-    # 真实发布：Playwright 持久化浏览器（登录一次，之后免扫码）
+    # 真实发布：Playwright 持久化浏览器逐平台执行（4.0 for(e){ publish(C) }）
     try:
         r = engines.publish(video=video, title=title, topics=topics,
                             profile_dir=profile_dir, dry_run=False,
+                            platforms=platform_ids,
                             login_wait_s=int(params.get("login_wait_s", 300)))
     except engines.EngineError as e:
         return _failed(job_id, stage, "ENGINE_UNAVAILABLE", str(e))
@@ -151,7 +175,10 @@ def run(ctx: dict) -> Artifacts:
         job_id=job_id, profile_source="local", provider=None,
         files=Files(),
         metadata=Metadata(stage=stage, created_at=_now()),
-        payload={"engine": "playwright+douyin", "real": True,
-                 "published": True, "title": title, "topics": topics,
+        payload={"engine": "playwright+multi", "real": True,
+                 "published": bool(r.get("published")),
+                 "title": title, "topics": topics,
                  "platforms": platform_names,
+                 "platform_ids": platform_ids,
+                 "by_platform": r.get("by_platform", []),
                  "step": r.get("step"), "profile": profile_dir})

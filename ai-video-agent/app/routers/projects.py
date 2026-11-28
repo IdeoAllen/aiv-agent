@@ -80,12 +80,12 @@ def create_project(body: ProjectIn = None):
     conn.execute(
         """INSERT INTO projects(id, title, douyin_url, source_text, rewritten_text,
                titles_json, topics_json, video_type, persona, language,
-               voice_id, avatar_id, source_audio, created_at, updated_at)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               voice_id, avatar_id, source_audio, meta, created_at, updated_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (pid, b.title or "未命名项目", b.douyin_url, b.source_text,
          b.rewritten_text, b.titles_json, b.topics_json, b.video_type,
          b.persona, b.language, b.voice_id, b.avatar_id, b.source_audio,
-         _now(), _now()))
+         b.meta, _now(), _now()))
     conn.commit()
     return get_project(pid)
 

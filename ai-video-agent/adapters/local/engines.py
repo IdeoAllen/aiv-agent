@@ -492,6 +492,7 @@ def cover(*, out_png: str, title1: str = "", title2: str = "",
 def publish(*, video: str, title: str = "", topics: Optional[list] = None,
             profile_dir: Optional[str] = None, dry_run: bool = False,
             package_path: str = "", login_wait_s: int = 300,
+            platforms: Optional[list] = None,
             timeout: int = 1500) -> Dict[str, Any]:
     """真实发布（Playwright 持久化浏览器，照搬 4.0 流程）。dry_run 只出发布包。
 
@@ -505,7 +506,7 @@ def publish(*, video: str, title: str = "", topics: Optional[list] = None,
         "profile_dir": profile_dir or "",
         "dry_run": dry_run, "package_path": package_path,
         "login_wait_s": login_wait_s,
-        "platforms": ["douyin"],
+        "platforms": platforms or ["douyin"],  # 4.0 publish(C) 逐平台各调一次
     }, timeout + 60, need="llm")
 
 

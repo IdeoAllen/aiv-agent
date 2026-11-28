@@ -24,6 +24,9 @@ from typing import Any, Dict, List, Optional
 
 # 4.0 GET /video/publish/platforms/ 运行态实测（顺序逐字一致）
 PLATFORMS = ("douyin", "kuaishou", "shipinhao", "xiaohongshu")
+# 4.0 逐平台 publish(C)：已接通真发通道的平台（本轮接通视频号）。
+# 快手/小红书仍未接通（4.0 前端小红书 disabled，如实登记不伪装）。
+CONNECTED_PLATFORMS = ("douyin", "shipinhao")
 METRIC_COLS = ("views", "likes", "shares", "comments",
                "favorites", "followers_delta")
 
@@ -96,19 +99,32 @@ def record_publish(conn, *, project_id: str, job_id: str,
     if not rows:
         rows = [{"platform": "douyin", "name": "抖音"}]
 
+    # 逐平台真发结果（publish_worker by_platform），按 platform 索引；
+    # 缺省时回落到整体 published，保持与旧调用方（ADR-0038）兼容。
+    by_plat: Dict[str, Dict[str, Any]] = {}
+    for x in (payload.get("by_platform") or []):
+        if isinstance(x, dict) and x.get("platform"):
+            by_plat[str(x["platform"]).lower()] = x
+
     conn.execute("DELETE FROM publishes WHERE project_id=? AND video_path LIKE ?",
                  (project_id, f"%job:{job_id}%"))
     ids: List[str] = []
     for r in rows:
         pid = uuid.uuid4().hex
-        # 逐平台状态照 4.0：仅抖音可真发，其余平台如实标「暂未开放」
-        real = r["platform"] == "douyin"
-        status = ("failed" if failed else
-                  ("published" if (published and real) else
-                   ("package" if dry_run else "not_open")))
-        post_url = str(payload.get("url") or "") if (published and real) else ""
-        row_err = err_msg if (failed and real) else (
-            "" if real else "该平台暂未开放，仅记录选择（4.0 同口径）")
+        plat = str(r["platform"]).lower()
+        connected = plat in CONNECTED_PLATFORMS
+        bp = by_plat.get(plat, {})
+        plat_pub = bool(bp.get("published")) if bp else published
+        plat_failed = bool(bp.get("error")) or (auto_publish and not plat_pub)
+        # 逐平台状态照 4.0：已接通平台如实回显真发/发布单，未接通标 not_open
+        status = ("failed" if plat_failed else
+                  ("published" if (plat_pub and connected and auto_publish) else
+                   ("package" if (connected and dry_run) else "not_open")))
+        post_url = (str(bp.get("url") or payload.get("url") or "")
+                    if (plat_pub and connected and auto_publish) else "")
+        row_err = (str(bp.get("error") or err_msg) if plat_failed else
+                   ("" if connected else
+                    "该平台暂未接通真发通道，仅记录选择（4.0 同口径）"))
         conn.execute(
             """INSERT INTO publishes(
                    id, project_id, platform, status, title, topics_json,
@@ -119,8 +135,8 @@ def record_publish(conn, *, project_id: str, job_id: str,
              _json(topics),
              f"{video}|job:{job_id}|name:{r['name']}",
              cover, post_url, row_err, _now(),
-             (post_url if (published and real) else ""),
-             (_now() if (published and real) else ""),
+             (post_url if (plat_pub and connected and auto_publish) else ""),
+             (_now() if (plat_pub and connected and auto_publish) else ""),
              dry_run))
         ids.append(pid)
     return ids

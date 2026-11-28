@@ -75,7 +75,7 @@
 | 业务流程（5 章） | `ai-video-agent\webapp\src\steps\`、`stores\flow.ts` |
 | 音频服务源码 | `工程底座\src-tts\` |
 | 成片调度 | `工程底座\run_talk.py` |
-| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.8 / ADR-0041） |
+| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.9 / ADR-0042） |
 | 零配置运行时 | 发行包 `bin\ffmpeg` + `runtime\` |
 
 ⚠️ **诚实边界**：生产段已通；**P0 数据闭环**（`stage_metrics` 快照 + `/api/metrics` 只读，
@@ -171,7 +171,7 @@
 | 根目录 `项目文件复制清单_20261126.md` | 11-26 归档复制与 MD5 校验明细（历史快照） |
 | `工程底座\全站验收\全站测试用例.md` | 83 项用例定义 |
 | `工程底座\_归档\归档清单_20261127.md` | 14 项过程物归档明细 / 完整快照位置 / 可恢复方式 |
-| `ai-video-agent\docs\DECISIONS\` | 主线 ADR-0002 ~ 0040 共 39 篇（11-27 补齐 0022~0028、11-28 新增 0029~0040；0001 在废弃 `_archive_canvas\`） |
+| `ai-video-agent\docs\DECISIONS\` | 主线 ADR-0002 ~ 0042 共 41 篇（11-27 补齐 0022~0028、11-28 新增 0029~0042；0001 在废弃 `_archive_canvas\`） |
 | `ai-video-agent\docs\` | 系统架构、方案 D、离线路径、品牌与 UI 盘点等设计文档 |
 
 ---
@@ -195,3 +195,15 @@
 **交付终态核验（`ADR-0041`，11-28 20:00）**：功能层收口后不再新增功能（**代码 / 界面零改动**），只闭合「代码在磁盘、窗口跑旧进程」。真实交付包在 8765 端口 **62 项只读核验 62/62 PASS**（业务环 P3 生效 / 15 条 4.0 原契约 / 两组闭环指标 / 零配置种子 / 双 UI / 真值表 v1.8 / 两态字节一致），全站 83 项 100%、三门禁 PASS。产出 `ai-video-agent\docs\完整可用版本_开会用核验表_20261128.md`（开会用：启动方式 / 账号 / 功能真值 / 演示脚本 / 边界）。
 
 > ⚠️ 工具会话无法持久驻留 `叙影.exe` 原生窗口（三种启动方式实测均被清理），**需手动双击一次** `工程底座\发行包\爆款口播智能体\叙影.exe`，窗口会自己拉起最新后端；默认账号 `review_v9 / ReviewV9!2026`。这是 ADR-0028 定的唯一正式入口，双击一次即可，勿据此判断产品未就绪。
+
+
+**视频号发布接通（`ADR-0042`，11-28 21:30）**：按成哥「把发视频号跑通先，按复刻对象的方式」，
+只读取证 4.0 发布循环 `for(e){ publish(C) }` 与国内平台数组（视频号 `shipinhao` 与抖音并列、
+未 disabled），纠正此前「仅抖音真通道」的口径错误。落地逐平台 `publish(C)` 契约：
+`publish_worker.py` 参数化 + 视频号助手真实发表页 `channels.weixin.qq.com/platform/post/create`
+（Playwright 同款自研等效层）、`engines.publish`/`publisher.py` 透传勾选平台、
+`publish_store` 按 `by_platform` 逐平台落库（视频号不再 `not_open`）；`flow.ts` 仅把视频号
+`open:false->true`（4.0 启用态，界面样式零改动）。真值表 v1.9 / `shipinhao_publish` 段 /
+controls 66 条逐字不动。红线：真发需登录+联网、只有成功信号才 `published=True`、快手/小红书
+未接通如实标注、零配置默认只出发布单不伪造。离线 36/36 + 运行态实机 30/30 +
+三门禁 + 全站 83 项 100% + 两态字节一致。顺手修 `create_project` INSERT 漏 `meta` 列小缺陷。
