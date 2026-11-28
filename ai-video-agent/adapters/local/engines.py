@@ -61,14 +61,17 @@ def ffmpeg_video_opts(crf: int = 21) -> list[str]:
     kbps = 1800 if crf >= 26 else (5500 if crf <= 18 else 3500)
     return ["-c:v", vcodec, "-b:v", f"{kbps}k", "-pix_fmt", "yuv420p"]
 # LLM（改写/标题）：不自建本地模型（ADR-0009 用户红线）。
-# 走 4.0 同款 BYOK 云 API（百炼 dashscope / 火山 ark，OpenAI 兼容），
+# 走 4.0 同款 BYOK 云 API（火山 ark / 百炼 dashscope，OpenAI 兼容），
 # Key 存本机加密存储；AIV_LLM_BASE/AIV_LLM_MODEL 可整体覆盖。
 # 火山方舟现役型号（2026-11 官方价目表）：2-0-mini 最省；旧 1-6-flash-250415 已归档下线。型号随版本更新，可用 AIV_LLM_MODEL 覆盖。
 LLM_PROVIDERS = {
-    "dashscope": {"base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
-                  "model": os.environ.get("AIV_LLM_MODEL", "qwen-plus")},
+    # 业务方向（2026-11-28 成哥拍板）：火山优先、百炼兜底。
+    # llm_byok() 按 dict 顺序取第一把可用 Key；两把并存时必须先取火山，
+    # 否则客户填了火山 Key 仍会静默走百炼（隐藏断点）。
     "volcengine": {"base": "https://ark.cn-beijing.volces.com/api/v3",
                    "model": os.environ.get("AIV_LLM_MODEL", "doubao-seed-2-0-mini-260428")},
+    "dashscope": {"base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                  "model": os.environ.get("AIV_LLM_MODEL", "qwen-plus")},
 }
 # 可选外部数字人引擎：默认空（不启用）。仅当显式配置 AIV_METAHUMAN_URL 时才会调用，
 # 零配置发行包不连接任何客户机器上的服务。
@@ -264,7 +267,7 @@ def llm_byok() -> Optional[Dict[str, str]]:
     """解析可用的云 LLM 配置（4.0 wordService 同款三级 Key 来源）。
 
     ① 产品内置 Key（零配置）→ ② 用户 BYOK（「模型配置」页填写，加密
-    keystore，百炼优先、火山托底）→ ③ 都没有返回 None（调用方明确报错）。
+    keystore，火山优先、百炼兜底）→ ③ 都没有返回 None（调用方明确报错）。
     返回 {provider, base_url, api_key, model}。
     （ADR-0009：不自建本地模型，模型能力只走 兼容引擎增强 / BYOK 云。）
     """
