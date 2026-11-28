@@ -37,8 +37,8 @@ export const useFlow = defineStore('flow', {
     rewriteMode: 'smart' as 'smart' | 'custom', personaInfo: PERSONA_DEFAULT,
     extractPct: 0, extracting: false, compareOpen: false, personaOpen: false,
     // P1 输入端爆款拆解（ADR-0030）：本地规则引擎，零网络；链接仅作来源登记
-    inspirationRaw: '', inspirationKind: 'share_text' as 'share_text' | 'outline' | 'local_media',
-    inspiration: null as any, inspirationId: '', inspirationBusy: false,
+    // P1 拆解落库在后端 inspirations 表；界面不展示结构化结果（ADR-0030）
+    inspiration: null as any, inspirationId: '',
     // 真实 ASR 输入（ADR-0007）：本地口播音频，存相对 uploads 的路径
     sourceAudio: '', audioName: '', srtUrl: '',
     // ADR-0008：真实成片/封面/发布状态（8 环节全真实闭环）
@@ -217,70 +217,59 @@ export const useFlow = defineStore('flow', {
       await this.runTo('asr');
       this.say('全自动执行中（点击取消全自动）');
     },
-    /** P1 爆款拆解：用户粘贴的对标要点 / 大纲 → 本地规则引擎结构化（零网络）。
-     *  抖音链接只作为 source_url 登记，不解析、不抓取、不绕过反爬（ADR-0030）。 */
-    async analyzeInspiration() {
-      const raw = (this.inspirationRaw || this.sourceText || '').trim();
-      if (!raw) { this.say('请粘贴对标内容要点，或自己整理的大纲'); return; }
-      this.inspirationBusy = true;
+    /** Step1 唯一动作（对标 4.0「提取文案」）：粘贴内容 → 本地规则拆解（零网络）
+     *  → 文案直接进「文案内容」编辑区，建议值静默回填，界面不展示结构化结果。
+     *  P1 拆解仍落 inspirations 并由后端回连 projects.inspiration_id（ADR-0030）。
+     *  本地音频 ASR 作为「无粘贴文本」时的兜底能力保留，不回归。 */
+    async extractText() {
+      const raw = (this.douyinUrl || '').trim();
+      if (!raw && !this.sourceAudio) { this.say('请先粘贴抖音视频链接或分享文本'); return; }
+      // 兜底：已上传音频且未粘贴文本时，仍走本机 ASR 真实转写
+      if (!raw && this.sourceAudio) {
+        this.extracting = true; this.extractPct = 0;
+        await this.save({ source_audio: this.sourceAudio });
+        const timer = window.setInterval(() => {
+          this.extractPct = Math.min(92, this.extractPct + Math.ceil(Math.random() * 7));
+        }, 220);
+        try { await this.runTo('asr'); }
+        finally { window.clearInterval(timer); this.extractPct = 100; this.extracting = false; }
+        return;
+      }
+      this.extracting = true;
       try {
+        // 只把其中的 URL 作为来源登记；长文本仅送本地引擎，不塞进链接字段
+        const m = raw.match(/https?:\/\/\S+/);
+        const sourceUrl = m ? m[0].slice(0, 500) : '';
         const r = await post<any>('/api/inspirations', {
           project_id: this.pid,
-          source_url: this.douyinUrl,
-          source_platform: this.douyinUrl ? 'douyin' : 'manual',
-          input_kind: this.inspirationKind,
+          source_url: sourceUrl,
+          source_platform: sourceUrl ? 'douyin' : 'manual',
+          input_kind: 'share_text',
           raw_text: raw,
         });
         this.inspiration = r;
         this.inspirationId = r.id || '';
-        this.say('拆解完成：下方为结构化结果与建议值');
+        const sug: any = r.suggestions || {};
+        // 清洗分享口令噪声，产出可直接编辑的口播文案（纯前端正则，零网络）
+        const clean = String(sug.source_text || raw)
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/复制打开抖音|打开抖音|长按复制|复制此条消息|看看【?|】/g, '')
+          .replace(/^\s*[\d.]{1,8}\s*/, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        this.sourceText = clean || raw;                 // 对标 4.0：覆盖当前内容，可直接编辑
+        if (sug.video_type) this.videoType = sug.video_type;
+        if (sug.persona) this.persona = sug.persona;
+        if (sug.tts_emotion) this.audio.emotion = sug.tts_emotion;
+        const meta = { ...this.metaObj(), audio: { ...this.audio } };
+        await this.save({ douyin_url: sourceUrl, source_text: this.sourceText,
+                          video_type: this.videoType, persona: this.persona,
+                          meta: JSON.stringify(meta) });
+        this.say('文案已提取，可直接编辑');
       } catch (e: any) {
-        this.say(`拆解失败：${e?.message || '未知错误'}`);
+        this.say(`提取失败：${e?.message || '未知错误'}`);
       } finally {
-        this.inspirationBusy = false;
-      }
-    },
-    /** 把拆解建议值预填到 Step1（用户可继续手改）；只提交既有字段，不新增控件。 */
-    applyInspiration() {
-      const s: any = this.inspiration?.suggestions || {};
-      if (s.source_text && !this.sourceText) this.sourceText = s.source_text;
-      if (s.video_type) this.videoType = s.video_type;
-      if (s.persona) this.persona = s.persona;
-      if (s.tts_emotion) this.audio.emotion = s.tts_emotion;
-      const meta = { ...this.metaObj(), audio: { ...this.audio } };
-      void this.save({ douyin_url: this.douyinUrl, source_text: this.sourceText,
-                       video_type: this.videoType, persona: this.persona,
-                       meta: JSON.stringify(meta) });
-      this.say('建议值已应用，可继续手动修改');
-    },
-    async pasteLink() {
-      try {
-        const t = await navigator.clipboard?.readText();
-        if (t) { this.douyinUrl = t.trim(); this.say('已粘贴抖音分享链接'); return; }
-      } catch { /* ignore */ }
-      // 不再填入硬编码示例链接（ADR-0015 收口：不制造「看起来能用」的假数据）
-      this.say('剪贴板为空或未授权，请手动粘贴链接');
-    },
-    async extractText() {
-      if (!this.douyinUrl && !this.sourceAudio) { this.say('请先粘贴抖音链接或上传本地口播音频'); return; }
-      // ADR-0015：抖音链接解析（imitativeWriting）尚未实现，只存不解析。
-      // 只有链接、没有音频时若继续 runTo('asr')，会落到「示意占位」并显示成功，
-      // 属于伪成功。这里明确拦住，把真实可用的路径说清楚，不静默降级。
-      if (!this.sourceAudio) {
-        this.say('链接仅作来源登记，不从平台抓取；请上传本地口播音频、直接粘贴原文案，或用上方「爆款拆解」自动结构化');
-        return;
-      }
-      this.extracting = true; this.extractPct = 0;
-      await this.save({ douyin_url: this.douyinUrl, source_audio: this.sourceAudio });
-      // 进度只作「进行中」视觉，上限 92%；真实推理由 runTo 等待完成后再置 100%
-      const timer = window.setInterval(() => {
-        this.extractPct = Math.min(92, this.extractPct + Math.ceil(Math.random() * 7));
-      }, 220);
-      try {
-        await this.runTo('asr');
-      } finally {
-        window.clearInterval(timer);
-        this.extractPct = 100; this.extracting = false;
+        this.extracting = false;
       }
     },
     /** 上传本地口播音频：复用素材中心的 base64 上传，只存相对路径到 project。
