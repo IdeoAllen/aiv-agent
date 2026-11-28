@@ -142,8 +142,12 @@ def main() -> int:
     if not cfg or cfg["provider"] != "volcengine":
         print("写入后解析异常，请执行 --rollback --yes 回退")
         return 1
-    print("写入成功，当前生效：", cfg["provider"], "/", cfg.get("model"))
+    print("写入成功，本进程解析：", cfg["provider"], "/", cfg.get("model"))
     print("明文 Key 未落盘、未入库；百炼 Key 保留作兜底。")
+    print()
+    print("注意：若 8765 服务是本改动前启动的旧进程，仍加载旧模块（百炼在前），")
+    print("      光写入 Key 不会自动切过去。请关闭窗口后重新双击 叙影.exe，")
+    print("      或重启后端，新进程才会按「火山优先」解析。重启后用 --status 复核。")
     return 0
 
 
