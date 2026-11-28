@@ -34,11 +34,46 @@ function openCompare() {
   f.compareOpen = true;
 }
 function savePersona() { f.persist(); f.personaOpen = false; f.say('人设信息已保存'); }
+// P1 拆解结果展示（模板里不做类型标注，交给 vue-tsc 静态检查）
+const inspRoles = computed(() =>
+  ((f.inspiration?.record?.structure_json || []) as any[])
+    .map((x: any) => x.role).join(' → ') || '无');
+const inspKeywords = computed(() =>
+  ((f.inspiration?.record?.keywords_json || []) as any[]).join(' · ') || '无');
 </script>
 
 <template>
   <div class="step1-grid">
     <div class="u-col">
+      <section class="card u-card insp-card">
+        <div class="u-h"><span class="bar" /><h2>爆款拆解</h2>
+          <span class="state" :class="f.inspiration ? 'ok' : ''">{{ f.inspiration ? '已拆解' : '本地规则引擎 · 零网络' }}</span></div>
+        <div class="u-field">
+          <label>对标内容要点 / 大纲 <span class="u-mini">（自己整理，不要整段复制他人作品）</span></label>
+          <textarea v-model="f.inspirationRaw" class="u-inp" style="min-height:74px" placeholder="粘贴对标视频的要点、结构，或自己整理的大纲；抖音链接仅作来源登记" />
+        </div>
+        <div class="u-row3">
+          <div class="u-field"><label>输入类型</label><select v-model="f.inspirationKind" class="u-inp"><option value="share_text">分享文本</option><option value="outline">自己整理的大纲</option><option value="local_media">自有音视频转写</option></select></div>
+          <div class="u-field"><label>来源链接</label><input v-model="f.douyinUrl" class="u-inp" type="text" placeholder="可选：仅登记，不解析" /></div>
+        </div>
+        <div class="u-btns">
+          <button class="btn primary" :disabled="f.inspirationBusy || !f.inspirationRaw" @click="f.analyzeInspiration()">{{ f.inspirationBusy ? '拆解中' : '开始拆解' }}</button>
+          <button class="btn" :disabled="!f.inspiration" @click="f.applyInspiration()">应用建议值</button>
+        </div>
+        <div v-if="f.inspiration" class="insp-out">
+          <div class="insp-kv"><span>钩子</span><b>{{ f.inspiration.record.hook_type || '未识别' }}</b></div>
+          <div class="insp-kv"><span>情绪</span><b>{{ f.inspiration.record.emotion || '未识别' }}</b></div>
+          <div class="insp-kv"><span>估算时长</span><b>{{ f.inspiration.record.duration_sec }}s</b></div>
+          <div class="insp-kv"><span>配音建议</span><b>{{ f.inspiration.suggestions.tts_emotion }}</b></div>
+          <div class="insp-kv"><span>视频类型</span><b>{{ f.inspiration.suggestions.video_type }}</b></div>
+          <div class="insp-kv"><span>人设</span><b>{{ f.inspiration.suggestions.persona }}</b></div>
+          <div class="insp-line"><span>结构</span><em>{{ inspRoles }}</em></div>
+          <div class="insp-line"><span>关键词</span><em>{{ inspKeywords }}</em></div>
+          <div class="insp-line"><span>模板</span><em>{{ f.inspiration.record.reusable_template || '无' }}</em></div>
+          <div class="insp-note">链接仅登记 · 不解析平台 · 不存第三方全文 · 拆解结果已关联本项目</div>
+        </div>
+      </section>
+
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>提取文案</h2>
           <span class="state" :class="extractState.cls">{{ extractState.text }}</span></div>
@@ -145,4 +180,12 @@ function savePersona() { f.persist(); f.personaOpen = false; f.say('人设信息
   .grow{flex:0 0 auto}
   .u-area{flex:0 0 auto}
 }
+/* P1 爆款拆解结果：画布内普通卡片，不用 sticky / 浮层 / 底栏（ADR-0023 红线） */
+.insp-out{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:2px;padding:10px;border:1px solid rgba(127,127,127,.22);border-radius:8px}
+.insp-kv,.insp-line{display:flex;gap:6px;font-size:12px;align-items:baseline}
+.insp-kv span,.insp-line span{color:var(--muted,#888);flex:none}
+.insp-kv b{font-weight:600}
+.insp-line{grid-column:1/-1}
+.insp-line em{font-style:normal;word-break:break-all}
+.insp-note{grid-column:1/-1;font-size:11px;color:var(--muted,#888);margin-top:2px}
 </style>

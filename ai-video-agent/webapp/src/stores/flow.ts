@@ -3,7 +3,7 @@
  *  字幕、顶部标题、封面共用一套 `style`，避免三份几乎相同的样式字段形成屎山。
  *  8-stage 契约与调度器不变。 */
 import { defineStore } from 'pinia';
-import { get, patch } from '../api/http';
+import { get, patch, post } from '../api/http';
 import { useJobs } from './jobs';
 import { useMedia } from './media';
 import { useSession } from './session';
@@ -36,6 +36,9 @@ export const useFlow = defineStore('flow', {
     persona: '老板人设', language: '中文（普通话）', prompt: '',
     rewriteMode: 'smart' as 'smart' | 'custom', personaInfo: PERSONA_DEFAULT,
     extractPct: 0, extracting: false, compareOpen: false, personaOpen: false,
+    // P1 输入端爆款拆解（ADR-0030）：本地规则引擎，零网络；链接仅作来源登记
+    inspirationRaw: '', inspirationKind: 'share_text' as 'share_text' | 'outline' | 'local_media',
+    inspiration: null as any, inspirationId: '', inspirationBusy: false,
     // 真实 ASR 输入（ADR-0007）：本地口播音频，存相对 uploads 的路径
     sourceAudio: '', audioName: '', srtUrl: '',
     // ADR-0008：真实成片/封面/发布状态（8 环节全真实闭环）
@@ -214,6 +217,42 @@ export const useFlow = defineStore('flow', {
       await this.runTo('asr');
       this.say('全自动执行中（点击取消全自动）');
     },
+    /** P1 爆款拆解：用户粘贴的对标要点 / 大纲 → 本地规则引擎结构化（零网络）。
+     *  抖音链接只作为 source_url 登记，不解析、不抓取、不绕过反爬（ADR-0030）。 */
+    async analyzeInspiration() {
+      const raw = (this.inspirationRaw || this.sourceText || '').trim();
+      if (!raw) { this.say('请粘贴对标内容要点，或自己整理的大纲'); return; }
+      this.inspirationBusy = true;
+      try {
+        const r = await post<any>('/api/inspirations', {
+          project_id: this.pid,
+          source_url: this.douyinUrl,
+          source_platform: this.douyinUrl ? 'douyin' : 'manual',
+          input_kind: this.inspirationKind,
+          raw_text: raw,
+        });
+        this.inspiration = r;
+        this.inspirationId = r.id || '';
+        this.say('拆解完成：下方为结构化结果与建议值');
+      } catch (e: any) {
+        this.say(`拆解失败：${e?.message || '未知错误'}`);
+      } finally {
+        this.inspirationBusy = false;
+      }
+    },
+    /** 把拆解建议值预填到 Step1（用户可继续手改）；只提交既有字段，不新增控件。 */
+    applyInspiration() {
+      const s: any = this.inspiration?.suggestions || {};
+      if (s.source_text && !this.sourceText) this.sourceText = s.source_text;
+      if (s.video_type) this.videoType = s.video_type;
+      if (s.persona) this.persona = s.persona;
+      if (s.tts_emotion) this.audio.emotion = s.tts_emotion;
+      const meta = { ...this.metaObj(), audio: { ...this.audio } };
+      void this.save({ douyin_url: this.douyinUrl, source_text: this.sourceText,
+                       video_type: this.videoType, persona: this.persona,
+                       meta: JSON.stringify(meta) });
+      this.say('建议值已应用，可继续手动修改');
+    },
     async pasteLink() {
       try {
         const t = await navigator.clipboard?.readText();
@@ -228,7 +267,7 @@ export const useFlow = defineStore('flow', {
       // 只有链接、没有音频时若继续 runTo('asr')，会落到「示意占位」并显示成功，
       // 属于伪成功。这里明确拦住，把真实可用的路径说清楚，不静默降级。
       if (!this.sourceAudio) {
-        this.say('暂不支持从抖音链接提取文案：请上传本地口播音频，或在下方直接粘贴原文案');
+        this.say('链接仅作来源登记，不从平台抓取；请上传本地口播音频、直接粘贴原文案，或用上方「爆款拆解」自动结构化');
         return;
       }
       this.extracting = true; this.extractPct = 0;

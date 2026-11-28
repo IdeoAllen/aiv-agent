@@ -75,13 +75,15 @@
 | 业务流程（5 章） | `ai-video-agent\webapp\src\steps\`、`stores\flow.ts` |
 | 音频服务源码 | `工程底座\src-tts\` |
 | 成片调度 | `工程底座\run_talk.py` |
-| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 36 / ui_only 26 / display 3 / local 1） |
+| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 37 / ui_only 25 / display 3 / local 1） |
 | 零配置运行时 | 发行包 `bin\ffmpeg` + `runtime\` |
 
-⚠️ **诚实边界**：生产段已通；**P0 数据闭环已落地**（`stage_metrics` 快照 + `/api/metrics` 只读，
-见 `ADR-0029`，66/66 离线断言 PASS），但输入端「爆款链接拆解」与末端「发布 / 效果回流」仍是 `ui_only`，
-**双闭环首尾仍未接通**，勿误判为「功能已全实现」。详见根目录 `项目经验总结_20261127.md` 第六节。
-补闭环设计见 `ai-video-agent/docs/双闭环缺口专项设计_20261127.md`（v0.2：P0 已实现 / P1·P2 待实现）。
+⚠️ **诚实边界**：生产段已通；**P0 数据闭环**（`stage_metrics` 快照 + `/api/metrics` 只读，
+66/66 PASS，`ADR-0029`）+ **P1 输入端爆款拆解**（本地零网络规则引擎 + `/api/inspirations` +
+Step1 拆解面板 + `douyinUrl` wired，52/52 PASS，`ADR-0030`）均已落地；
+但**末端「发布 / 效果回流 / 对标再拆解」（P2）仍缺**，链接仅登记不解析、不抓平台、不存第三方全文，
+**双闭环仍未全闭合**，勿误判为「功能已全实现」。详见 `项目经验总结_20261127.md` 第六节。
+补闭环设计见 `ai-video-agent/docs/双闭环缺口专项设计_20261127.md`（v0.3：P0·P1 已实现 / P2 待实现）。
 
 ---
 
@@ -154,7 +156,7 @@
 | 根目录 `.workbuddy\memory\MEMORY.md` | 产品北极星 / 形态红线 / 底座约定 / 工程约定（**最高优先级**） |
 | 根目录 `5.8工作目录总览.md` | 5.8 顶层与 5.8 / 5.9 分家记录（第五节为当前有效） |
 | 根目录 `项目经验总结_20261127.md` | **本次归整产出**：四阶段演进 / 架构决策 / 踩坑经验 / 缺口与下一步 |
-| `ai-video-agent/docs/双闭环缺口专项设计_20261127.md` | 双闭环专项设计（DDL / API / P0~P2 DoD / 合规边界，v0.2：P0 已实现） |
+| `ai-video-agent/docs/双闭环缺口专项设计_20261127.md` | 双闭环专项设计（DDL / API / P0~P2 DoD / 合规边界，v0.3：P0·P1 已实现） |
 | 根目录 `项目文件复制清单_20261126.md` | 11-26 归档复制与 MD5 校验明细（历史快照） |
 | `工程底座\全站验收\全站测试用例.md` | 83 项用例定义 |
 | `工程底座\_归档\归档清单_20261127.md` | 14 项过程物归档明细 / 完整快照位置 / 可恢复方式 |

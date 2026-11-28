@@ -1,15 +1,15 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "adr": "ADR-0018-前端控件全量对账与空转清零",
   "note": "前端可操作控件的唯一真值表。status=wired 的项由 scripts/contract_audit.py 校验 frontend_key 出现在 flow.ts、backend_key 出现在后端代码中，杜绝「说接了其实没接」。ui_only 项已在 UI 上明确标注「暂不生效」，不得对外承诺。",
   "closed_loop": {
     "design": "docs/双闭环缺口专项设计_20261127.md",
-    "decision": "ADR-0029",
-    "phase": "P0",
-    "status": "P0 已实现（数据闭环后端）；P1 输入端拆解 / P2 末端回流待实现",
-    "enabled": ["stage_metrics 旁路写入", "/api/metrics 只读查询"],
-    "tables_built_not_wired": ["inspirations", "publish_metrics", "v_benchmark", "publishes 扩展列", "projects.inspiration_id"],
-    "note": "判据仍以 controls 为准；本段仅登记双闭环进度，不改变任何控件状态、不冒充已实现"
+    "decision": ["ADR-0029", "ADR-0030"],
+    "phase": "P1",
+    "status": "P0 数据闭环 + P1 输入端拆解已实现；P2 末端回流与对标待实现",
+    "enabled": ["stage_metrics 旁路写入", "/api/metrics 只读查询", "本地规则爆款拆解", "/api/inspirations 读写", "projects.inspiration_id 回连"],
+    "tables_built_not_wired": ["publish_metrics", "v_benchmark", "publishes 扩展列"],
+    "note": "判据仍以 controls 为准；链接仅登记不解析、不抓取平台、不存第三方全文；发布回流与再拆解仍未接通"
   },
   "controls": [
     {"path": "sourceText", "status": "wired", "frontend_key": "source_text", "backend_key": "source_text", "via": "save(source_text) → rewrite/title/tts"},
@@ -48,7 +48,7 @@
     {"path": "cover.title2", "status": "wired", "frontend_key": "cover", "backend_key": "title2", "via": "meta.cover.title2 → 封面副标题"},
     {"path": "auto_publish", "status": "wired", "frontend_key": "auto_publish", "backend_key": "auto_publish", "via": "第⑤步发布按钮 → publisher（默认 dry_run）"},
 
-    {"path": "douyinUrl", "status": "ui_only", "note": "仅记录来源链接，输入框已标注「暂不解析」"},
+    {"path": "douyinUrl", "status": "wired", "frontend_key": "douyin_url", "backend_key": "source_url", "via": "拆解面板 → POST /api/inspirations → inspirations.source_url（仅登记，不解析、不抓取）", "note": "链接仅作来源登记；自动拆解走「粘贴文本 / 自有音视频 → 本地规则引擎」，不从平台链接抓取"},
     {"path": "audio.model", "status": "ui_only", "note": "4.0 MiniMax / 本地声音算法选择，本产品未按该维度分派；声音参数弹窗已标注"},
     {"path": "audio.lang", "status": "ui_only", "note": "配音语言，ASR/rewrite 的 language 是另一字段；已标注"},
     {"path": "clip.mode", "status": "ui_only", "note": "普通/快速剪辑，未实现差异化；Step4 已标注"},
