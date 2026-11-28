@@ -75,7 +75,7 @@
 | 业务流程（5 章） | `ai-video-agent\webapp\src\steps\`、`stores\flow.ts` |
 | 音频服务源码 | `工程底座\src-tts\` |
 | 成片调度 | `工程底座\run_talk.py` |
-| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.7 / ADR-0039） |
+| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.8 / ADR-0040） |
 | 零配置运行时 | 发行包 `bin\ffmpeg` + `runtime\` |
 
 ⚠️ **诚实边界**：生产段已通；**P0 数据闭环**（`stage_metrics` 快照 + `/api/metrics` 只读，
@@ -93,6 +93,8 @@
 或由发布方注入 `AIV_BUILTIN_LLM_BASE/KEY/MODEL`；其余链路零配置自足。
 
 **全量 skill 契约对账（`ADR-0039`，11-28 19:00）**：从解包产物全量解析 `u.project` 的 **109 个 skill** 并逐条判定（N 15 / R 20 / C 21 / E 53），明细 `ai-video-agent\docs\4.0_skill全量对账表_20261128.md`；补齐 15 个 4.0 原路径（核心真缺口 `POST /chat/aliyun/` 百炼模型直连 + `POST /config/storage_path/` 动词错位），界面一行未改、不自创功能、53 项引擎/云端/Electron 专属不补空壳。离线 59/59 + 运行态 HTTP 25/25 + 三门禁 + 全站 83 项 100%。
+
+**双闭环业务环已闭合（`ADR-0040`，11-28 19:35）**：新增 `0007_recycle.sql` / `recycle_store.py` / `recycle.py` / `/api/recycle/*`（3 GET + 1 POST /run 必填校验），从真实 `v_benchmark` 榜首继承拆解特征生成新 `inspirations` + 新 `projects`（`inspiration_id` 回连），作为下一轮 8-stage 生产起点；`dedupe_key` 幂等、可追溯。**界面零新增、不自创引擎**（4.0 无再拆解界面）、写操作只显式触发不旁路自动跑。离线 74/74 + 交付包隔离实例端到端 HTTP 47/47（含 `POST /api/jobs` 真实启动下一轮）；真值表 v1.8 / `phase=P3` / `business_loop=closed`，controls 66 条一条未动。多平台真发属 4.0 同款必要差异（仅抖音真通道），不伪造。
 
 ---
 
@@ -169,7 +171,7 @@
 | 根目录 `项目文件复制清单_20261126.md` | 11-26 归档复制与 MD5 校验明细（历史快照） |
 | `工程底座\全站验收\全站测试用例.md` | 83 项用例定义 |
 | `工程底座\_归档\归档清单_20261127.md` | 14 项过程物归档明细 / 完整快照位置 / 可恢复方式 |
-| `ai-video-agent\docs\DECISIONS\` | 主线 ADR-0002 ~ 0039 共 38 篇（11-27 补齐 0022~0028、11-28 新增 0029~0039；0001 在废弃 `_archive_canvas\`） |
+| `ai-video-agent\docs\DECISIONS\` | 主线 ADR-0002 ~ 0040 共 39 篇（11-27 补齐 0022~0028、11-28 新增 0029~0040；0001 在废弃 `_archive_canvas\`） |
 | `ai-video-agent\docs\` | 系统架构、方案 D、离线路径、品牌与 UI 盘点等设计文档 |
 
 ---

@@ -26,7 +26,7 @@ from .legacy import mount_legacy
 from .services.events import bus
 from .routers import (assets, auth, douyin_text, inspirations, jobs,
                        license_api, m40_contract, m40_full, m40_title, media, metrics, models,
-                       projects)
+                       projects, recycle)
 
 
 @asynccontextmanager
@@ -87,6 +87,9 @@ app.include_router(m40_full.router)
 # 双闭环 P2：末端发布结果 / 效果指标 / 对标（ADR-0038，界面零新增）
 from app.routers import publish_metrics as publish_metrics_router
 app.include_router(publish_metrics_router.router)
+# 双闭环 P3：对标榜首 → 再拆解 → 下一轮生产起点（ADR-0040，界面零新增）。
+# 独立前缀 /api/recycle，写路由仅 POST /run 且必填 source_project_id。
+app.include_router(recycle.router)
 
 # ---- 第二套 UI：4.0 经典皮肤（底座收敛：单进程 / 单端口）----
 # 必须注册在下方 /{full_path:path} 兜底之前，否则会被 SPA 路由吞掉。
