@@ -25,7 +25,7 @@ from . import config, db
 from .legacy import mount_legacy
 from .services.events import bus
 from .routers import (assets, auth, douyin_text, inspirations, jobs,
-                       license_api, m40_contract, m40_title, media, metrics, models,
+                       license_api, m40_contract, m40_full, m40_title, media, metrics, models,
                        projects)
 
 
@@ -81,6 +81,9 @@ app.include_router(m40_contract.router)
 # 4.0 标题话题 skill 原路径（ADR-0037）：/title/、/title/v2/。
 # 与 /text/*、/config/* 同属 4.0 底层技术契约，注册必须在 SPA catch-all 之前。
 app.include_router(m40_title.router)
+# 4.0 全量 skill 契约补齐（ADR-0039）：/chat/aliyun/ 等 15 个原路径，
+# 能真实接线的接自有真值，引擎专属如实回显不造假。注册必须在 SPA catch-all 之前。
+app.include_router(m40_full.router)
 # 双闭环 P2：末端发布结果 / 效果指标 / 对标（ADR-0038，界面零新增）
 from app.routers import publish_metrics as publish_metrics_router
 app.include_router(publish_metrics_router.router)

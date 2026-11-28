@@ -1,5 +1,5 @@
 {
-  "version": "1.6",
+  "version": "1.7",
   "adr": "ADR-0018-前端控件全量对账与空转清零",
   "note": "前端可操作控件的唯一真值表。status=wired 的项由 scripts/contract_audit.py 校验 frontend_key 出现在 flow.ts、backend_key 出现在后端代码中，杜绝「说接了其实没接」。ui_only 项已在 UI 上明确标注「暂不生效」，不得对外承诺。",
   "m40_contracts": {
@@ -13,6 +13,21 @@
     ],
     "verified": "离线断言 38/38 + 运行态真 Key 四 skill 真出内容 + 三门禁 + 全站 83 项 100%",
     "necessary_diff": "云 LLM provider 为 OpenAI 兼容直连（ADR-0011）；渲染层为自研 ffmpeg/Pillow 等效实现，非 4.0 商业引擎底层"
+  },
+  "m40_full_contracts": {
+    "decision": "ADR-0039",
+    "note": "4.0 u.project 全量 109 skill 逐条对账进度段；判据仍以 controls 为准，本段不改 controls",
+    "evidence": "docs/4.0_skill全量对账表_20261128.md（解包 rre 冻结对象自动解析，未启动复刻对象）",
+    "counts": {"total": 109, "new_this_round": 15, "already_1to1": 20, "self_developed_equivalent": 21, "engine_cloud_electron_diff": 53},
+    "enabled": [
+      "POST /chat/aliyun/（bailianModelChat:Gne 百炼模型直连，真 LLM；与 /text/bailian_app/ 的 dashScopeChat 是两个独立 skill）",
+      "POST /config/storage_path/（setStoragePath:Ate 动词错位纠正，真写配置 + GET 读回生效）",
+      "GET /version/、/algorithm/tts/info/、/background_music/、/video/clip_template/、/cover/、/files/list/、/activation/info/",
+      "POST /files/upload/、/srt/、/audio/cancel/、/video/meta_human_video/cancel/",
+      "POST /algorithm/start/、/algorithm/stop/（如实回显 builtin / changed=false，不伪造启停）"
+    ],
+    "verified": "离线断言 59/59 PASS（临时库/零网络/不发 HTTP/静态 openapi 核对写路由）+ 三门禁 + 两态字节一致",
+    "necessary_diff": "setStoragePath 只登记偏好不改运行时目录（零配置不读写包外）；start/stop 无独立算法服务可启停；云端激活码 RPC / 第三方声音克隆 / Electron JsBridge 共 53 项不补空壳，逐条登记于对账表"
   },
   "closed_loop": {
     "design": "docs/双闭环缺口专项设计_20261127.md",

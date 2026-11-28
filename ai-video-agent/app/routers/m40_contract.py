@@ -67,7 +67,10 @@ def set_config(body: Dict[str, Any] = Body(default={})):
 
 @router.get("/config/storage_path/")
 def get_storage_path():
-    return _ok(c.storage_path())
+    # ADR-0039：POST /config/storage_path/（setStoragePath）写入的偏好在此读回生效，
+    # 与 4.0 configPrompt → getSetting 同款「写入→读回」skill 用法闭环。
+    from ..services import m40_full as f
+    return _ok(f.storage_path_with_pref())
 
 
 @router.get("/algorithm/status/")

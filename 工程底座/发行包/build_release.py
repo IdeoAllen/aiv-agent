@@ -141,14 +141,16 @@ def build_server() -> None:
     srv.mkdir(parents=True, exist_ok=True)
     for d in ("app", "adapters", "license", "migrations"):
         _copytree(AIV / d, srv / d)
-    # static_media 是产品自带素材库（封面模板/字体/示例形象/画中画/BGM），
+    # static_media 是产品自带素材库（封面模板/字体/示例形象/画中画/BGM/示例字幕），
     # 前端通过 /media 挂载直接读取，必须全量携带；上面的「排除大媒体」只针对运行期数据。
+    # ADR-0039：subtitles/ 不再排除 —— 4.0 getSrt skill 原路径 /srt/ 需要随包真实字幕
+    # 作为零配置兜底真值，仅 1 个 4.8KB 文本，不增加包体积负担。
     sm_src = AIV / "app" / "static_media"
     sm_dst = srv / "app" / "static_media"
     if sm_src.exists():
         shutil.copytree(sm_src, sm_dst, dirs_exist_ok=True,
                         ignore=lambda _dp, ns: {n for n in ns
-                                                if n == "__pycache__" or n == "subtitles"})
+                                                if n == "__pycache__"})
         n = sum(1 for p in sm_dst.rglob("*") if p.is_file())
         print(f"  [素材库] static_media/ 全量携带 -> {n} 文件")
     # 明确排除运行期数据，保证客户拿到的是干净初始态
