@@ -4,6 +4,10 @@
  *  8-stage 契约与调度器不变。 */
 import { defineStore } from 'pinia';
 import { get, patch, post } from '../api/http';
+import {
+  getLinkParams, requestDouyinTextWithFallback,
+  LOADING_EXTRACT, ERR_EMPTY_LINK, ERR_OPERATION,
+} from '../api/douyin';
 import { useJobs } from './jobs';
 import { useMedia } from './media';
 import { useSession } from './session';
@@ -36,8 +40,8 @@ export const useFlow = defineStore('flow', {
     persona: '老板人设', language: '中文（普通话）', prompt: '',
     rewriteMode: 'smart' as 'smart' | 'custom', personaInfo: PERSONA_DEFAULT,
     extractPct: 0, extracting: false, compareOpen: false, personaOpen: false,
-    // P1 输入端爆款拆解（ADR-0030）：本地规则引擎，零网络；链接仅作来源登记
-    // P1 拆解落库在后端 inspirations 表；界面不展示结构化结果（ADR-0030）
+    // P1 数据闭环后台登记（ADR-0030）：主链路已按 ADR-0032 切到 4.0 契约，
+    // 这两个字段与 /api/inspirations 仅保留后台能力，不再参与 Step1 提取动作。
     inspiration: null as any, inspirationId: '',
     // 真实 ASR 输入（ADR-0007）：本地口播音频，存相对 uploads 的路径
     sourceAudio: '', audioName: '', srtUrl: '',
@@ -217,57 +221,24 @@ export const useFlow = defineStore('flow', {
       await this.runTo('asr');
       this.say('全自动执行中（点击取消全自动）');
     },
-    /** Step1 唯一动作（对标 4.0「提取文案」）：粘贴内容 → 本地规则拆解（零网络）
-     *  → 文案直接进「文案内容」编辑区，建议值静默回填，界面不展示结构化结果。
-     *  P1 拆解仍落 inspirations 并由后端回连 projects.inspiration_id（ADR-0030）。
-     *  本地音频 ASR 作为「无粘贴文本」时的兜底能力保留，不回归。 */
+    /** Step1 唯一动作 · 1:1 复刻 4.0 getLink()（ADR-0032）。
+     *  extractTheVideo → getLink → requestDouyinTextWithFallback
+     *  主路径 /text/douyin/ → 失败两步兜底 parse + transcribe；
+     *  返回的纯文本直接覆盖「文案内容」编辑器，清空改写对比，界面零新增元素。 */
     async extractText() {
-      const raw = (this.douyinUrl || '').trim();
-      if (!raw && !this.sourceAudio) { this.say('请先粘贴抖音视频链接或分享文本'); return; }
-      // 兜底：已上传音频且未粘贴文本时，仍走本机 ASR 真实转写
-      if (!raw && this.sourceAudio) {
-        this.extracting = true; this.extractPct = 0;
-        await this.save({ source_audio: this.sourceAudio });
-        const timer = window.setInterval(() => {
-          this.extractPct = Math.min(92, this.extractPct + Math.ceil(Math.random() * 7));
-        }, 220);
-        try { await this.runTo('asr'); }
-        finally { window.clearInterval(timer); this.extractPct = 100; this.extracting = false; }
-        return;
-      }
+      const linkInput = (this.douyinUrl || '').trim();
+      if (!linkInput) { this.say(ERR_EMPTY_LINK); return; }
       this.extracting = true;
+      this.say(LOADING_EXTRACT);
       try {
-        // 只把其中的 URL 作为来源登记；长文本仅送本地引擎，不塞进链接字段
-        const m = raw.match(/https?:\/\/\S+/);
-        const sourceUrl = m ? m[0].slice(0, 500) : '';
-        const r = await post<any>('/api/inspirations', {
-          project_id: this.pid,
-          source_url: sourceUrl,
-          source_platform: sourceUrl ? 'douyin' : 'manual',
-          input_kind: 'share_text',
-          raw_text: raw,
-        });
-        this.inspiration = r;
-        this.inspirationId = r.id || '';
-        const sug: any = r.suggestions || {};
-        // 清洗分享口令噪声，产出可直接编辑的口播文案（纯前端正则，零网络）
-        const clean = String(sug.source_text || raw)
-          .replace(/https?:\/\/\S+/g, '')
-          .replace(/复制打开抖音|打开抖音|长按复制|复制此条消息|看看【?|】/g, '')
-          .replace(/^\s*[\d.]{1,8}\s*/, '')
-          .replace(/\s{2,}/g, ' ')
-          .trim();
-        this.sourceText = clean || raw;                 // 对标 4.0：覆盖当前内容，可直接编辑
-        if (sug.video_type) this.videoType = sug.video_type;
-        if (sug.persona) this.persona = sug.persona;
-        if (sug.tts_emotion) this.audio.emotion = sug.tts_emotion;
-        const meta = { ...this.metaObj(), audio: { ...this.audio } };
-        await this.save({ douyin_url: sourceUrl, source_text: this.sourceText,
-                          video_type: this.videoType, persona: this.persona,
-                          meta: JSON.stringify(meta) });
-        this.say('文案已提取，可直接编辑');
+        const videoText = await requestDouyinTextWithFallback(getLinkParams(linkInput));
+        this.sourceText = videoText;          // 4.0: this.videoText = o
+        this.rewritten = '';                  // 4.0: clearRewriteComparison()
+        await this.save({ douyin_url: linkInput, source_text: videoText });
+        this.say('文案已确认');               // 4.0: confirmCompareDialog 成功提示
       } catch (e: any) {
-        this.say(`提取失败：${e?.message || '未知错误'}`);
+        console.log(e);
+        this.say(e?.message || ERR_OPERATION);
       } finally {
         this.extracting = false;
       }

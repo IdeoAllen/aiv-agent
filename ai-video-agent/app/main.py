@@ -24,7 +24,8 @@ from fastapi.staticfiles import StaticFiles
 from . import config, db
 from .legacy import mount_legacy
 from .services.events import bus
-from .routers import assets, auth, inspirations, jobs, license_api, media, metrics, models, projects
+from .routers import (assets, auth, douyin_text, inspirations, jobs,
+                       license_api, media, metrics, models, projects)
 
 
 @asynccontextmanager
@@ -70,6 +71,9 @@ app.include_router(license_api.router)
 app.include_router(media.router)
 app.include_router(metrics.router)
 app.include_router(inspirations.router)
+# 4.0 原路径文案提取接口（ADR-0032 技术复刻）：/text/douyin/*，非 /api 前缀，
+# 与经典皮肤 /classic/api/* 互不冲突；注册必须在 SPA catch-all 之前。
+app.include_router(douyin_text.router)
 
 # ---- 第二套 UI：4.0 经典皮肤（底座收敛：单进程 / 单端口）----
 # 必须注册在下方 /{full_path:path} 兜底之前，否则会被 SPA 路由吞掉。

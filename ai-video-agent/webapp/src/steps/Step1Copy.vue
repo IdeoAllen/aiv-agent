@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** Step1 · 提取文案：严格对标 4.0 的 source-row 形态（ADR-0030 界面收敛）。
+/** Step1 · 提取文案：严格对标 4.0 的 source-row 形态（ADR-0031 / ADR-0032）。
  *  一个「抖音视频链接」输入框 + 一个「提取文案」按钮 → 文案直接进下方「文案内容」编辑区。
- *  P1 爆款拆解仍在后端 /api/inspirations 落库并回连项目，界面不展示任何结构化结果。 */
+ *  调用链 1:1 复刻 4.0 getLink() → requestDouyinTextWithFallback()，界面零新增元素。 */
 import { computed } from 'vue';
 import { useFlow } from '../stores/flow';
 import { useJobs } from '../stores/jobs';
@@ -31,7 +31,7 @@ function savePersona() { f.persist(); f.personaOpen = false; f.say('人设信息
         <div class="u-h"><span class="bar" /><h2>提取文案</h2></div>
         <div class="u-field">
           <label>抖音视频链接</label>
-          <input v-model="f.douyinUrl" class="u-inp" type="text" placeholder="粘贴抖音视频链接或分享文本" />
+          <input v-model="f.douyinUrl" class="u-inp" type="text" placeholder="粘贴抖音视频链接" />
         </div>
         <div class="u-btns">
           <button class="btn primary" :disabled="f.extracting || !f.douyinUrl" @click="f.extractText()">提取文案</button>

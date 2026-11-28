@@ -32,6 +32,10 @@ FLOW = ROOT / "webapp" / "src" / "stores" / "flow.ts"
 BACKEND_FILES = [ROOT / "app" / "services" / "scheduler.py",
                  ROOT / "adapters" / "contracts" / "rules" / "m40_style.py"]
 BACKEND_FILES += sorted((ROOT / "adapters" / "local").glob("*.py"))
+# ADR-0032：项目字段的真实写入点在 app/routers/（如 projects.douyin_url），
+# 以及 4.0 原路径文案提取路由；此前漏扫会让 wired 项被误判为「后端没人读」。
+BACKEND_FILES += sorted((ROOT / "app" / "routers").glob("*.py"))
+BACKEND_FILES += [ROOT / "app" / "services" / "douyin_extract.py"]
 STEP_VUES = sorted((ROOT / "webapp" / "src" / "steps").glob("*.vue"))
 
 

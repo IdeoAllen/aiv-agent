@@ -1,15 +1,16 @@
 {
-  "version": "1.2",
+  "version": "1.3",
   "adr": "ADR-0018-前端控件全量对账与空转清零",
   "note": "前端可操作控件的唯一真值表。status=wired 的项由 scripts/contract_audit.py 校验 frontend_key 出现在 flow.ts、backend_key 出现在后端代码中，杜绝「说接了其实没接」。ui_only 项已在 UI 上明确标注「暂不生效」，不得对外承诺。",
   "closed_loop": {
     "design": "docs/双闭环缺口专项设计_20261127.md",
-    "decision": ["ADR-0029", "ADR-0030"],
+    "decision": ["ADR-0029", "ADR-0030", "ADR-0032"],
     "phase": "P1",
-    "status": "P0 数据闭环 + P1 输入端拆解已实现；P2 末端回流与对标待实现",
-    "enabled": ["stage_metrics 旁路写入", "/api/metrics 只读查询", "本地规则爆款拆解", "/api/inspirations 读写", "projects.inspiration_id 回连"],
+    "status": "P0 数据闭环 + P1 输入端（4.0 技术复刻）已实现；P2 末端回流与对标待实现",
+    "enabled": ["stage_metrics 旁路写入", "/api/metrics 只读查询", "4.0 原路径文案提取 /text/douyin/*", "/api/inspirations 读写（后台登记，非主链路）", "projects.inspiration_id 回连"],
     "tables_built_not_wired": ["publish_metrics", "v_benchmark", "publishes 扩展列"],
-    "note": "判据仍以 controls 为准；链接仅登记不解析、不抓取平台、不存第三方全文；发布回流与再拆解仍未接通"
+    "note": "判据仍以 controls 为准；ADR-0032 起 Step1 主链路按 4.0 契约含真实链接解析（不绕过反爬）；发布回流与再拆解仍未接通",
+    "replica_4_0": {"status": "implemented", "adr": "ADR-0032", "paths": ["/text/douyin/", "/text/douyin/parse/", "/text/douyin/parse/cloud/", "/text/douyin/transcribe/"], "note": "Step1 提取链路按 4.0 原路径/参数/归一化/兜底顺序/错误文案 1:1 复刻；自创的本地规则引擎已从主链路摘除（文件保留为后台数据闭环能力）"}
   },
   "controls": [
     {"path": "sourceText", "status": "wired", "frontend_key": "source_text", "backend_key": "source_text", "via": "save(source_text) → rewrite/title/tts"},
@@ -48,7 +49,7 @@
     {"path": "cover.title2", "status": "wired", "frontend_key": "cover", "backend_key": "title2", "via": "meta.cover.title2 → 封面副标题"},
     {"path": "auto_publish", "status": "wired", "frontend_key": "auto_publish", "backend_key": "auto_publish", "via": "第⑤步发布按钮 → publisher（默认 dry_run）"},
 
-    {"path": "douyinUrl", "status": "wired", "frontend_key": "douyin_url", "backend_key": "source_url", "via": "拆解面板 → POST /api/inspirations → inspirations.source_url（仅登记，不解析、不抓取）", "note": "链接仅作来源登记；自动拆解走「粘贴文本 / 自有音视频 → 本地规则引擎」，不从平台链接抓取"},
+    {"path": "douyinUrl", "status": "wired", "frontend_key": "douyin_url", "backend_key": "douyin_url", "via": "Step1「提取文案」→ getLink() → requestDouyinTextWithFallback() → POST /text/douyin/（失败两步兜底 /text/douyin/parse/ → parse/cloud/ → /text/douyin/transcribe/）→ 纯文本覆盖 source_text", "note": "1:1 复刻 4.0 调用链与接口契约（ADR-0032）；含真实链接解析，兼容引擎在线优先转发同款接口，离线走包内 ffmpeg/ASR 自建链路；失败返回 4.0 原文错误，绝不造假文案"},
     {"path": "audio.model", "status": "ui_only", "note": "4.0 MiniMax / 本地声音算法选择，本产品未按该维度分派；声音参数弹窗已标注"},
     {"path": "audio.lang", "status": "ui_only", "note": "配音语言，ASR/rewrite 的 language 是另一字段；已标注"},
     {"path": "clip.mode", "status": "ui_only", "note": "普通/快速剪辑，未实现差异化；Step4 已标注"},
