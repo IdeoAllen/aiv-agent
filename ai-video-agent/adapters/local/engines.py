@@ -63,11 +63,12 @@ def ffmpeg_video_opts(crf: int = 21) -> list[str]:
 # LLM（改写/标题）：不自建本地模型（ADR-0009 用户红线）。
 # 走 4.0 同款 BYOK 云 API（百炼 dashscope / 火山 ark，OpenAI 兼容），
 # Key 存本机加密存储；AIV_LLM_BASE/AIV_LLM_MODEL 可整体覆盖。
+# 火山方舟现役型号（2026-11 官方价目表）：2-0-mini 最省；旧 1-6-flash-250415 已归档下线。型号随版本更新，可用 AIV_LLM_MODEL 覆盖。
 LLM_PROVIDERS = {
     "dashscope": {"base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
                   "model": os.environ.get("AIV_LLM_MODEL", "qwen-plus")},
     "volcengine": {"base": "https://ark.cn-beijing.volces.com/api/v3",
-                   "model": os.environ.get("AIV_LLM_MODEL", "doubao-seed-1-6-flash-250415")},
+                   "model": os.environ.get("AIV_LLM_MODEL", "doubao-seed-2-0-mini-260428")},
 }
 # 可选外部数字人引擎：默认空（不启用）。仅当显式配置 AIV_METAHUMAN_URL 时才会调用，
 # 零配置发行包不连接任何客户机器上的服务。
