@@ -3,6 +3,7 @@
 路径逐字对齐 4.0 `app.asar` 解包 与运行态只读实测：
 
     GET  /config/prompt/                     提示词 prompt1 / prompt2（逐字 1:1）
+    POST /config/prompt/                     配置提示词（真写入、真影响 custom 改写）
     GET  /config/?key=...                    配置读取（未配置返回 data:null）
     POST /config/                            配置写入（真落库）
     GET  /config/storage_path/               存储目录
@@ -38,6 +39,18 @@ def _ok(data: Any) -> Dict[str, Any]:
 
 @router.get("/config/prompt/")
 def get_prompt():
+    return _ok(c.prompt_payload())
+
+
+@router.post("/config/prompt/")
+def set_prompt(body: Dict[str, Any] = Body(default={})):
+    """4.0 POST /config/prompt/（configPrompt → reSetOk）：真写入配置中心。
+
+    4.0 改写页「配置」弹窗提交 {prompt1, prompt2}，保存成功后 getSetting()
+    读回并用于 custom 改写；本底座写入 state.config，GET /config/prompt/ 生效。
+    返回写入后的当前真值，code=0 与 4.0 isSuccessResponse 一致。
+    """
+    c.prompt_set(body or {})
     return _ok(c.prompt_payload())
 
 

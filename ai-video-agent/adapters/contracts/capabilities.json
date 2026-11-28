@@ -1,7 +1,19 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "adr": "ADR-0018-前端控件全量对账与空转清零",
   "note": "前端可操作控件的唯一真值表。status=wired 的项由 scripts/contract_audit.py 校验 frontend_key 出现在 flow.ts、backend_key 出现在后端代码中，杜绝「说接了其实没接」。ui_only 项已在 UI 上明确标注「暂不生效」，不得对外承诺。",
+  "m40_contracts": {
+    "decision": "ADR-0037",
+    "note": "4.0 原路径 skill 契约补齐进度段；判据仍以 controls 为准，本段不改 controls",
+    "enabled": [
+      "POST /config/prompt/（configPrompt 写入 + GET 优先读配置 + 空串回落出厂）",
+      "POST /text/rewrite/（参数对齐 4.0 prompt1/prompt2 + custom 配置回落）",
+      "POST /title/ 与 /title/v2/（generateTitle/V2，走 title.md 真实 LLM）",
+      "POST /text/bailian_app/（dashScopeChat，走真实 LLM）"
+    ],
+    "verified": "离线断言 38/38 + 运行态真 Key 四 skill 真出内容 + 三门禁 + 全站 83 项 100%",
+    "necessary_diff": "云 LLM provider 为 OpenAI 兼容直连（ADR-0011）；渲染层为自研 ffmpeg/Pillow 等效实现，非 4.0 商业引擎底层"
+  },
   "closed_loop": {
     "design": "docs/双闭环缺口专项设计_20261127.md",
     "decision": ["ADR-0029", "ADR-0030", "ADR-0032"],

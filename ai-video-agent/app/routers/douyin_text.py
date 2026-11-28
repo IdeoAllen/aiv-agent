@@ -6,6 +6,8 @@
     POST /text/douyin/parse/           parseDouyinLink（本地解析）
     POST /text/douyin/parse/cloud/     parseDouyinLinkCloud（云端兜底）
     POST /text/douyin/transcribe/      transcribeDouyinVideo（视频转写）
+    POST /text/rewrite/                changeText（prompt1 智能改写）
+    POST /text/bailian_app/            dashScopeChat（通用 LLM 直连）
 
 响应：成功 {code:0, data:<纯文案或视频地址>}；失败 {code:1, message:<4.0 原文案>}。
 一律 HTTP 200 + code 判定（对齐 4.0 isSuccessResponse / skipErrorMessage），
@@ -109,12 +111,26 @@ def rewrite_text(body: Dict[str, Any] = Body(default={})):
                 "message": "请先提取或输入文案"}
     raw_mode = str(body.get("rewriteMode") or body.get("btnType") or "smart")
     mode = "custom" if raw_mode.lower() in ("custom", "customrewriting") else "smart"
+    # 4.0 changeText() 提交的是 {text, prompt1, prompt2, source, activateCode}：
+    # custom 模式下 prompt1 作自定义 System 提示词、prompt2 作人设信息。
+    # 本底座同时兼容自身 8-stage 的 prompt / personaInfo 命名。
     params = {
         "source_text": text,
-        "persona_info": str(body.get("personaInfo") or body.get("persona_info") or ""),
-        "custom_prompt": str(body.get("prompt") or body.get("custom_prompt") or ""),
+        "persona_info": str(body.get("personaInfo") or body.get("persona_info")
+                            or body.get("prompt2") or ""),
+        "custom_prompt": str(body.get("prompt") or body.get("custom_prompt")
+                             or body.get("prompt1") or ""),
         "rewrite_mode": mode,
     }
+    # 4.0 configPrompt → getSetting → changeText(custom)：配置弹窗设的
+    # prompt1/prompt2 落库后，custom 改写即使不重复提交也生效。
+    if mode == "custom":
+        from ..services import m40_contract as c
+        saved = c.prompt_custom()
+        if not params["custom_prompt"]:
+            params["custom_prompt"] = saved.get("prompt1", "")
+        if not params["persona_info"]:
+            params["persona_info"] = saved.get("prompt2", "")
     try:
         art = rw.run({"job_id": "", "stage": "rewrite", "params": params})
     except Exception as e:
@@ -126,3 +142,55 @@ def rewrite_text(body: Dict[str, Any] = Body(default={})):
     return {"success": True, "status": "200",
             "text": str((art.payload or {}).get("rewritten_text") or ""),
             "message": "success"}
+
+
+@router.post("/bailian_app/")
+def bailian_app(body: Dict[str, Any] = Body(default={})):
+    """对标 4.0 POST /text/bailian_app/（u.project.dashScopeChat → Xne）。
+
+    4.0 前端 Xne 透传 {api_key, model?, messages|prompt}，走百炼云应用直连；
+    本底座用同一份 OpenAI 兼容直连（engines.llm / resolve_llm）——
+    提示词链路真实、无 Key 如实报错，绝不返回规则拼接的假文案。
+    响应结构对齐 4.0 实测：成功 {code:0, data:<文本>}，
+    失败 {code:-1, message:<真实原因>, data:""}。
+    """
+    from adapters.local import engines
+    msgs = body.get("messages") or []
+    system, user = "", ""
+    if isinstance(msgs, list):
+        for m in msgs:
+            if not isinstance(m, dict):
+                continue
+            role = str(m.get("role") or "")
+            content = str(m.get("content") or "")
+            if role == "system":
+                system = content
+            elif role == "user":
+                user = content
+    user = user or str(body.get("prompt") or "").strip()
+    if not user:
+        return {"code": -1, "message": "请求内容不能为空", "data": ""}
+    model = str(body.get("model") or "").strip()
+    key = str(body.get("api_key") or "").strip()
+    if key:
+        base = engines.LLM_PROVIDERS["dashscope"]["base"]
+        api_key = key
+        model = model or "qwen-plus"
+    else:
+        cfg = engines.resolve_llm()
+        if not cfg:
+            return {"code": -1,
+                    "message": "改写需要大模型：未配置云 Key，请先在「模型配置」填写",
+                    "data": ""}
+        base = cfg["base_url"]
+        api_key = cfg["api_key"]
+        model = model or cfg["model"]
+    try:
+        r = engines.llm(system=system or "你是一位专业的中文文案助手。",
+                        user=user, base_url=base, api_key=api_key, model=model,
+                        temperature=0.7, max_tokens=1024, timeout=300)
+        return {"code": 0, "message": "success",
+                "data": str(r.get("text") or "")}
+    except Exception as e:
+        return {"code": -1,
+                "message": f"模型调用失败（{type(e).__name__}）", "data": ""}

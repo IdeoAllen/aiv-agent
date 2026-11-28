@@ -40,8 +40,8 @@ def _conn() -> sqlite3.Connection:
     return conn
 
 
-def prompt_payload() -> Dict[str, str]:
-    """4.0 GET /config/prompt/ 真值：prompt1 逐字复刻。
+def _default_prompt_payload() -> Dict[str, str]:
+    """4.0 出厂真值：prompt1 逐字复刻，prompt2 空串。
 
     4.0 实测 data.prompt1 首尾各带一个换行（raw 1775 字符，strip 后 1773）；
     本产品按同样形态返回，保证连首尾空白也 1:1，而不只是「strip 后相同」。
@@ -50,6 +50,60 @@ def prompt_payload() -> Dict[str, str]:
     from adapters.local import rewrite
     sys_p, _ = rewrite._load_prompt("rewrite.md")
     return {"prompt1": "\n" + sys_p.strip() + "\n", "prompt2": ""}
+
+
+def prompt_custom() -> Dict[str, str]:
+    """4.0 getSetting 的「用户自定义值」：仅返回配置中心显式存过的键。
+
+    出厂真值（未配置过）返回空 dict —— custom 改写不传 prompt1/prompt2 时
+    行为与历史逐字一致，不因本次契约补齐而改变默认链路。
+    """
+    try:
+        cfg = _state().get("config") or {}
+    except Exception:
+        return {}
+    out: Dict[str, str] = {}
+    for key in ("prompt1", "prompt2"):
+        v = cfg.get("m40_" + key)
+        if v is not None:
+            out[key] = str(v)
+    return out
+
+
+def prompt_payload() -> Dict[str, str]:
+    """4.0 GET /config/prompt/（getSetting）：读当前生效的 prompt1/prompt2。
+
+    用户在「配置」弹窗通过 POST /config/prompt/（configPrompt / reSetOk）
+    自定义后以配置中心为准；未配置时回落出厂真值（逐字 1:1）。
+    """
+    d = _default_prompt_payload()
+    d.update(prompt_custom())
+    return d
+
+
+def prompt_set(payload: Dict[str, Any]) -> bool:
+    """4.0 POST /config/prompt/（configPrompt）：真写入配置中心。
+
+    4.0 改写页「配置」弹窗提交 {prompt1, prompt2} 落库，getSetting 读回，
+    custom 改写消费同一份 —— 保证 skill 用法闭环，而非写空壳假成功。
+    """
+    try:
+        st = _state()
+        cfg = st.setdefault("config", {})
+        for key in ("prompt1", "prompt2"):
+            if key not in payload:
+                continue
+            val = payload[key]
+            # 4.0 语义：用户清空配置 → 回落后端内置 prompt1 / 默认人设。
+            # 空串视为「删除该键」，绝不能把出厂真值覆盖成空串。
+            if val is None or str(val).strip() == "":
+                cfg.pop("m40_" + key, None)
+            else:
+                cfg["m40_" + key] = val
+        _save_state(st)
+        return True
+    except Exception:
+        return False
 
 
 def _probe_tts() -> bool:

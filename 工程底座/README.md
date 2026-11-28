@@ -75,7 +75,7 @@
 | 业务流程（5 章） | `ai-video-agent\webapp\src\steps\`、`stores\flow.ts` |
 | 音频服务源码 | `工程底座\src-tts\` |
 | 成片调度 | `工程底座\run_talk.py` |
-| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.4 / ADR-0036） |
+| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.5 / ADR-0037） |
 | 零配置运行时 | 发行包 `bin\ffmpeg` + `runtime\` |
 
 ⚠️ **诚实边界**：生产段已通；**P0 数据闭环**（`stage_metrics` 快照 + `/api/metrics` 只读，
@@ -164,7 +164,7 @@
 | 根目录 `项目文件复制清单_20261126.md` | 11-26 归档复制与 MD5 校验明细（历史快照） |
 | `工程底座\全站验收\全站测试用例.md` | 83 项用例定义 |
 | `工程底座\_归档\归档清单_20261127.md` | 14 项过程物归档明细 / 完整快照位置 / 可恢复方式 |
-| `ai-video-agent\docs\DECISIONS\` | 主线 ADR-0002 ~ 0036 共 35 篇（11-27 补齐 0022~0028、11-28 新增 0029~0036；0001 在废弃 `_archive_canvas\`） |
+| `ai-video-agent\docs\DECISIONS\` | 主线 ADR-0002 ~ 0037 共 36 篇（11-27 补齐 0022~0028、11-28 新增 0029~0037；0001 在废弃 `_archive_canvas\`） |
 | `ai-video-agent\docs\` | 系统架构、方案 D、离线路径、品牌与 UI 盘点等设计文档 |
 
 ---
