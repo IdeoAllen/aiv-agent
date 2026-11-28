@@ -167,12 +167,33 @@ class StateIn(BaseModel):
     state: Dict[str, Any]
 
 
+def _sync_llm_key(cfg: Dict[str, Any]) -> None:
+    """ADR-0034：把配置页填写的云 Key 接通到改写链路。
+
+    4.0 配置页的 aliyun_app_key 对应百炼 OpenAI 兼容 API Key（sk- 开头）。
+    后端 resolve_llm() 只认本机加密 keystore，故此处做一次幂等同步：
+    界面零改动、不新增任何控件，仅让已存在的输入框真正生效。
+    """
+    key = str(cfg.get("aliyun_app_key") or "").strip()
+    if not key:
+        return
+    try:
+        from license import keyring
+        if keyring.get_api_key("dashscope") != key:
+            keyring.save_api_key("dashscope", key)
+    except Exception as e:
+        # Do not block config save, but never fail silently again.
+        print("[BYOK] keystore sync failed: %s: %s" % (type(e).__name__, e),
+              file=__import__("sys").stderr)
+
+
 @router.post("/state")
 def post_state(body: StateIn):
     st = body.state
     if not isinstance(st.get("config"), dict):
         raise HTTPException(400, "config 缺失")
     _save_state(st)
+    _sync_llm_key(st.get("config") or {})
     return {"ok": True, "saved": True}
 
 

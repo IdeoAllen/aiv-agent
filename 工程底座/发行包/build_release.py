@@ -53,6 +53,12 @@ DEPS = [
     "certifi", "idna", "click", "uvicorn", "multipart", "python_multipart",
     "edge_tts", "aiohttp", "aiosignal", "frozenlist", "multidict", "yarl",
     "attrs", "charset_normalizer", "websockets", "watchfiles", "dotenv",
+    # 本机加密 keystore（BYOK / 激活码 / 内置 Key）必需；缺它 keyring 静默失败。
+    # cryptography 的 _rust.pyd 在二进制层依赖 _cffi_backend，故 cffi/pycparser 一并带上。
+    "cryptography", "cffi", "pycparser",
+    # 云 LLM worker 用 openai SDK 直连；distro 是顶层传递依赖，
+    # jiter 只在 chat.completions.create 实际请求时才加载（冒烟 import 抓不到，必须显式带）。
+    "openai", "distro", "jiter",
 ]
 
 # 不进产品包：运行期数据、可选高级能力（ComfyUI/口型同步/IndexTTS 大权重）、
@@ -327,6 +333,9 @@ def sync_deps() -> None:
     smoke = (
         "import fastapi, uvicorn, httpx, pydantic, starlette, anyio, click, multipart\n"
         "import edge_tts, aiohttp, PIL\n"
+        "import cryptography.fernet\n"
+        "import openai, jiter\n"
+        "from openai import OpenAI\n"
         "import app.main\n"
         "import importlib.util\n"
         f"spec = importlib.util.spec_from_file_location('_aiv_classic', r'{classic}')\n"

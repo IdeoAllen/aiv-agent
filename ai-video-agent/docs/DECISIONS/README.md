@@ -1,6 +1,6 @@
 # 决策记录索引（DECISIONS）
 
-> 更新：2026-11-28。主线 ADR 为 **0002 ~ 0033**（共 32 篇）。
+> 更新：2026-11-28。主线 ADR 为 **0002 ~ 0034**（共 33 篇）。
 > `ADR-0001`（节点画布 + React 定版）属**废弃画布期**，文件在 `_archive_canvas\`，
 > 其结论已由 `ADR-0002`（线性流水线定版与画布废止）作废，不在本目录。
 > 历史文档 `..\系统架构与功能架构设计.md`、`..\终端框架技术分析与借鉴.md` 保留为历史快照。
@@ -73,3 +73,13 @@
 > 前端 `api/m40.ts` 真值常量 + 逐页文案/状态/进度对齐，**零新增界面元素**。
 > 实机 20/20 PASS、三门禁 PASS、发行包 HARD 0、全站 83 项 100%（P0 全绿）。
 > 遗留：改写需云 LLM Key（4.0 同款机制），开会前在「模型配置」页填 Key 或注入 `AIV_BUILTIN_LLM_*`。
+
+> **0034（11-28 13:35 · BYOK 接线与依赖闭环）**：成哥问「什么样的 key？」并给出自建端点 Key。
+> 复核发现 3 个隐藏断点：① 配置页 Key 写 media state、改写链路只读加密 keystore（**界面填了不生效**）；
+> ② 交付态 runtime 缺 `cryptography`（+cffi/pycparser/`_cffi_backend`），整个本机加密存储静默失效；
+> ③ 缺 `openai` / `distro` / 延迟依赖 `jiter`，云 LLM worker 必然失败。
+> 落地：`media.py` 新增 `_sync_llm_key()` 幂等接线（**界面零改动**、异常留痕）；
+> `build_release.py::DEPS` + 冒烟补齐 6 个依赖，重新构建可复现。
+> 用户 Key 实测 403 `client_not_allowed`（限 Chunri Canvas 桌面客户端），不绕过、不写入产品。
+> 离线 13/13 + 实机 9/9（链路直达端点 403）+ 三门禁 PASS + 全站 83 项 100%。
+> 换 Key 两路径：百炼 `sk-` 直接填 APP_KEY；自建端点三元组写 keystore `builtin_llm` 或 `AIV_BUILTIN_LLM_*`。
