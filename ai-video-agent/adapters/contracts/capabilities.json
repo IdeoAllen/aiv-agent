@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "adr": "ADR-0018-前端控件全量对账与空转清零",
   "note": "前端可操作控件的唯一真值表。status=wired 的项由 scripts/contract_audit.py 校验 frontend_key 出现在 flow.ts、backend_key 出现在后端代码中，杜绝「说接了其实没接」。ui_only 项已在 UI 上明确标注「暂不生效」，不得对外承诺。",
   "m40_contracts": {
@@ -16,12 +16,12 @@
   },
   "closed_loop": {
     "design": "docs/双闭环缺口专项设计_20261127.md",
-    "decision": ["ADR-0029", "ADR-0030", "ADR-0032"],
-    "phase": "P1",
-    "status": "P0 数据闭环 + P1 输入端（4.0 技术复刻）已实现；P2 末端回流与对标待实现",
-    "enabled": ["stage_metrics 旁路写入", "/api/metrics 只读查询", "4.0 原路径文案提取 /text/douyin/*", "/api/inspirations 读写（后台登记，非主链路）", "projects.inspiration_id 回连"],
-    "tables_built_not_wired": ["publish_metrics", "v_benchmark", "publishes 扩展列"],
-    "note": "判据仍以 controls 为准；ADR-0032 起 Step1 主链路按 4.0 契约含真实链接解析（不绕过反爬）；发布回流与再拆解仍未接通",
+    "decision": ["ADR-0029", "ADR-0030", "ADR-0032", "ADR-0038"],
+    "phase": "P2",
+    "status": "P0 数据闭环 + P1 输入端 + P2 末端发布结果/效果指标/对标（后端数据能力，界面零新增）已实现；业务闭环自动再拆解与多平台真发待二期",
+    "enabled": ["stage_metrics 旁路写入", "/api/metrics 只读查询", "4.0 原路径文案提取 /text/douyin/*", "/api/inspirations 读写（后台登记，非主链路）", "projects.inspiration_id 回连", "publishes 逐平台旁路落库（4.0 publish(C) 语义）", "/api/publish-metrics 只读查询（health/publishes/list/benchmark）", "效果快照手动录入 / CSV 预览+导入（不覆盖已有快照）", "v_benchmark 对标视图（钩子/情绪/时长 → 播放互动）"],
+    "tables_built_not_wired": [],
+    "note": "判据仍以 controls 为准；ADR-0032 起 Step1 主链路按 4.0 契约含真实链接解析（不绕过反爬）；ADR-0038 补齐 P2 数据闭环，界面零新增（4.0 无效果回收界面，不自创）；发布结果仅抖音真发、其余如实标 not_open；对标→再拆解自动回连仍待二期",
     "replica_4_0": {"status": "implemented", "adr": "ADR-0032", "paths": ["/text/douyin/", "/text/douyin/parse/", "/text/douyin/parse/cloud/", "/text/douyin/transcribe/"], "note": "Step1 提取链路按 4.0 原路径/参数/归一化/兜底顺序/错误文案 1:1 复刻；自创的本地规则引擎已从主链路摘除（文件保留为后台数据闭环能力）"}
   },
   "controls": [

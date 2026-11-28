@@ -81,6 +81,9 @@ app.include_router(m40_contract.router)
 # 4.0 标题话题 skill 原路径（ADR-0037）：/title/、/title/v2/。
 # 与 /text/*、/config/* 同属 4.0 底层技术契约，注册必须在 SPA catch-all 之前。
 app.include_router(m40_title.router)
+# 双闭环 P2：末端发布结果 / 效果指标 / 对标（ADR-0038，界面零新增）
+from app.routers import publish_metrics as publish_metrics_router
+app.include_router(publish_metrics_router.router)
 
 # ---- 第二套 UI：4.0 经典皮肤（底座收敛：单进程 / 单端口）----
 # 必须注册在下方 /{full_path:path} 兜底之前，否则会被 SPA 路由吞掉。

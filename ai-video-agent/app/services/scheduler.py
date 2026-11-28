@@ -351,6 +351,8 @@ class Scheduler:
                         cached_out = {}
                     self._write_stage_metrics(job_id, stage, project_id, params,
                                               cached_out, decision, 0, 1)
+                    self._write_publish_record(job_id, stage, project_id,
+                                               params, cached_out, decision)
                     self.conn.commit()
                     self._emit_stage(job_id, stage, "cached", 100.0, cache_hit=True,
                                      profile=decision["profile"],
@@ -393,6 +395,8 @@ class Scheduler:
             self._backfill_project(project_id, stage, out)
             self._write_stage_metrics(job_id, stage, project_id, params,
                                       out, decision, elapsed, 0)
+            self._write_publish_record(job_id, stage, project_id,
+                                       params, out, decision)
             self.conn.commit()
             self._emit_stage(job_id, stage, "succeeded", 100.0, elapsed_ms=elapsed,
                              profile=decision["profile"], provider=decision.get("provider"))
@@ -502,6 +506,24 @@ class Scheduler:
                 elapsed_ms=elapsed_ms, cache_hit=cache_hit)
         except Exception as e:
             print(f"[metrics] stage_metric bypass failed: {stage}/{job_id}: {e}")
+
+    def _write_publish_record(self, job_id, stage, project_id, params, out,
+                              decision) -> None:
+        """P2 双闭环旁路：publisher stage 成功后按 4.0 publish(C) 逐平台落
+        一行 publishes（ADR-0038 / 设计稿第七节）。
+
+        与 _write_stage_metrics 完全同构：可失败降级、不外抛、不阻断出片、
+        不碰 jobs / 缓存哈希 / config.STAGES。只在 stage==publisher 时触发。
+        """
+        if stage != "publisher":
+            return
+        try:
+            from .publish_store import record_publish
+            record_publish(self.conn, project_id=project_id, job_id=job_id,
+                           params=params or {}, out=out or {},
+                           decision=decision or {})
+        except Exception as e:
+            print(f"[publish] record bypass failed: {job_id}: {e}")
 
     def _backfill_project(self, project_id: str, stage: str, out: Dict[str, Any]) -> None:
         """把 stage 产物中的文本字段回填到 projects 行，供前端步骤页读取。
