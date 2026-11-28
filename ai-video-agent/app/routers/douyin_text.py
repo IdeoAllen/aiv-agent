@@ -90,3 +90,39 @@ def transcribe_douyin_video(body: Dict[str, Any] = Body(default={})):
         return _fail(str(e) or "视频文案提取失败")
     except Exception as e:
         return _fail(f"视频文案提取失败（{type(e).__name__}）")
+
+
+@router.post("/rewrite/")
+def rewrite_text(body: Dict[str, Any] = Body(default={})):
+    """对标 4.0 POST /text/rewrite/：真实调用 prompt1 智能改写链路。
+
+    响应结构逐字对齐 4.0 运行态实测：
+      成功 {success: true,  status: "200", text: <改写文案>, message: "success"}
+      失败 {success: false, status: "500", text: "", message: <真实原因>}
+    4.0 自身在缺云 LLM Key 时也是返回 500 配置缺失，本产品同样如实报错，
+    绝不返回规则引擎拼接的假文案（业务效果红线）。
+    """
+    from adapters.local import rewrite as rw
+    text = str(body.get("text") or body.get("content") or "").strip()
+    if not text:
+        return {"success": False, "status": "500", "text": "",
+                "message": "请先提取或输入文案"}
+    raw_mode = str(body.get("rewriteMode") or body.get("btnType") or "smart")
+    mode = "custom" if raw_mode.lower() in ("custom", "customrewriting") else "smart"
+    params = {
+        "source_text": text,
+        "persona_info": str(body.get("personaInfo") or body.get("persona_info") or ""),
+        "custom_prompt": str(body.get("prompt") or body.get("custom_prompt") or ""),
+        "rewrite_mode": mode,
+    }
+    try:
+        art = rw.run({"job_id": "", "stage": "rewrite", "params": params})
+    except Exception as e:
+        return {"success": False, "status": "500", "text": "",
+                "message": f"文案改写失败（{type(e).__name__}）"}
+    if art.error:
+        return {"success": False, "status": "500", "text": "",
+                "message": art.error.message or "文案改写失败"}
+    return {"success": True, "status": "200",
+            "text": str((art.payload or {}).get("rewritten_text") or ""),
+            "message": "success"}

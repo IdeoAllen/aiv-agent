@@ -6,6 +6,7 @@
  */
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { PUBLISH_RULES, PUBLISH_LOADING, PUBLISH_BG } from '../api/m40';
 import { useFlow } from '../stores/flow';
 import { useJobs } from '../stores/jobs';
 import { useMedia } from '../stores/media';
@@ -143,7 +144,7 @@ function onTitleInput(e: Event) {
 
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>选择同步平台</h2></div>
-        <p class="u-hint">一期仅抖音链路可用；其余平台开关暂不生效，仅作占位。</p>
+        <p class="u-hint">可多选。{{ PUBLISH_RULES }}</p>
         <div class="u-row4">
           <div v-for="p in f.platforms" :key="p.id" class="u-thumb" :class="{ on: p.on }" @click="toggle(p)" style="text-align:center;padding:12px">
             <div class="ph" style="height:auto;font-size:20px">▶</div>
@@ -153,8 +154,8 @@ function onTitleInput(e: Event) {
         </div>
         <div class="u-btns" style="margin-top:16px">
           <button class="btn primary" :disabled="f.busy" @click="f.publish()">直接发布</button>
-          <span class="u-mini" v-if="f.busy">正在发布…</span>
-          <span class="u-mini" v-else>默认生成本地发布包，不自动上传</span>
+          <span class="u-mini" v-if="f.busy">{{ PUBLISH_LOADING }}</span>
+          <span class="u-mini" v-else>默认生成本地发布包，不自动上传 · {{ PUBLISH_BG }}</span>
         </div>
       </section>
     </div>

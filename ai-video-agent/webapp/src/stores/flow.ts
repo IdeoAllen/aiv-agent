@@ -72,11 +72,12 @@ export const useFlow = defineStore('flow', {
     cover: { template: '', bgSource: '形象封面', customBg: '', title1: '', title2: '',
              url: '', generated: false },
     // Step5
+    // 顺序逐字对齐 4.0 GET /video/publish/platforms/ 运行态实测（ADR-0033）
     platforms: [
       { id: 'douyin', name: '抖音', on: true, state: '未提交', open: true },
+      { id: 'kuaishou', name: '快手', on: false, state: '未提交', open: false },
       { id: 'shipinhao', name: '视频号', on: false, state: '未提交', open: false },
       { id: 'xiaohongshu', name: '小红书', on: false, state: '未提交', open: false },
-      { id: 'kuaishou', name: '快手', on: false, state: '未提交', open: false },
     ],
     templateSaveOpen: false, templateName: '', pipPickerOpen: false, subPickerOpen: false,
   }),

@@ -4,6 +4,7 @@
  *  能力不减（模板、字体、字幕、画中画、BGM、封面都在），但不堆砌、客户无压力。 */
 import { computed, ref } from 'vue';
 import { ANIMS, TITLE_KINDS, useFlow } from '../stores/flow';
+import { WORD_RUNNING, WORD_PROGRESS, WORD_DONE } from '../api/m40';
 import { useMedia } from '../stores/media';
 import MediaPlayer from '../components/MediaPlayer.vue';
 
@@ -66,7 +67,7 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
     <div class="u-col">
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>视频剪辑</h2>
-          <span class="state" :class="f.clip.clipping ? 'run' : ''">{{ f.clip.clipping ? '剪辑中…' : (f.clip.percent >= 100 ? '已完成' : '待剪辑') }}</span></div>
+          <span class="state" :class="f.clip.clipping ? 'run' : ''">{{ f.clip.clipping ? WORD_RUNNING : (f.clip.percent >= 100 ? WORD_DONE : '待剪辑') }}</span></div>
         <div class="u-tabs">
           <button :class="{ on: f.clip.tab === '模板剪辑' }" @click="setTab('模板剪辑')">模板剪辑</button>
           <button :class="{ on: f.clip.tab === '自定义剪辑' }" @click="setTab('自定义剪辑')">自定义剪辑</button>
@@ -117,7 +118,7 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
           <button class="btn ghost" @click="f.cancelRun()">取消剪辑</button>
         </div>
         <div class="u-progress" v-if="f.clip.clipping || f.clip.percent > 0"><i :style="{ width: f.clip.percent + '%' }" /></div>
-        <div v-if="f.clip.clipping" class="u-meta"><span>剪辑中</span><span>{{ f.clip.percent }}%</span></div>
+        <div v-if="f.clip.clipping" class="u-meta"><span>{{ WORD_PROGRESS }}</span><span>{{ f.clip.percent }}%</span></div>
       </section>
     </div>
 

@@ -2,18 +2,28 @@
 /** Step1 · 提取文案：严格对标 4.0 的 source-row 形态（ADR-0031 / ADR-0032）。
  *  一个「抖音视频链接」输入框 + 一个「提取文案」按钮 → 文案直接进下方「文案内容」编辑区。
  *  调用链 1:1 复刻 4.0 getLink() → requestDouyinTextWithFallback()，界面零新增元素。 */
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useFlow } from '../stores/flow';
 import { useJobs } from '../stores/jobs';
+import { LOADING_REWRITE, LOADING_LEGAL, WORD_DONE, WORD_FAILED } from '../api/m40';
 
 const f = useFlow();
 const jobs = useJobs();
 
+/** 4.0 showLegalReviewStep()：改写成功后等待 3 秒「法务审核中」，再落到「完成」。 */
+const legalPending = ref(false);
+watch(() => jobs.stateOf('rewrite'), (st, prev) => {
+  if (st === 'succeeded' && prev !== 'succeeded') {
+    legalPending.value = true;
+    window.setTimeout(() => { legalPending.value = false; }, 3000);
+  }
+});
 const rewriteState = computed(() => {
   const st = jobs.stateOf('rewrite');
-  if (st === 'generating' || st === 'queued') return { text: '改写中', cls: 'run' };
-  if (st === 'failed') return { text: '需检查', cls: 'bad' };
-  if (st === 'succeeded') return { text: '已完成 · 法务审核中', cls: 'ok' };
+  if (st === 'generating' || st === 'queued') return { text: LOADING_REWRITE, cls: 'run' };
+  if (st === 'failed') return { text: WORD_FAILED, cls: 'bad' };
+  if (st === 'succeeded') return legalPending.value
+    ? { text: LOADING_LEGAL, cls: 'run' } : { text: WORD_DONE, cls: 'ok' };
   return { text: '待改写', cls: '' };
 });
 function openCompare() {
@@ -43,7 +53,7 @@ function savePersona() { f.persist(); f.personaOpen = false; f.say('人设信息
         <div class="u-h"><span class="bar" /><h2>文案内容</h2>
           <button class="act" @click="f.copy(f.sourceText || ' ')">复制原稿</button></div>
         <p class="u-mini u-tip">提取后可直接编辑，改写结果会覆盖当前内容</p>
-        <textarea v-model="f.sourceText" class="u-inp u-area" placeholder="粘贴或提取原文案" />
+        <textarea v-model="f.sourceText" class="u-inp u-area" placeholder="提取后这里会出现原文案，也可以直接在这里输入或修改文案" />
       </section>
     </div>
 
@@ -96,6 +106,7 @@ function savePersona() { f.persist(); f.personaOpen = false; f.say('人设信息
     <div class="u-modal wide">
       <div class="u-modal-h"><h3>查看改写前后的文案</h3><button @click="f.compareOpen = false">×</button></div>
       <div class="u-modal-b">
+        <p class="u-mini u-tip">左侧为最近一次改写前的原文，右侧为当前文案，可直接编辑，修改会自动同步</p>
         <div class="u-grid2">
           <div class="u-field"><label>改写前 · 原文</label><textarea v-model="f.sourceText" class="u-inp" style="min-height:230px" /></div>
           <div class="u-field"><label>改写后 · 当前文案</label><textarea v-model="f.rewritten" class="u-inp" style="min-height:230px" /></div>

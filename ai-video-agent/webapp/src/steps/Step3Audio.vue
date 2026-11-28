@@ -1,13 +1,44 @@
 <script setup lang="ts">
 /** ③ 成声（一次一事 · 渐进披露）
  *  常驻只留关键动作；声音参数收进「高级参数」弹层；服务配置统一去 /models。 */
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { EMOTIONS, useFlow } from '../stores/flow';
 import { useMedia } from '../stores/media';
 import MediaPlayer from '../components/MediaPlayer.vue';
+import {
+  getAlgorithmStatus, getAudioProgress, getVideoProgress,
+  WORD_RUNNING, WORD_PROGRESS,
+  SVC_AUDIO, SVC_VIDEO, SVC_STARTED, SVC_STOPPED, SVC_STARTING,
+} from '../api/m40';
 
 const f = useFlow();
+
+/** 4.0 home_service 页服务状态 + audio 页真实进度（ADR-0033）。 */
+const svcAudio = ref(SVC_STOPPED);
+const svcVideo = ref(SVC_STOPPED);
+const genPct = ref(0);
+let pollTimer = 0;
+
+function svcWord(v: string): string {
+  if (v === 'open') return SVC_STARTED;
+  if (v === 'opening' || v === 'loading') return SVC_STARTING;
+  return SVC_STOPPED;
+}
+onMounted(() => {
+  void getAlgorithmStatus().then(s => {
+    svcAudio.value = svcWord(String(s.v2_voice_status || ''));
+    svcVideo.value = svcWord(String(s.video_sync_status || ''));
+  }).catch(() => { /* 状态不可达时保持「未启动」，不伪装成功 */ });
+  pollTimer = window.setInterval(() => {
+    if (!f.busy) return;
+    void Promise.all([getAudioProgress(), getVideoProgress()]).then(([a, v]) => {
+      const active = a.status === 'generating' ? a : (v.status === 'generating' ? v : null);
+      if (active) genPct.value = Math.min(100, Number(active.data || 0));
+    }).catch(() => { /* 进度查询失败保持上次值 */ });
+  }, 800);
+});
+onUnmounted(() => window.clearInterval(pollTimer));
 const m = useMedia();
 const router = useRouter();
 const player = ref<HTMLAudioElement | null>(null);
@@ -60,7 +91,10 @@ function toggleVideoService() {
     <div class="u-col">
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>音频生成</h2>
-          <span class="state" :class="f.audioUrl ? 'ok' : ''">{{ f.audioUrl ? '已生成口播音频' : '待生成' }}</span></div>
+          <span class="state" :class="f.audioUrl ? 'ok' : (f.busy ? 'run' : '')">{{ f.busy ? '音频生成中' : (f.audioUrl ? '已生成口播音频' : '待生成') }}</span></div>
+        <div class="u-mini" style="margin-bottom:8px">{{ SVC_AUDIO }} {{ svcAudio }} · {{ SVC_VIDEO }} {{ svcVideo }}</div>
+        <div class="u-progress" v-if="f.busy && genPct > 0"><i :style="{ width: genPct + '%' }" /></div>
+        <div v-if="f.busy && genPct > 0" class="u-meta"><span>{{ WORD_RUNNING }} · {{ WORD_PROGRESS }}</span><span>{{ genPct }}%</span></div>
 
         <div class="u-field"><label>选择音色</label>
           <div class="u-row tight">

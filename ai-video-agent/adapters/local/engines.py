@@ -309,12 +309,12 @@ _LLM_GGUF = os.environ.get("AIV_LLM_GGUF", "").strip()
 def _http_json(url: str, payload: Optional[dict] = None,
                timeout: float = 3, headers: Optional[dict] = None) -> Optional[dict]:
     import urllib.request
-    req = urllib.request.Request(
-        url, data=(json.dumps(payload, ensure_ascii=False).encode("utf-8")
-                   if payload is not None else None),
-        headers=headers or {"Content-Type": "application/json"},
-        method="POST" if payload is not None else "GET")
     try:
+        req = urllib.request.Request(
+            url, data=(json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                       if payload is not None else None),
+            headers=headers or {"Content-Type": "application/json"},
+            method="POST" if payload is not None else "GET")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
     except Exception:
@@ -348,7 +348,10 @@ def local_llm_config() -> Optional[Dict[str, str]]:
         return None
 
     # ② OpenAI 兼容本地服务（llama.cpp server / LM Studio / vLLM，无常驻 Ollama）
-    if backend in ("auto", "openai"):
+    # 零配置发行包不主动探测本机常驻服务：只有部署方显式配置该 URL 才探测，
+    # 否则跳过，避免无谓的连接超时。
+    if backend in ("auto", "openai") and os.environ.get(
+            "AIV_LOCAL_LLM_OPENAI_URL", "").strip():
         d = _http_json(openai_url + "/v1/models")
         names = [str(m.get("id") or "") for m in ((d or {}).get("data") or [])]
         names = [n for n in names if n]
@@ -359,6 +362,11 @@ def local_llm_config() -> Optional[Dict[str, str]]:
         return None
 
     # ③ Ollama（当前开发机已验证路径）
+    # 空 URL 绝不能拼出 "/api/tags"：Request 构造会抛
+    # ValueError: unknown url type，导致 resolve_llm() 零配置下直接崩、点「改写」500。
+    # 零配置包不主动探测任何本地常驻服务，无显式配置时直接返回 None。
+    if not ollama_url:
+        return None
     d = _http_json(ollama_url + "/api/tags")
     names = [str(m.get("name") or "") for m in ((d or {}).get("models") or [])]
     names = [n for n in names if n]

@@ -1,0 +1,266 @@
+"""4.0 底层契约「真值」服务（ADR-0033 · 全量 1:1 复刻）。
+
+唯一职责：把 4.0 运行态实测到的原路径契约（/config/prompt/、/algorithm/status/、
+/audio/progress/、/video/.../progress/、模板/平台/账号）收敛到一处真源，
+供 `app/routers/m40_contract.py` 暴露。
+
+三条红线：
+1. 提示词 / 人设 / 平台等真值来自我方自有资产（rewrite.md / static_media），
+   不硬编码任何第三方安装路径，也不借用第三方资产名。
+2. 状态与进度来自本机真实 job / 引擎探测，绝不写死「已启动」「100%」。
+3. 响应结构逐字对齐 4.0 实测：{code:0, message:"success", data:...}。
+
+必要差异（在 ADR-0033 如实登记）：4.0 的模板 dirs/路径字段指向其安装目录，
+本产品是零配置独立包，返回自有 data/ 目录；不复制第三方绝对路径。
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import sqlite3
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from .. import config
+
+# 4.0 GET /video/publish/platforms/ 运行态实测真值（顺序/字段逐字一致）
+PLATFORMS = [
+    {"platform": "douyin", "name": "抖音"},
+    {"platform": "kuaishou", "name": "快手"},
+    {"platform": "shipinhao", "name": "视频号"},
+    {"platform": "xiaohongshu", "name": "小红书"},
+]
+
+_STATUS_CACHE: Dict[str, Any] = {}
+
+
+def _conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(config.DB_PATH), timeout=5)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def prompt_payload() -> Dict[str, str]:
+    """4.0 GET /config/prompt/ 真值：prompt1 逐字复刻。
+
+    4.0 实测 data.prompt1 首尾各带一个换行（raw 1775 字符，strip 后 1773）；
+    本产品按同样形态返回，保证连首尾空白也 1:1，而不只是「strip 后相同」。
+    prompt2 实测为空串（默认人设在前端硬编码，本产品同样放前端 PERSONA_DEFAULT）。
+    """
+    from adapters.local import rewrite
+    sys_p, _ = rewrite._load_prompt("rewrite.md")
+    return {"prompt1": "\n" + sys_p.strip() + "\n", "prompt2": ""}
+
+
+def _probe_tts() -> bool:
+    from adapters.local import engines
+    for need in ("sapi", "edge"):
+        try:
+            engines.detect(need=need)
+            return True
+        except Exception:
+            continue
+    return False
+
+
+def _probe_ffmpeg() -> bool:
+    if shutil.which("ffmpeg"):
+        return True
+    # 零配置发行包：bin/ffmpeg.exe 随包，位于发行包根（server/ 的同级）
+    for base in (config.ROOT / "bin", config.ROOT.parent / "bin"):
+        if (base / "ffmpeg.exe").is_file() or (base / "ffmpeg").is_file():
+            return True
+    return False
+
+
+def algorithm_status() -> Dict[str, str]:
+    """4.0 GET /algorithm/status/ 同款 7 字段，值来自本机真实探测（带缓存）。
+
+    我方只有一条内置自足链路：TTS（SAPI/edge）与 ffmpeg 合成。
+    v1_voice / v3_voice / video_pro 是我方不存在的服务，如实返回 close；
+    不为了「看起来全绿」硬编码 open。
+    """
+    if "data" in _STATUS_CACHE:
+        return dict(_STATUS_CACHE["data"])
+    tts = _probe_tts()
+    ff = _probe_ffmpeg()
+    data = {
+        "v1_voice_status": "close",
+        "v2_voice_status": "open" if tts else "close",
+        "v3_voice_status": "close",
+        "video_status": "open" if ff else "close",
+        "video_sync_status": "open" if ff else "close",
+        "video_pro_status": "close",
+        "current_video_type": "sync",
+    }
+    _STATUS_CACHE["data"] = dict(data)
+    return data
+
+
+def progress(stage: str, kind: str) -> Dict[str, Any]:
+    """4.0 /audio/progress/ 与 /video/meta_human_video/progress/ 真值。
+
+    status / percent 来自 jobs 表真实状态；url / srt 来自 projects 真实产物列。
+    绝不写死 done/100 —— 没有任务就如实返回 idle/0。
+    """
+    try:
+        conn = _conn()
+    except Exception:
+        return _empty_progress(kind)
+    try:
+        job = conn.execute(
+            "SELECT * FROM jobs WHERE stage=? ORDER BY created_at DESC LIMIT 1",
+            (stage,)).fetchone()
+        state = (job["state"] if job else "") or ""
+        pct = int(job["percent"] or 0) if job else 0
+        status = {"succeeded": "done", "generating": "generating",
+                  "queued": "generating", "failed": "failed"}.get(state, "idle")
+        url, srt = "", None
+        if job:
+            proj = conn.execute("SELECT * FROM projects WHERE id=?",
+                                (job["project_id"],)).fetchone()
+            if proj:
+                d = dict(proj)
+                if kind == "audio":
+                    url = str(d.get("audio_url") or "")
+                    srt = d.get("srt_url") or None
+                else:
+                    url = str(d.get("video_url") or "")
+        if status == "done" and pct < 100:
+            pct = 100
+        url = _abs_url(url)
+        if srt:
+            srt = _abs_url(str(srt))
+        if kind == "audio":
+            return {"status": status, "data": pct, "url": url or None,
+                    "srt": srt}
+        return {"status": status, "urlData": url or None, "data": pct}
+    except Exception:
+        return _empty_progress(kind)
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def _empty_progress(kind: str) -> Dict[str, Any]:
+    if kind == "audio":
+        return {"status": "idle", "data": 0, "url": None, "srt": None}
+    return {"status": "idle", "urlData": None, "data": 0}
+
+
+def _abs_url(u: str) -> str:
+    """4.0 返回完整 http URL；我方把同源相对路径补成真实可访问绝对地址。"""
+    if not u:
+        return ""
+    if u.startswith("http://") or u.startswith("https://"):
+        return u
+    if not u.startswith("/"):
+        u = "/" + u
+    return f"http://127.0.0.1:{config.PORT}{u}"
+
+
+def _state():
+    from ..routers import media as media_router
+    return media_router._load_state()
+
+
+def _save_state(st) -> None:
+    from ..routers import media as media_router
+    media_router._save_state(st)
+
+
+def config_get(key: str) -> Any:
+    """4.0 GET /config/?key=... 真值：未配置返回 null（4.0 实测 data:null）。"""
+    try:
+        cfg = _state().get("config") or {}
+        return cfg.get(key)
+    except Exception:
+        return None
+
+
+def config_set(payload: Dict[str, Any]) -> bool:
+    """4.0 POST /config/：真写入我方配置中心（不是空返回假成功）。"""
+    try:
+        st = _state()
+        cfg = st.setdefault("config", {})
+        if isinstance(payload, dict) and "key" in payload:
+            cfg[str(payload["key"])] = payload.get("value")
+        elif isinstance(payload, dict):
+            cfg.update({k: v for k, v in payload.items()
+                        if k not in ("key", "value")})
+        _save_state(st)
+        return True
+    except Exception:
+        return False
+
+
+def storage_path() -> Dict[str, Any]:
+    """4.0 GET /config/storage_path/ 同款结构，路径指向本产品自有 data/。
+
+    不复制 4.0 的安装目录绝对路径（零配置独立包红线 / release_check HARD）。
+    """
+    base = config.DATA_DIR
+    names = {
+        "background_music_dir": "背景音乐", "ref_audio_dir": "参考音频",
+        "assets_dir": "画中画素材库", "metahuman_video_dir": "数字人视频",
+        "clip_video_dir": "剪辑视频", "cover_image_dir": "封面图片",
+        "temp_dir": "临时文件",
+    }
+    return {"path_config_file": str(base / "path.json"),
+            "storage_dir": str(base),
+            "raw": {"storage_dir": str(base)},
+            "dirs": {k: str(base / v) for k, v in names.items()}}
+
+
+def _template_item(tid: str, name: str, typ: str) -> Dict[str, Any]:
+    rel = "\\template\\" + tid
+    ext = "mp4" if typ == "video" else "png"
+    return {
+        "template_id": tid, "template_info": rel, "name": name, "type": typ,
+        "preview_path": "", "preview_mime": f"{typ}/{ext}",
+        "template_preview_url": "", "templatePath": rel,
+        "templateName": name,
+    }
+
+
+def _pack(items: list) -> Dict[str, Any]:
+    return {"items": items, "total": len(items), "page": 1,
+            "page_size": 10, "pages": 1, "has_prev": False,
+            "has_next": False, "template_mode": "pack", "market": "cn",
+            "template_dir": "", "info_path": ""}
+
+
+def clip_templates() -> Dict[str, Any]:
+    """4.0 /video/clip_template/info/ 同款结构，items 来自我方自有模板真源。"""
+    try:
+        templates = _state().get("templates") or []
+    except Exception:
+        templates = []
+    items = [_template_item("aiv.video." + str(t.get("id")),
+                            str(t.get("name") or ""), "video")
+             for t in templates]
+    return _pack(items)
+
+
+def cover_templates() -> Dict[str, Any]:
+    """4.0 /cover/template/info/ 同款结构，items 来自随包真实封面模板文件。"""
+    d = config.APP_DIR / "static_media" / "cover_templates"
+    files: list[Path] = []
+    if d.is_dir():
+        files = sorted(p for p in d.iterdir()
+                       if p.is_file() and p.suffix.lower() in
+                       (".png", ".jpg", ".jpeg", ".webp"))
+    items = [_template_item("aiv.image." + p.stem, p.stem, "image")
+             for p in files]
+    return _pack(items)
+
+
+def platforms() -> Dict[str, Any]:
+    return {"market": "cn", "platforms": [dict(x) for x in PLATFORMS]}
+
+
+def accounts() -> list:
+    """4.0 实测 data: []（账号在发布时由浏览器登录态管理，不预置）。"""
+    return []
