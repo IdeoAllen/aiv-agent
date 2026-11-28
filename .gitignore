@@ -23,6 +23,8 @@ Thumbs.db
 # ---- 运行期数据（本机账号库、历史项目、上传素材、推理产物）----
 ai-video-agent/data/
 AIAgent-clone/user_data/
+# 本机加密凭证（BYOK / 激活码 / 内置 Key）：即使 -f 强加也不得入库
+**/keystore.json
 工程底座/会话素材/
 **/临时文件/
 *.db

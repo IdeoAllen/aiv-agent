@@ -66,3 +66,22 @@ ADR-0033 交付「完整可用版」后，成哥问「什么样的 key？」并�
 - 验证：离线 14/14 PASS（含 keystore 走火山时返回新型号、环境变量覆盖、包内 runtime 导入）；
   三门禁 PASS（HARD 0 / WARN 4 未增）；diff 纯 2+/1-，开发态与交付态字节一致。
 - 仍不改界面：配置页只有百炼 APP_KEY 输入框，火山 Key 走 keystore / builtin 三元组注入。
+## 实机接入与开会前验证（2026-11-28 14:05）
+- 用户提供一把 `sk-` Key。实测：百炼 `qwen-plus` HTTP 200 正常出字；火山方舟返回 401
+  `The API key format is incorrect` → 判定为**阿里百炼 Key**，非火山 Key（两者格式不同）。
+- 已用发行包自带 `runtime/python.exe` + `AIV_DATA_DIR=<包>/data` 写入加密 keystore
+  `api_key.dashscope`。Fernet 加密、明文不落盘；`.gitignore` 补 `**/keystore.json`
+  防止 `git add -f` 误带。配置页 APP_KEY 保持空白（刻意避免明文进 `state.json`）。
+- `启动.bat` 与 `叙影.exe` 的 `main.cjs` 均把 `AIV_DATA_DIR` 指向包内 `data/`，
+  当前 8765 进程同路径 → **写入即生效，无需重启**；`llm_byok()` / `resolve_llm()`
+  均解析到 `dashscope / qwen-plus`。
+- **端到端真实改写 PASS（两条链路分别验证）**：
+  ① 4.0 契约 `POST /text/rewrite/`（smart + 人设）→ HTTP 200 / 6.7s / `success:true` /
+     187 字真实改写，开头「你敢信吗…」为 prompt1 黄金三秒、人设套用「老板娘 / 主厨」；
+  ② 前端实际路径 `POST /api/jobs`（`from_stage=rewrite`）→ scheduler `_stage_params` →
+     `rewrite.run()` → 6.1s / 169 字真实改写，隔离实例 7/7 PASS（`%TEMP%` 独立 data，
+     不碰用户 app.db；只等 rewrite 产物即停服务）。
+  两条均非回显、非规则引擎假文案。
+- **分发安全**：`build_release.py` 的 `SKIP_NAMES` 含 `data`，重建时只放 `.gitkeep`，
+  故重新构建的客户包**不含此 Key**；当前这个包带个人 Key，不要直接分发给客户。
+- 明文 Key 不写入任何文档 / 仓库 / 日志；开发态 keystore（含 11-25 历史授权）未改动。
