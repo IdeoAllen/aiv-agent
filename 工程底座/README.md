@@ -75,7 +75,7 @@
 | 业务流程（5 章） | `ai-video-agent\webapp\src\steps\`、`stores\flow.ts` |
 | 音频服务源码 | `工程底座\src-tts\` |
 | 成片调度 | `工程底座\run_talk.py` |
-| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.8 / ADR-0040） |
+| 能力真值表 | `ai-video-agent\adapters\contracts\capabilities.json`（66 = wired 59 / ui_only 2 / display 4 / local 1，v1.8 / ADR-0041） |
 | 零配置运行时 | 发行包 `bin\ffmpeg` + `runtime\` |
 
 ⚠️ **诚实边界**：生产段已通；**P0 数据闭环**（`stage_metrics` 快照 + `/api/metrics` 只读，
@@ -190,3 +190,8 @@
 `<ARK_API_KEY>` 会**先真实鉴权再写入**加密 keystore 的 `api_key.volcengine`，无效 Key
 一律拒绝（keystore 不变）；`--check` 只验不写；`--rollback --yes` 只删火山 Key、先备份。
 产品默认「火山优先、百炼兜底」，拿到有效 Key 一分钟内生效、无需重启、无需改代码。
+
+
+**交付终态核验（`ADR-0041`，11-28 20:00）**：功能层收口后不再新增功能（**代码 / 界面零改动**），只闭合「代码在磁盘、窗口跑旧进程」。真实交付包在 8765 端口 **62 项只读核验 62/62 PASS**（业务环 P3 生效 / 15 条 4.0 原契约 / 两组闭环指标 / 零配置种子 / 双 UI / 真值表 v1.8 / 两态字节一致），全站 83 项 100%、三门禁 PASS。产出 `ai-video-agent\docs\完整可用版本_开会用核验表_20261128.md`（开会用：启动方式 / 账号 / 功能真值 / 演示脚本 / 边界）。
+
+> ⚠️ 工具会话无法持久驻留 `叙影.exe` 原生窗口（三种启动方式实测均被清理），**需手动双击一次** `工程底座\发行包\爆款口播智能体\叙影.exe`，窗口会自己拉起最新后端；默认账号 `review_v9 / ReviewV9!2026`。这是 ADR-0028 定的唯一正式入口，双击一次即可，勿据此判断产品未就绪。
