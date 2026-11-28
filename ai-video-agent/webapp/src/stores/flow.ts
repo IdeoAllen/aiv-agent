@@ -8,6 +8,7 @@ import {
   getLinkParams, requestDouyinTextWithFallback,
   LOADING_EXTRACT, ERR_EMPTY_LINK, ERR_OPERATION,
 } from '../api/douyin';
+import { getVideoProgress } from '../api/m40';  // ADR-0036 真实进度逐帧
 import { useJobs } from './jobs';
 import { useMedia } from './media';
 import { useSession } from './session';
@@ -271,7 +272,10 @@ export const useFlow = defineStore('flow', {
     },
     resetRewrite() { this.rewritten = ''; this.say('已重置改写结果'); },
     async genTitles() {
-      await this.save({ rewritten_text: this.rewritten });
+      // ADR-0036：4.0 标题类型（二字/四字/短句/长句）随 meta 提交
+      const meta = { ...this.metaObj(), titleKind: this.titleKind };
+      await this.save({ rewritten_text: this.rewritten,
+                        meta: JSON.stringify(meta) });
       await this.runTo('title');
       window.setTimeout(() => void this.load(this.pid), 1200);
     },
@@ -315,8 +319,21 @@ export const useFlow = defineStore('flow', {
     },
     async startClip() {
       this.clip.clipping = true; this.clip.percent = 0;
+      // ADR-0036：4.0 videoClip「正在·进度 N%」逐帧——优先读真实契约
+      // （scheduler 心跳推进 jobs.percent 的中间帧），契约不可达才回落
+      // 节奏动画，保证离线示例不卡死。绝不写死完成。
+      let liveSeen = false;
       const timer = window.setInterval(() => {
-        this.clip.percent = Math.min(96, this.clip.percent + 3);
+        void getVideoProgress().then(pr => {
+          const raw = Number(pr?.data || 0);
+          if (pr?.status === 'generating' && raw > 0) {
+            liveSeen = true;
+            this.clip.percent = Math.min(96, Math.max(this.clip.percent, raw));
+          }
+        }).catch(() => { /* 契约不可达，回落节奏 */ });
+        if (!liveSeen) {
+          this.clip.percent = Math.min(96, this.clip.percent + 3);
+        }
         if (this.clip.percent >= 96) window.clearInterval(timer);
       }, 400);
       try {
@@ -324,6 +341,10 @@ export const useFlow = defineStore('flow', {
         // 样式只在偏离默认时提交，未改动时 editor 回落默认 ASS，
         // 默认产物逐字不变；不接实的控件见 capabilities.json。
         const styleChanged = JSON.stringify(this.style) !== JSON.stringify(STYLE_DEFAULTS);
+        // ADR-0036：4.0 videoClip 逐帧控件全量提交（此前只提交 8 项，
+        // 顶部标题/画中画/动效/模板/上传视频/剪辑方式全被漏掉 → 空转）。
+        const tpl = (this.media.state.templates || [])
+          .find((t: any) => t.id === this.clip.template);
         const meta = { ...this.metaObj(), clip: {
           bgmOn: this.clip.bgmOn, bgmUrl: this.clip.bgmUrl,
           bgmVol: this.clip.bgmVol,
@@ -337,6 +358,20 @@ export const useFlow = defineStore('flow', {
           // 仅当用户确实改过 SRT 才提交全文，默认仍用 ASR 原件
           subtitleText: this.subtitleText !== this.subtitleOriginal
             ? this.subtitleText : '',
+          tab: this.clip.tab,
+          templateExtra: (tpl && (tpl as any).extra) ? (tpl as any).extra : {},
+          videoUrl: this.clip.videoUrl || '',
+          mode: this.clip.mode,
+          anim: this.style.anim || '',
+          showTitle: this.clip.showTitle,
+          title1: this.clip.title1 || '', title2: this.clip.title2 || '',
+          titleStart: this.clip.titleStart || 0,
+          titleDuration: this.clip.titleDuration || 0,
+          titleCenter: this.clip.titleCenter,
+          fxStyle: { ...this.style },
+          pipUrl: this.clip.pipUrl || '',
+          pipX: this.clip.pipX, pipY: this.clip.pipY,
+          pipW: this.clip.pipW, pipH: this.clip.pipH,
         } };
         await this.save({ titles_json: JSON.stringify(this.titles),
                           meta: JSON.stringify(meta) });
@@ -351,8 +386,14 @@ export const useFlow = defineStore('flow', {
       // ADR-0018：封面两行标题控件随 meta 提交，否则永远只取 titles[0]/[1]。
       // 留空时提交空串 → editor 回落自动标题，默认产物不变；
       // 输入框 placeholder 展示 titles[0]，不再写进 state 冒充用户输入。
+      // ADR-0036：4.0 coverMake 模板底图/自定义背景/文字样式全量提交
       const meta = { ...this.metaObj(), cover: {
-        title1: this.cover.title1, title2: this.cover.title2 } };
+        title1: this.cover.title1, title2: this.cover.title2,
+        template: this.cover.template || '',
+        bgSource: this.cover.bgSource || '形象封面',
+        customBg: this.cover.customBg || '',
+        style: { ...this.style },
+      } };
       await this.save({ titles_json: JSON.stringify(this.titles),
                         meta: JSON.stringify(meta) });
       await this.runTo('cover');
@@ -367,8 +408,11 @@ export const useFlow = defineStore('flow', {
                         topics_json: JSON.stringify(this.topics) });
       // 真实发布：meta.auto_publish=true → publisher stage 打开持久化浏览器
       // 自动上传抖音（登录一次后免扫码）。完成后关掉开关，避免后续链路弹窗。
+      // ADR-0036：把用户勾选的平台如实带入发布包（不承诺多平台真发）
       const meta = { ...(this.proj.meta ? JSON.parse(this.proj.meta) : {}),
-                     auto_publish: true };
+                     auto_publish: true,
+                     platforms: this.platforms.filter(x => x.on)
+                       .map(x => ({ id: x.id, name: x.name })) };
       await this.save({ meta: JSON.stringify(meta) });
       for (const p of this.platforms.filter(x => x.on)) p.state = '发布中…';
       try {

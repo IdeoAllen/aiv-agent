@@ -21,6 +21,17 @@ from pathlib import Path
 W, H = 1080, 1920
 
 
+# ADR-0036：4.0 coverMake 的「二字/四字/短句/长句标题」是封面
+# drawTextSettings 排版预设，不是 LLM 生成类型（取证：4.0
+# dist/assets/coverMake-*.js 的 templateOptions）。字号/行数/y 坐标逐字照抄。
+TITLE_KIND_LAYOUT = {
+    "二字标题": {"size": 250, "lines": 1, "y": [800], "x": [0]},
+    "四字标题": {"size": 250, "lines": 2, "y": [645, 944], "x": [-14, 0]},
+    "短句短标题": {"size": 130, "lines": 2, "y": [748, 920], "x": [-14, 0]},
+    "长句长标题": {"size": 115, "lines": 2, "y": [748, 896], "x": [-14, 0]},
+}
+
+
 def _font(size: int, fonts_dir: str):
     from PIL import ImageFont
     candidates = [
@@ -72,13 +83,23 @@ def main() -> int:
     video = p.get("video") or ""
     ffmpeg = p.get("ffmpeg") or "ffmpeg"
     fonts_dir = p.get("fonts_dir") or ""
+    # ADR-0036：4.0 coverMake 页模板底图 / 自定义背景 / 文字样式
+    bg_image = p.get("bg_image") or ""
+    style = p.get("style") or {}
+    title_kind = str(p.get("title_kind") or "").strip()
 
     t0 = time.time()
     try:
         from PIL import Image, ImageDraw, ImageFilter
 
         frame = None
-        if video and Path(video).is_file():
+        # 4.0 封面：用户选了模板/自定义背景就用它，否则回落成片首帧
+        if bg_image and Path(bg_image).is_file():
+            try:
+                frame = Image.open(bg_image).convert("RGB")
+            except Exception:
+                frame = None
+        if frame is None and video and Path(video).is_file():
             tmp = str(Path(out_png).with_suffix(".frame.jpg"))
             if _grab_frame(video, tmp, ffmpeg):
                 try:
@@ -112,28 +133,69 @@ def main() -> int:
         bg = Image.composite(shade, bg, grad.resize((W, H)))
 
         draw = ImageDraw.Draw(bg)
-        # 主标题：黄 + 黑描边，居中偏下
-        f1 = _font(104, fonts_dir)
-        f2 = _font(64, fonts_dir)
-        y1, y2 = int(H * 0.60), int(H * 0.78)
+        # 主标题：默认黄 + 黑描边（历史一致）；用户改过 style 则套用
+        def _rgb(key, default):
+            v = str(style.get(key) or "").lstrip("#")
+            if len(v) == 6 and all(c in "0123456789abcdefABCDEF" for c in v):
+                return (int(v[0:2], 16), int(v[2:4], 16), int(v[4:6], 16))
+            return default
+        c1 = _rgb("color", (255, 210, 76))
+        c2 = (255, 255, 255)
+        # ADR-0036：命中 4.0 封面标题类型预设时，用复刻对象的字号/行数/
+        # 坐标（白字 + 黑阴影 8/10 + 无描边）；未命中保持历史黄字排版，
+        # 保证「不改动任何控件」时产物逐字不变。
+        layout = TITLE_KIND_LAYOUT.get(title_kind)
+        if layout:
+            fs1 = layout["size"]
+            f1 = _font(fs1, fonts_dir)
+            f2 = _font(fs1, fonts_dir)
+            y1 = layout["y"][0]
+            y2 = layout["y"][1] if len(layout["y"]) > 1 else y1
+            x1 = layout["x"][0]
+            x2 = layout["x"][1] if len(layout["x"]) > 1 else 0
+            c1 = _rgb("color", (255, 255, 255))
+            c2 = c1
+            ow = 0
+            single = layout["lines"] == 1
+        else:
+            try:
+                fs1 = max(24, min(int(style.get("size") or 104), 200))
+            except (TypeError, ValueError):
+                fs1 = 104
+            f1 = _font(fs1, fonts_dir)
+            f2 = _font(max(20, int(fs1 * 0.62)), fonts_dir)
+            y1, y2 = int(H * 0.60), int(H * 0.78)
+            x1, x2 = 0, 0
+            single = False
 
-        def _text_center(y, text, font, fill, stroke_w):
+        def _text_center(y, text, font, fill, stroke_w, xoff=0, shadow=False):
             if not text:
                 return
             bbox = draw.textbbox((0, 0), text, font=font,
                                  stroke_width=stroke_w)
             tw = bbox[2] - bbox[0]
-            x = max(24, (W - tw) // 2)
+            x = max(24, (W - tw) // 2 + xoff)
+            if shadow:
+                draw.text((x + 8, y + 10), text, font=font, fill=(0, 0, 0))
             draw.text((x, y), text, font=font, fill=fill,
                       stroke_width=stroke_w, stroke_fill=(0, 0, 0))
 
-        _text_center(y1, title1[:16], f1, (255, 210, 76), 8)
-        _text_center(y2, title2[:22], f2, (255, 255, 255), 5)
+        if not layout:
+            try:
+                ow = max(0, min(int(style.get("outlineW") if style else 8), 20))
+            except (TypeError, ValueError):
+                ow = 8
+        _text_center(y1, title1[:16], f1, c1, ow, x1, bool(layout))
+        if not single:
+            _text_center(y2, title2[:22], f2, c2,
+                         max(0, ow - 3), x2, bool(layout))
 
         Path(out_png).parent.mkdir(parents=True, exist_ok=True)
         bg.save(out_png, "PNG")
         print(json.dumps({"ok": True, "png": out_png,
                           "w": W, "h": H, "used_frame": frame is not None,
+                          "title_kind": title_kind,
+                          "title_kind_layout": layout or None,
                           "elapsed_sec": round(time.time() - t0, 1)},
                          ensure_ascii=False))
         return 0

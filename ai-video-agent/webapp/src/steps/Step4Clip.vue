@@ -94,8 +94,8 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
           <div class="u-field"><label>字幕动效</label><select v-model="f.style.anim" class="u-inp" @change="f.persist()"><option v-for="a in ANIMS" :key="a">{{ a }}</option></select></div>
         </div>
         <div style="font-size:11px;opacity:.6;line-height:1.6;margin:0 0 12px">
-          参与出片：视频质量、字幕、字幕样式、背景音乐与音量、封面两行标题。
-          界面保留项（暂不生效）：剪辑方式、字幕动效、顶部标题、画中画、模板剪辑。
+          参与出片：视频质量、字幕、字幕样式、背景音乐与音量、封面两行标题；
+          剪辑方式、字幕动效、顶部标题、画中画、模板剪辑、上传视频、封面模板与背景均真实进入成片。
         </div>
 
         <div class="u-sec">合成内容</div>

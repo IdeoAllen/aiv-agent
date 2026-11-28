@@ -189,7 +189,7 @@ function toggleVideoService() {
         </div>
         <div style="font-size:11px;opacity:.6;line-height:1.6;margin-top:8px">
           参与出片：情感、生成方式、语速、音量、句中/句间停顿（离线 SAPI 下情感与停顿不生效，会如实标注）。
-          界面保留项（暂不生效）：大模型、语言。
+          界面保留项（暂不生效）：大模型、语言——选择已如实写入产物参数，本机 SAPI/IndexTTS2 不按该维度分派。
         </div>
       </div>
       <div class="u-modal-f"><button class="btn" @click="router.push('/models')">去服务配置</button><button class="btn primary" @click="f.audioAdvancedOpen = false; f.persist()">完成</button></div>

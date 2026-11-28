@@ -400,14 +400,77 @@ class Scheduler:
         finally:
             self._busy = None
 
+    # ---------- ADR-0036：4.0「正在·进度 N%」真实中间帧 ----------
+    _HB_EXPECT = {"tts": 10.0, "avatar": 40.0, "editor": 25.0,
+                 "cover": 6.0, "publisher": 30.0}
+
+    def _start_heartbeat(self, job_id, stage, mode):
+        """长耗时 stage 在 generating 期间按真实耗时推进 percent（封顶 92）。
+
+        独立 sqlite 连接 + daemon 线程；任何异常静默，绝不影响出片。
+        返回 (stop_event, thread) 或 None（不启用时）。
+        """
+        if mode == "example" or stage not in self._HB_EXPECT:
+            return None
+        import sqlite3 as _sq
+        import threading as _th
+        stop = _th.Event()
+        expect = self._HB_EXPECT[stage]
+
+        def _tick():
+            import time as _t
+            t0 = _t.time()
+            try:
+                conn = _sq.connect(str(config.DB_PATH), timeout=5)
+            except Exception:
+                return
+            try:
+                while not stop.wait(0.6):
+                    el = _t.time() - t0
+                    pct = min(92.0, 6.0 + el / expect * 86.0)
+                    try:
+                        conn.execute(
+                            "UPDATE jobs SET percent=? WHERE id=? AND state='generating'",
+                            (round(pct, 1), job_id))
+                        conn.commit()
+                    except Exception:
+                        return
+            finally:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+        th = _th.Thread(target=_tick, daemon=True)
+        try:
+            th.start()
+        except Exception:
+            return None
+        return (stop, th)
+
+    @staticmethod
+    def _stop_heartbeat(hb):
+        if not hb:
+            return
+        try:
+            hb[0].set()
+        except Exception:
+            pass
+
     def _execute(self, job_id, stage, project_id, decision, params, mode) -> Dict[str, Any]:
-        if mode == "example":
-            from . import example_runner
-            return example_runner.execute(ctx=self._ctx(job_id, stage, project_id, params),
-                                          stage=stage, project_id=project_id,
-                                          step_ms=self.step_ms, sleep=self.sleep,
-                                          emit=lambda **kw: self._emit_stage(job_id, stage, **kw))
-        return self.executor(self._ctx(job_id, stage, project_id, params), decision)
+        hb = self._start_heartbeat(job_id, stage, mode)
+        try:
+            if mode == "example":
+                from . import example_runner
+                return example_runner.execute(
+                    ctx=self._ctx(job_id, stage, project_id, params),
+                    stage=stage, project_id=project_id,
+                    step_ms=self.step_ms, sleep=self.sleep,
+                    emit=lambda **kw: self._emit_stage(job_id, stage, **kw))
+            return self.executor(self._ctx(job_id, stage, project_id, params),
+                                 decision)
+        finally:
+            self._stop_heartbeat(hb)
 
     def _ctx(self, job_id, stage, project_id, params) -> Dict[str, Any]:
         proj = self.conn.execute("SELECT * FROM projects WHERE id=?",
@@ -525,7 +588,11 @@ class Scheduler:
                       "pause_in_sentence": audio.get("pauseIn", 0),
                       "pause_between_sentences": audio.get("pauseBetween", 0),
                       "tts_generate_type": "pro" if mode == "逐句生成" else "direct",
-                      "tts_speed": audio.get("speed", 1.0)}
+                      "tts_speed": audio.get("speed", 1.0),
+                      # ADR-0036：4.0 audio「大模型 / 语言」控件（如实标注，
+                      # 本机 SAPI/IndexTTS2 不按 MiniMax 维度分派，不伪装）。
+                      "tts_model": audio.get("model") or "",
+                      "tts_lang": audio.get("lang") or "普通话"}
         elif stage == "avatar":
             meta = _meta_dict(p)
             audio = meta.get("audio") or {}
@@ -554,7 +621,27 @@ class Scheduler:
                       "subtitle_text": clip.get("subtitleText") or "",
                       "quality": clip.get("quality") or "中档",
                       "bgm_volume": clip.get("bgmVol", 25),
-                      "voice_volume": clip.get("voiceVol", 100)}
+                      "voice_volume": clip.get("voiceVol", 100),
+                      # ADR-0036：4.0 videoClip 逐帧控件，此前 UI 有、
+                      # 后端零接收（ui_only 空转）。全部默认关闭/回落，
+                      # 未显式操作时成片与历史逐字一致。
+                      "tab": clip.get("tab") or "模板剪辑",
+                      "templateExtra": clip.get("templateExtra") or {},
+                      "videoUrl": clip.get("videoUrl") or "",
+                      "clip_mode": clip.get("mode") or "普通剪辑",
+                      "anim": clip.get("anim") or "",
+                      "showTitle": bool(clip.get("showTitle", False)),
+                      "title1": clip.get("title1") or "",
+                      "title2": clip.get("title2") or "",
+                      "titleStart": clip.get("titleStart", 0),
+                      "titleDuration": clip.get("titleDuration", 0),
+                      "titleCenter": bool(clip.get("titleCenter", True)),
+                      "fx_style": clip.get("fxStyle") or {},
+                      "pipUrl": clip.get("pipUrl") or "",
+                      "pipX": clip.get("pipX", 60),
+                      "pipY": clip.get("pipY", 60),
+                      "pipW": clip.get("pipW", 240),
+                      "pipH": clip.get("pipH", 135)}
         elif stage == "cover":
             titles = _titles_list(p)
             meta = _meta_dict(p)
@@ -563,7 +650,16 @@ class Scheduler:
             # titles[0]/[1]；用户填了才覆盖，留空则行为不变。
             params = {"titles": titles, "title": titles[0] if titles else "",
                       "title1": cover.get("title1") or "",
-                      "title2": cover.get("title2") or ""}
+                      "title2": cover.get("title2") or "",
+                      # ADR-0036：4.0 coverMake 模板底图/自定义背景/文字样式
+                      "cover_meta": {"template": cover.get("template") or "",
+                                     "bgSource": cover.get("bgSource") or "形象封面",
+                                     "customBg": cover.get("customBg") or ""},
+                      "cover_style": cover.get("style") or {},
+                      # ADR-0036：4.0 coverMake 标题类型是封面排版预设
+                      # （二字/四字/短句/长句 → 字号/行数/坐标），不是
+                      # LLM 生成类型；由 cover_worker 按复刻对象参数绘制。
+                      "title_kind": meta.get("titleKind") or ""}
         elif stage == "publisher":
             # 发布器读的是 titles/topics；此前误传 titles_json/topics_json，
             # 导致发布包与真实发布的标题、话题全为空（v10 修复）。
@@ -571,7 +667,10 @@ class Scheduler:
             titles = _titles_list(p)
             params = {"titles": titles, "topics": _topics_list(p),
                       "title": titles[0] if titles else "",
-                      "auto_publish": bool(meta.get("auto_publish"))}
+                      "auto_publish": bool(meta.get("auto_publish")),
+                      # ADR-0036：4.0 release「选择同步平台·可多选」——
+                      # 把用户勾选的平台如实带入发布包（不承诺多平台真发）。
+                      "platforms": meta.get("platforms") or []}
         return params
 
     def _input_hash(self, project_id, stage, decision, params) -> str:

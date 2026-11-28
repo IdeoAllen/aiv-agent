@@ -177,6 +177,10 @@ def run(ctx: dict) -> Artifacts:
                           created_at=_now()),
         payload={
             "voice_id": r.get("voice"),
+            # ADR-0036：4.0 audio「大模型 / 语言」控件如实标注。本机
+            # SAPI 不按 MiniMax 维度分派，这里只记录选择、不伪装已生效。
+            "tts_model": str(params.get("tts_model") or ""),
+            "tts_lang": str(params.get("tts_lang") or "普通话"),
             "engine": r.get("engine") or "sapi-local + ffmpeg pcm_s16le",
             "engine_source": "online" if is_online else "local",
             "network": is_online,

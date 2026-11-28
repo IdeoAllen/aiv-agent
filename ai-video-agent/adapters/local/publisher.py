@@ -91,6 +91,17 @@ def run(ctx: dict) -> Artifacts:
 
     titles, topics = _titles(params), _topics(params)
     title = titles[0] if titles else ""
+    # ADR-0036：4.0 release「选择同步平台·可多选」——把用户勾选的平台
+    # 如实带入发布包。4.0 实测仅抖音可发，其余「暂未开放」，本产品同样
+    # 只真发抖音；这里只记录选择，不伪装成多平台已发布。
+    selected = params.get("platforms") or []
+    if isinstance(selected, str):
+        try:
+            selected = json.loads(selected)
+        except Exception:
+            selected = []
+    platform_names = [str(x.get("name") or x.get("id") or "")
+                      for x in selected if isinstance(x, dict)]
     import os
     data_dir = Path(os.environ.get("AIV_DATA_DIR") or
                     Path(__file__).resolve().parents[2] / "data")
@@ -115,6 +126,9 @@ def run(ctx: dict) -> Artifacts:
                      "published": False, "dry_run": True,
                      "title": title, "topics": topics,
                      "package": pkg_path,
+                     "platforms": platform_names,
+                     "platform_note": ("多平台选择已记录；当前仅抖音支持真发，"
+                                       "其余平台暂未开放" if len(platform_names) > 1 else ""),
                      "hint": "到第⑤步点「发布」打开浏览器自动上传",
                      "auto_publish_requirements": {
                          "login": "首次需人工扫码登录抖音创作者中心，登录态保存在 data/chrome_profile",
@@ -139,4 +153,5 @@ def run(ctx: dict) -> Artifacts:
         metadata=Metadata(stage=stage, created_at=_now()),
         payload={"engine": "playwright+douyin", "real": True,
                  "published": True, "title": title, "topics": topics,
+                 "platforms": platform_names,
                  "step": r.get("step"), "profile": profile_dir})

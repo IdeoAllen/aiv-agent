@@ -467,13 +467,25 @@ def resolve_llm() -> Optional[Dict[str, str]]:
 
 
 def cover(*, out_png: str, title1: str = "", title2: str = "",
-          video: Optional[str] = None, timeout: int = 120) -> Dict[str, Any]:
-    """真实封面渲染（Pillow + 成片首帧）。"""
+          video: Optional[str] = None, timeout: int = 120,
+          bg_image: Optional[str] = None,
+          style: Optional[dict] = None,
+          title_kind: str = "") -> Dict[str, Any]:
+    """真实封面渲染（Pillow + 成片首帧 / 4.0 模板底图 / 自定义背景）。
+
+    ADR-0036：bg_image 为 4.0 coverMake「封面底图选择 / 自定义背景」的
+    本机路径；style 为共用文字样式（颜色/描边/阴影/字号/字体）。
+    两者均可选，缺省时行为与历史逐字一致。
+    ADR-0036：title_kind 为 4.0 coverMake 标题类型排版预设（封面文字
+    字号/行数/坐标），由 cover_worker 按复刻对象参数绘制。
+    """
     eng = detect(need="pillow")
     return _call("cover_worker.py", {
         "out_png": out_png, "title1": title1, "title2": title2,
         "video": video or "", "ffmpeg": eng.ffmpeg,
         "fonts_dir": str(STATIC_MEDIA_DIR / "fonts"),
+        "bg_image": bg_image or "", "style": style or {},
+        "title_kind": title_kind or "",
     }, timeout, need="pillow")
 
 
