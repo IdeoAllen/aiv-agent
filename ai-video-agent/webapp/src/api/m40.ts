@@ -26,7 +26,7 @@ export const SVC_STARTING = '启动中';
 
 /** 4.0 release 页实测发布规则与 loading 真值。 */
 export const PUBLISH_RULES = '账号与发布规则：首次发布需在浏览器登录账号，后续无需登录；如需切换账号，请手动在浏览器内切换';
-export const PUBLISH_LOADING = '正在发布，请稍后';
+export const PUBLISH_LOADING = '正在发布，请稍后... 发布页会打开在电脑下方任务栏右侧，请手动点击查看';
 export const PUBLISH_BG = '可手动关闭此窗口，发布将在后台继续';
 
 export interface PromptPayload { prompt1: string; prompt2: string }

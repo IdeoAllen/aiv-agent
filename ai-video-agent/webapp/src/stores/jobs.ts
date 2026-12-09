@@ -29,7 +29,10 @@ export const useJobs = defineStore('jobs', {
     connect() {
       if (this._ws) return;
       this._ws = openWs((e) => {
-        if (e?.type === 'ProgressEvent' && e.project_ok !== false) {
+        // ADR-0117：多用户下后端已按 uid 分桶，这里再按 project_id 兜底过滤，
+        // 避免同一账号多项目并行时 A 项目的进度被 B 项目的事件覆盖。
+        const belongs = !e?.project_id || !this._project || e.project_id === this._project;
+        if (e?.type === 'ProgressEvent' && e.project_ok !== false && belongs) {
           const st = this.stages[e.stage];
           if (st) {
             st.state = e.state;
@@ -52,8 +55,8 @@ export const useJobs = defineStore('jobs', {
       for (const s of r.stages ?? []) this.stages[s.stage] = s;
       return r;
     },
-    async run(projectId: string, mode = 'normal', fromStage?: string) {
-      return post('/api/jobs', { project_id: projectId, mode, from_stage: fromStage });
+    async run(projectId: string, mode = 'normal', fromStage?: string, single = false) {
+      return post('/api/jobs', { project_id: projectId, mode, from_stage: fromStage, single });
     },
     async retry(jobId: string) { return post(`/api/jobs/${jobId}/retry`); },
     async cancel(jobId: string) { return post(`/api/jobs/${jobId}/cancel`); },

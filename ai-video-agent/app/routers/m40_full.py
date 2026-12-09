@@ -33,6 +33,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
 
 from .. import config
+from .. import identity
 from ..services import m40_full as s
 
 router = APIRouter(tags=["m40-full-contract"])
@@ -160,7 +161,7 @@ async def upload_file(file: UploadFile = File(...),
     name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", file.filename or "asset")
     if not name or name in (".", ".."):
         raise HTTPException(status_code=400, detail="非法文件名")
-    dest_dir = (config.UPLOADS_DIR / key).resolve()
+    dest_dir = (identity.uploads_dir() / key).resolve()
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest = (dest_dir / name).resolve()
     if dest_dir not in dest.parents:
@@ -172,7 +173,7 @@ async def upload_file(file: UploadFile = File(...),
     if not content:
         raise HTTPException(status_code=400, detail="空文件")
     dest.write_bytes(content)
-    rel = dest.relative_to(config.UPLOADS_DIR.resolve()).as_posix()
+    rel = dest.relative_to(identity.uploads_dir().resolve()).as_posix()
     return _ok({"path": str(dest), "url": "/media-uploads/" + rel,
                 "name": name, "size": len(content)})
 

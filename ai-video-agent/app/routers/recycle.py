@@ -17,7 +17,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .. import db
+from .. import db, identity
 from ..services import recycle_store
 
 router = APIRouter(prefix="/api/recycle", tags=["recycle"])
@@ -67,9 +67,11 @@ def run(body: RecycleIn = None):
         raise HTTPException(400, "min_snapshots 超出范围 1~1000")
     if len(b.title_prefix) > 40:
         raise HTTPException(400, "title_prefix 过长")
+    conn = _conn()
+    identity.assert_project(conn, b.source_project_id.strip())
     try:
         return recycle_store.recycle(
-            _conn(), source_project_id=b.source_project_id,
+            conn, source_project_id=b.source_project_id,
             platform=b.platform, min_snapshots=b.min_snapshots,
             title_prefix=b.title_prefix)
     except ValueError as e:

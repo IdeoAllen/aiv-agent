@@ -1,0 +1,1008 @@
+{
+  "title": "5.8 爆款口播智能体 · 真实示例地址全自动全流程验证",
+  "date": "2026-11-28",
+  "started_at": "2026-11-28T23:19:37",
+  "finished_at": "2026-11-28T23:19:50",
+  "isolated_port": 18774,
+  "isolated_data_dir": "C:\\Users\\43594\\AppData\\Local\\Temp\\reallink-e2e-aud98bf3\\data",
+  "isolated_db": "C:\\Users\\43594\\AppData\\Local\\Temp\\reallink-e2e-aud98bf3\\data\\app.db",
+  "log": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\真实链接全流程_隔离实例.log",
+  "package": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体",
+  "delivery_mode": "AIV_M40_DISABLE=1（交付态零依赖，不碰复刻对象）",
+  "demo": {
+    "share_text": "9.48 复制打开抖音，看看【卓霄科技乙的作品】全国Ai杀疯了都用这个东西来获客 # 实体 # A... https://v.douyin.com/0odHrt0pg5o/ 09/27 Hvs:/ d@N.Ji :5pm",
+    "url": "https://v.douyin.com/0odHrt0pg5o/",
+    "visible_copy": "全国Ai杀疯了都用这个东西来获客 # 实体 # A...",
+    "final_url": "https://www.douyin.com/video/7699917009567370559?previous_page=app_code_link",
+    "play_addr_hits": 0,
+    "auto_extract_ok": false,
+    "auto_extract_text": "",
+    "source_text_used": "全国Ai杀疯了都用这个东西来获客 # 实体 # A...",
+    "source_text_origin": "Step1 编辑器可见文案（提取被平台风控挡下）",
+    "step1_chain": {
+      "douyin": {
+        "code": 1,
+        "data": null,
+        "message": "视频文案提取失败（分离音轨失败）",
+        "success": false
+      },
+      "parse": {
+        "code": 0,
+        "data": "https://www.douyin.com/video/7699917009567370559?previous_page=app_code_link",
+        "success": true,
+        "status": "200"
+      },
+      "parse_cloud": {
+        "code": 0,
+        "data": "https://www.douyin.com/video/7699917009567370559?previous_page=app_code_link",
+        "success": true,
+        "status": "200"
+      },
+      "transcribe": {
+        "code": 1,
+        "data": null,
+        "message": "视频文案提取失败（分离音轨失败）",
+        "success": false
+      },
+      "empty_text": {
+        "code": 1,
+        "data": null,
+        "message": "请输入抖音视频链接",
+        "success": false
+      }
+    }
+  },
+  "summary": {
+    "PASS": 167,
+    "FAIL": 0,
+    "INFO": 10,
+    "total_checks": 167
+  },
+  "groups": {
+    "G0": {
+      "name": "隔离启动 / 零配置种子 / 交付态零依赖（不碰复刻对象）",
+      "items": [
+        {
+          "name": "交付包 runtime/python.exe 存在",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "隔离端口空闲且已选定",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "隔离 AIV_DATA_DIR 为临时目录",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "示例地址已固化为脚本常量（可一键复验）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "分享文本可见文案抽取非空且不含短链",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "隔离实例 uvicorn 30s 内就绪",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/health 200 + service=ai-video-agent",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "health.port = 隔离端口（无端口漂移）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "health.stages = 8 步线性流水线",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "health.ui 双 UI / 6 主题 / 单进程",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "交付态离线开关生效：m40.online()=False（不依赖/不触碰复刻对象）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "health 未暴露 self_check 字段（以离线开关子进程断言为准）",
+          "ok": true,
+          "info": true,
+          "detail": "['ok', 'service', 'port', 'schema_version', 'migrations', 'stages', 'mode', 'ui', 'legacy_ui']"
+        },
+        {
+          "name": "8765 现有窗口在线（只读快照已取，结束时复核）",
+          "ok": true,
+          "info": true,
+          "detail": "port=8765 service=ai-video-agent"
+        },
+        {
+          "name": "零配置默认账号已播种 review_v9(channel=account)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "零配置本地离线授权 active 已播种",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "4 张闭环表齐全（stage_metrics/publishes/publish_metrics/recycles）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "0007_recycle.sql 迁移已执行",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "_migrations 表 6 个迁移全部应用（0001/0003~0007，0002 已废止）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /openapi.json 200",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G1": {
+      "name": "示例地址 → Step1 4.0 原路径自动提取链路（真实联网 / 如实记录）",
+      "items": [
+        {
+          "name": "4 条 4.0 文案提取原路径全部注册",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "openapi 注册路径数 >= 90（ADR-0039 基线 96）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "4.0 fallback 调用顺序静态核对（主路径→解析→转写）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "4.0 两步解析兜底顺序（本地 parse → 云端 parse/cloud）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "getLinkParams 参数契约 = {text, source, activateCode, key_info}",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "解析服务无签名/指纹/反爬绕过关键字（合规红线）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "解析服务使用常规 GET 跟随重定向",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "短链可跟随重定向到抖音视频落地页",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "短链落地页 URL",
+          "ok": true,
+          "info": true,
+          "detail": "https://www.douyin.com/video/7699917009567370559?previous_page=app_code_link"
+        },
+        {
+          "name": "落地页播放地址字段命中数（0 = JS 风控壳）",
+          "ok": true,
+          "info": true,
+          "detail": "0"
+        },
+        {
+          "name": "落地页 HTML 头 80 字",
+          "ok": true,
+          "info": true,
+          "detail": "<html><head><meta charset=\"UTF-8\" /></head><body></body> <script> var glb;(glb=\""
+        },
+        {
+          "name": "POST /text/douyin/ 主路径 HTTP 200（4.0 契约：业务失败也 200）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "主路径响应含 code 字段（4.0 isSuccessResponse 判定依据）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "主路径失败：data 必须为空、message 必须非空（不塞假文案）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Step1 自动提取结果：如实失败",
+          "ok": true,
+          "info": true,
+          "detail": "视频文案提取失败（分离音轨失败）"
+        },
+        {
+          "name": "POST /text/douyin/parse/ 兜底① HTTP 200 + code 字段",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /text/douyin/parse/cloud/ 兜底② HTTP 200 + code 字段",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /text/douyin/transcribe/ 兜底③ HTTP 200 + code 字段",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "转写兜底未伪造文案（失败时 data 为空 / 成功时为纯文本）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "空 text → code=1 + 4.0 原文案「请输入抖音视频链接」",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "Step1 文案已确定（自动提取或 4.0 编辑器兜底），全自动继续下游",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "全自动下游输入文案来源",
+          "ok": true,
+          "info": true,
+          "detail": "Step1 编辑器可见文案（提取被平台风控挡下）"
+        }
+      ]
+    },
+    "G2": {
+      "name": "4.0 原路径契约 / 预制资产 / 双 UI / 品牌 / 能力真值表",
+      "items": [
+        {
+          "name": "15 条 4.0 原路径静态核对全部注册",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /video/publish/platforms/ 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "平台 id 含 douyin/shipinhao/kuaishou/xiaohongshu",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /config/prompt/ 200（4.0 提示词配置）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /version/ 200（4.0 版本信息）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /algorithm/status/ 200（4.0 算法状态）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /video/clip_template/info/ 200（4.0 剪辑模板）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /cover/template/info/ 200（4.0 封面模板）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/voices 200（预制音色）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/avatars 200（预制形象）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "交付包自带 44.1kHz 预制音色 WAV 物理存在",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "预制音色可经 /media 静态访问 200（中文名 URL 编码）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "工程版 SPA 入口 / 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "经典 4.0 皮肤 /classic/ 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "品牌 logo.svg 200（ADR-0026 唯一真源）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "web_dist/index.html 已构建",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "capabilities.json 版本 = 1.9（ADR-0042）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "capabilities.closed_loop.phase = P3",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "controls 66 条（59 wired 未动）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "shipinhao_publish 能力段已登记",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G3": {
+      "name": "输入端爆款拆解（P1）：分享文本 → 结构化 / 平台自动识别 / 不回存原文",
+      "items": [
+        {
+          "name": "拆解空文本 → 400（不静默造数据）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "拆解非法 input_kind → 400（白名单）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "source_url 超长 → 400（长度校验）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /api/inspirations 200（分享文本拆解）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "拆解返回 id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "示例地址自动识别 source_platform=douyin（不手工指定）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "source_url 仅登记不抓取（原样回显，无第三方全文）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "拆解产出 hook_text 含分享文本可见文案",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "拆解产出 keywords 命中「获客」（真实规则引擎）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "拆解产出 duration_sec > 0（按中文语速估算）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "raw_excerpt 是结构化大纲，不回存原文全文",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "suggestions.source_text 仅回传前端、不落 inspirations 表",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "suggestions 含 tts_emotion（可驱动音频情绪）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "reusable_template 自动生成（可复用模板）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/inspirations/health 200 + phase=P1",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PATCH /api/inspirations/{id} 写入可复用模板 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "可复用模板读回一致",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G4": {
+      "name": "建项目：示例地址落 douyin_url / Step1 文案落 source_text / 完整 meta",
+      "items": [
+        {
+          "name": "POST /api/projects 200（带完整 meta）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "项目返回 id",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "ADR-0042 回归：create_project 的 meta 列未静默丢弃",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "项目 source_text = Step1 文案（全自动下游输入，非写死示意）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "项目 voice_id / avatar_id 已保存",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "示例地址在 create_project 一次落库 douyin_url（4.0 Step1 save 同款）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PATCH 项目 douyin_url 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "示例地址读回一致（示例地址已贯穿项目数据）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "PATCH 只更新提交字段（不误清空 source_text）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "建带 project_id 的拆解（P1 输入端真实回连）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "回连拆解写入可复用模板 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/projects/{id} 200 + stages 8 项",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "projects.inspiration_id 已回连拆解",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "项目列表含源项目",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G5": {
+      "name": "8-stage 生产 + P0 数据闭环（stage_metrics 每 stage 一行）",
+      "items": [
+        {
+          "name": "POST /api/jobs（8-stage example）200 + ok",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "8 个 stage 全部 succeeded（无 failed / 无卡 queued）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "8 个 stage 各一行且名称齐全",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "每 stage result_json 非空（产物落盘）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "asr stage 产物含 srt（离线示意，非模型生成）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "tts stage 产物含 wav（离线示意，非模型生成）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "avatar stage 产物含 mp4（离线示意，非模型生成）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "editor stage 产物含 mp4（离线示意，非模型生成）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "cover stage 产物含 png（离线示意，非模型生成）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "stage_metrics 恰好 8 行（每 stage 一行，ADR-0029 判据）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/metrics/projects/{id} coverage.complete=True",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/metrics/summary 200（P0 只读）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/metrics/health 200 + phase=P0",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "publisher stage 参数真值带三平台勾选（_stage_params 一致）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "title stage 产物已回填 projects.titles_json（生产→项目贯通）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "publisher 参数 title/topics 取自生产产物（项目→发布贯通，非写死）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "publisher 参数 auto_publish 如实（false=发布单）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "源项目 source_text 未被生产覆盖（Step1 文案可追溯）",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G6": {
+      "name": "逐平台发布（ADR-0042）：HTTP publishes + 交付包 runtime 真实子进程",
+      "items": [
+        {
+          "name": "GET /api/publish-metrics/publishes 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "publishes 逐平台落库 3 行（抖音/视频号/快手，不合并）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "抖音 → package（真发通道已接通）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 → package（ADR-0042 不再 not_open）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "快手 → not_open（未接通如实标注，不伪造）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号行无「暂未开放」错误文案",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "逐平台发布标题 = 生产产物 titles[0]（生产→发布贯通）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 topics 与生产产物逐字一致（去 # 落库）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "dry_run=1（未替用户登录、未谎报真发）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "交付包 runtime 真实子进程 worker rc=0",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "worker stdout 输出 JSON 协议且 ok=True / 未谎报 published",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "发布单 schema = 4.0 publish(C) × N platforms",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "逐平台 3 份 4.0 C 发布单（顺序 抖音/视频号/快手）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "每份发布单 4.0 C 六字段齐全",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 C.platform=shipinhao",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 upload_url = 视频号助手真实发表页",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 connected=True（真发通道已接通）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 C.title = 生产产物标题（中文无乱码）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 C.video_file 中文路径无乱码",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号 C.topics / auto_publish 如实",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "抖音 connected=True / 快手 connected=False",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "发布单 JSON 物理落盘且可解析",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "by_platform 逐平台 3 行且全部 published=false（dry_run 红线）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "无勾选回落 4.0 默认抖音 1 行（回归）",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G7": {
+      "name": "效果回流（P2）→ 唯一键防覆盖 → 对标视图",
+      "items": [
+        {
+          "name": "录入抖音效果快照 T1 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "录入抖音效果快照 T2 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "录入视频号效果快照 200（ADR-0042 新通道回流）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "重复同一快照 → 422（唯一键防覆盖）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "缺必填 → 400（不静默造数据）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "效果快照共 3 行（抖音×2 + 视频号×1）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "视频号效果快照已落库",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/publish-metrics/benchmark 200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "对标视图含源项目（抖音 MAX views=78000 / snapshots=2）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/publish-metrics/health 200 + phase=P2",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "health publishes_rows=3 / publish_metrics_rows=3",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/metrics/benchmark 200（P0 对标只读）",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G8": {
+      "name": "对标榜首 → 再拆解（P3）→ 新项目 → 下一轮 8-stage 生产",
+      "items": [
+        {
+          "name": "GET /api/recycle/health 200 + phase=P3",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "初始无回收记录（隔离库干净）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET /api/recycle/leaderboard 200（真实榜，不造榜首）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "榜首含源项目（views=78000 / snapshots=2）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "榜首带拆解字段 hook_type/emotion（真实拆解结果，不造钩子）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "本次分享文本拆解钩子/情绪取值（如实，可能均为空）",
+          "ok": true,
+          "info": true,
+          "detail": "hook_type=None emotion=None"
+        },
+        {
+          "name": "POST /api/recycle/run 200（显式触发再拆解）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "首次回收未命中幂等",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "返回新项目 / 新拆解 ID 且 ≠ 源项目",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "回收记录 score_views=78000 可追溯",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "GET 新项目 200 + 标题带闭环再生产前缀",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "新项目 source_text = 可复用模板（不回存 Step1 原文）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "新项目 inspiration_id 回连新拆解",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "新拆解 engine=benchmark_recycle / 不抓链接",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "回收历史 1 行且来源/去向完整",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "重复回收 already_recycled=True 且复用同一新项目",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "重复回收未新增记录（幂等）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /run 空 body → 400（不静默造数据）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /run 不存在项目 → 404",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "POST /api/jobs（新项目下一轮 8-stage）200",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "下一轮 8-stage 全部 succeeded（业务闭环回到生产）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "下一轮 stage_metrics 8 行（数据闭环同步闭合）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "下一轮 publishes 回落默认抖音 1 行（4.0 同口径）",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    "G9": {
+      "name": "收尾：隔离性 / 静态契约 / 8765 未污染 / 示例地址落盘",
+      "items": [
+        {
+          "name": "隔离库与交付包真实 app.db 物理隔离",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "写路由无 DELETE 探测面（recycle/metrics/publish-metrics 全 GET+POST）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "未知 /api GET 返回 404 JSON（不回落 SPA）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "8765 现有窗口验证前后一致（未被污染 / 未被停止）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "经典皮肤写路由未被本次验证调用（零探测红线）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "示例地址与 Step1 提取真值已写入结果 JSON（可复验）",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "示例地址固化说明",
+          "ok": true,
+          "info": true,
+          "detail": "脚本常量 DEMO_SHARE_TEXT / DEMO_URL + 结果 JSON demo 段 + 报告"
+        },
+        {
+          "name": "隔离实例日志",
+          "ok": true,
+          "info": true,
+          "detail": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\真实链接全流程_隔离实例.log"
+        }
+      ]
+    }
+  }
+}

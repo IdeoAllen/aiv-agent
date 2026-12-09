@@ -27,6 +27,24 @@ STATIC_MEDIA = engines.STATIC_MEDIA_DIR
 
 # ---------- URL → 本机路径（4.0 素材是本地绝对路径，本产品是自包含静态挂载）----------
 
+def _default_data_dir():
+    # ADR-0117：worker 线程内按当前 uid 取分片根；import 失败回落原 env 口径。
+    try:
+        from app import identity
+        return identity.data_dir()
+    except Exception:
+        import os
+        return Path(os.environ.get("AIV_DATA_DIR") or "")
+
+
+def _default_artifacts_dir():
+    try:
+        from app import identity
+        return identity.artifacts_dir()
+    except Exception:
+        return _default_data_dir() / "artifacts"
+
+
 def resolve_media(url: Any, data_dir: Optional[Path] = None,
                   artifacts_dir: Optional[Path] = None) -> Optional[str]:
     """把前端素材 URL 解析成本机真实文件路径；找不到返回 None。
@@ -46,9 +64,8 @@ def resolve_media(url: Any, data_dir: Optional[Path] = None,
         return str(p)
     # 去掉查询串
     u = u.split("?", 1)[0].split("#", 1)[0]
-    import os
-    dd = data_dir or Path(os.environ.get("AIV_DATA_DIR") or "")
-    ad = artifacts_dir or (dd / "artifacts")
+    dd = data_dir or _default_data_dir()
+    ad = artifacts_dir or _default_artifacts_dir()
     table = (
         ("/media-uploads/", dd / "uploads"),
         ("/media/", STATIC_MEDIA),
@@ -194,13 +211,26 @@ def title_drawtext(params: Dict[str, Any], out_dir: Path) -> List[str]:
     return vfs
 
 
+def _upload_assets_dir():
+    """ADR-0115：用户上传素材目录（与 resolve_media 同口径，不 import app.config）。"""
+    import os
+    env = os.environ.get("AIV_DATA_DIR", "").strip()
+    base = Path(env) if env else Path(__file__).resolve().parents[2] / "data"
+    return base / "uploads" / "assets"
+
+
 def font_path_for(params: Dict[str, Any]) -> Optional[str]:
     """返回顶部标题用字体的本机绝对路径（供 editor 复制到产物目录）。
 
     优先级：前端 style.font（文件名/绝对路径）→ 随包可商用字体 → 系统字体。
     找不到返回 None（drawtext 回落 ffmpeg 默认字库，不报错）。
+    ADR-0115：style.font 存的是 catalog item 的 name（无扩展名），上传字体
+    统一登记到 groups.fonts 后能进下拉，但此前只查 static_media/fonts/，
+    上传字体在 DATA_DIR/uploads/assets/ 永远找不到 → 回落内置字体，成片
+    标题用的不是所选字体。此处按同口径补查 uploads（不改默认优先级）。
     """
     fonts_dir = STATIC_MEDIA / "fonts"
+    up_dir = _upload_assets_dir()
     name = str((params.get("style") or {}).get("font") or "").strip()
     candidates: List[Path] = []
     if name:
@@ -208,8 +238,11 @@ def font_path_for(params: Dict[str, Any]) -> Optional[str]:
             candidates.append(Path(name))
         else:
             candidates.append(fonts_dir / name)
+            candidates.append(up_dir / name)
             if not Path(name).suffix:
                 candidates += [fonts_dir / (name + ext)
+                               for ext in (".ttf", ".otf", ".ttc")]
+                candidates += [up_dir / (name + ext)
                                for ext in (".ttf", ".otf", ".ttc")]
     candidates += [
         fonts_dir / "AlibabaPuHuiTi-3-105-Heavy.ttf",
@@ -223,6 +256,26 @@ def font_path_for(params: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+def upload_font_for(params: Dict[str, Any]) -> Optional[str]:
+    """ADR-0115：若所选字体来自用户上传目录，返回其绝对路径，否则 None。
+
+    font_path_for 会优先命中随包内置字体（同名时保持历史行为），只有命中
+    的文件落在 uploads/assets/ 才算「上传字体」——editor 据此把它复制
+    进产物目录并给 ass 滤镜补相对 fontsdir，让字幕也尽量用上所选字体。
+    未上传 / 选内置 / 系统字体时返回 None，主链表达式逐字不变（零回归）。
+    """
+    src = font_path_for(params)
+    if not src:
+        return None
+    try:
+        up = _upload_assets_dir().resolve()
+        if up in Path(src).resolve().parents:
+            return src
+    except Exception:
+        return None
+    return None
+
+
 # ---------- 画中画（4.0「画中画 / 位置 X/Y / 尺寸 W/H」）----------
 
 def pip_overlay(params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -230,6 +283,8 @@ def pip_overlay(params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
     editor 据此追加一路输入 + [pip]scale + overlay 滤镜。
     4.0 逐帧：素材可以是图片或视频；位置/尺寸可拖动调整。
+    ADR-0103：仅作为「自定义剪辑」单素材兼容入口；4.0 逐句画中画走
+    pip_segments()，模板不再自带 pip 预设。
     """
     url = params.get("pipUrl")
     path = resolve_media(url)
@@ -241,6 +296,132 @@ def pip_overlay(params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     h = _int(params.get("pipH"), 135, 16, 3840)
     return {"path": path, "is_video": _is_video(path),
             "x": x, "y": y, "w": w, "h": h}
+
+
+# ---------- ADR-0103：4.0 逐句画中画（逐句素材 + 按句时间段 + 素材比例）----------
+
+CANVAS_W, CANVAS_H = 1080, 1920
+
+
+def pip_layout(src_w: int, src_h: int) -> Tuple[int, int, int, int]:
+    """4.0 createDefaultRowPipLayout / estimatePipOutputHeightWhenAutoHeight
+    的**原口径**（取证留档，ADR-0103 离线断言仍引用，行为保持不变）：
+
+    主视频 1080×1920：
+    - 有素材尺寸且横屏（w/h >= 1）：铺满宽度 1080，高 = round(1080 / 比例)，
+      x=0、y=round((1920-高)/2) 垂直居中（16:9 → 1080×608、y≈656）。
+    - 竖屏素材（w/h < 1）：直接铺满全屏 1080×1920。
+    - 无素材尺寸：4.0 defaultPipLayout 回落 1080×608、垂直居中。
+    返回 (x, y, w, h)。
+
+    ADR-0111：4.0 这套「铺满」是它把补充素材当转场底图用的语义，直接
+    套到「一个人在讲的口播视频」上会把主体和字幕整个盖掉。产品默认
+    改走 pip_default_layout()（不遮挡主体的浮层小窗），本函数仅留作
+    4.0 取证与「全屏」兼容，不再作为逐句默认值。
+    """
+    if not src_w or not src_h:
+        h = round(CANVAS_W * 9 / 16)           # 608
+        return 0, round((CANVAS_H - h) / 2), CANVAS_W, h
+    ratio = float(src_w) / float(src_h)
+    if ratio >= 1:
+        h = max(80, min(CANVAS_H, round(CANVAS_W / ratio)))
+        return 0, round((CANVAS_H - h) / 2), CANVAS_W, h
+    return 0, 0, CANVAS_W, CANVAS_H
+
+
+# ---------- ADR-0111：合理默认浮层小窗（比例 / 位置 / 图层） ----------
+
+# 主视频 1080×1920 的安全区：顶部标题带（drawtext 自 y=120 起，两行到
+# 约 y≈210）与底部字幕带（ASS MarginV=180，字幕上沿约 y≈1680）之间。
+# 画中画默认落右下安全区，既露出中上部的口播主体人脸，也不压字幕/标题。
+PIP_SAFE_TOP = 230
+PIP_SAFE_BOTTOM = 1640
+PIP_SAFE_MARGIN = 40
+PIP_DEFAULT_LAND_W = 440      # 横屏素材默认宽（约画布 41%）
+PIP_DEFAULT_PORT_H = 560      # 竖屏素材默认高（约画布 29%）
+PIP_MIN = 120                 # 4.0 clampRowPipLayout 的最小高/宽
+
+
+def pip_default_layout(src_w: int, src_h: int) -> Tuple[int, int, int, int]:
+    """逐句画中画的「合理默认浮层小窗」= 4.0 比例约束 + 不遮挡主体。
+
+    - 按素材**原始宽高比**缩放（横屏以宽定高、竖屏以高定宽），不复刻
+      4.0 的「铺满全屏 / 铺满宽度」——后者会把口播主体整个换掉。
+      比例语义取自 4.0 clampRowPipLayout: height = round(width / ratio)。
+    - 落在右下安全区：x = 1080 - w - 40，y = 1640 - h；避开顶部标题带
+      与底部字幕带，主体（画面中上部）保持完整可见。
+    - 用户逐句 layout（X/Y/W/H、全屏）优先；本函数只给默认值。
+    返回 (x, y, w, h)。
+    """
+    if not src_w or not src_h:
+        src_w, src_h = 16, 9              # 无尺寸回落 4.0 的 16:9
+    ratio = float(src_w) / float(src_h)
+    max_w = CANVAS_W - 2 * PIP_SAFE_MARGIN
+    max_h = PIP_SAFE_BOTTOM - PIP_SAFE_TOP
+    if ratio >= 1:
+        w = min(PIP_DEFAULT_LAND_W, max_w)
+        h = max(PIP_MIN, round(w / ratio))
+    else:
+        h = min(PIP_DEFAULT_PORT_H, max_h)
+        w = max(PIP_MIN, round(h * ratio))
+    w = max(PIP_MIN, min(w, max_w))
+    h = max(PIP_MIN, min(h, max_h))
+    x = max(0, CANVAS_W - w - PIP_SAFE_MARGIN)
+    y = max(PIP_SAFE_TOP, PIP_SAFE_BOTTOM - h)
+    return x, y, w, h
+
+
+def pip_segments(params: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """4.0「编辑字幕及画中画」逐句规格：每行一条，按该句 start/end 叠加。
+
+    入参 pipRows: [{index, file/url, start, end, isOver, type,
+                    metaW/metaH 或 meta:{w,h}, layout:{x,y,w,h}}]
+    - start/end 默认跟该句字幕一致；isOver=Y（勾「播完」）则 end=None，
+      一直显示到素材结束（视频）或成片结束（图片）。
+    - layout 由用户「全屏/重置/拖拽」给出时优先；否则按素材原始宽高比
+      由 pip_layout() 计算（铺满宽度垂直居中 / 竖屏铺满全屏）。
+    - 纯函数：只解析 URL 与限幅，不跑子进程、不探测文件（尺寸由
+      editor 用 ffprobe 注入 metaW/metaH）。
+    """
+    rows = params.get("pipRows")
+    if not isinstance(rows, list):
+        return []
+    out: List[Dict[str, Any]] = []
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        path = resolve_media(r.get("file") or r.get("url"))
+        if not path or not (_is_image(path) or _is_video(path)):
+            continue
+        meta = r.get("meta") if isinstance(r.get("meta"), dict) else {}
+        sw = _int(r.get("metaW") or meta.get("w"), 0, 0, 7680)
+        sh = _int(r.get("metaH") or meta.get("h"), 0, 0, 7680)
+        lay = r.get("layout") if isinstance(r.get("layout"), dict) else {}
+        if _int(lay.get("w"), 0, 0, 7680) and _int(lay.get("h"), 0, 0, 7680):
+            # 用户在逐句表调过 X/Y/W/H（4.0 拖拽/缩放/全屏），尊重其选择，
+            # 仅收敛到画布内，不强制改比例（4.0 clampPipLayout 同口径）。
+            w = _int(lay.get("w"), CANVAS_W, PIP_MIN, CANVAS_W)
+            h = _int(lay.get("h"), CANVAS_H, PIP_MIN, CANVAS_H)
+            x = _int(lay.get("x"), 0, 0, CANVAS_W - w)
+            y = _int(lay.get("y"), 0, 0, CANVAS_H - h)
+        else:
+            # ADR-0111：默认不再套 4.0 的「铺满全屏/铺满宽度」，改为
+            # 保持素材原始比例、落在右下安全区的不遮挡主体浮层小窗。
+            x, y, w, h = pip_default_layout(sw, sh)
+        start = _num(r.get("start"), 0.0, 0.0, 86400.0)
+        raw_end = r.get("end")
+        over = bool(r.get("isOver"))
+        if over or raw_end in (None, "", 0):
+            end = None
+        else:
+            end = _num(raw_end, start + 3.0, 0.0, 86400.0)
+            if end <= start:
+                end = None
+        out.append({"index": _int(r.get("index"), len(out) + 1, 1, 9999),
+                    "path": path, "is_video": _is_video(path),
+                    "x": x, "y": y, "w": w, "h": h,
+                    "start": start, "end": end, "is_over": over})
+    return out
 
 
 # ---------- 剪辑方式 / 剪辑模板 / 上传视频 ----------
@@ -281,4 +462,10 @@ def template_style(params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         out["subtitleOn"] = bool(tpl["subtitleOn"])
     if tpl.get("showTitle") is not None:
         out["showTitle"] = bool(tpl["showTitle"])
+    # ADR-0090：4.0 template_info 里的 bgm / pip 也要透传给 editor，
+    # 否则模板说明「背景音乐 / 画中画」在成片上永远不生效。
+    if tpl.get("bgm") is not None:
+        out["bgm"] = bool(tpl["bgm"])
+    if tpl.get("pip") is not None:
+        out["pip"] = bool(tpl["pip"])
     return out or None

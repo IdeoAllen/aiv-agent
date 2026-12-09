@@ -77,7 +77,7 @@ function savePersona() { f.persist(); f.personaOpen = false; f.say('人设信息
           <div class="u-field"><label>改写语言</label><select v-model="f.language" class="u-inp"><option>中文（普通话）</option><option>中文（方言）</option><option>English</option></select></div>
         </div>
         <div class="u-btns" style="margin-bottom:10px">
-          <button class="btn primary" :disabled="f.busy || !f.sourceText" @click="f.doRewrite()">开始改写</button>
+          <button class="btn primary" :disabled="!f.sourceText" @click="f.doRewrite()">开始改写</button>
           <button class="btn" @click="f.resetRewrite()">重置</button>
           <button class="btn ghost sm" @click="f.personaOpen = true">人设信息</button>
         </div>

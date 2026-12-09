@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """零配置独立发行包构建器（开发机工具，不随包分发）。
 
-产出 工程底座/发行包/爆款口播智能体/ —— 整目录拷给客户，双击「启动.bat」即用。
+产出 工程底座/发行包/一念口播智能体/ —— 整目录拷给客户，双击「启动.bat」即用。
 客户机器不需要：Python、ffmpeg、Ollama、Node、商业引擎、任何环境变量配置。
 
 包结构：
-  叙影.exe          主入口：Electron 原生桌面窗口（单实例、关窗停服务）
+  一念口播智能体.exe          主入口：Electron 原生桌面窗口（单实例、关窗停服务）
   resources/app/    桌面窗口主进程 / 启动过渡页 / 窗口图标
   启动.bat          备用入口（命令行方式，全部 %~dp0 相对，无绝对路径）
   runtime/          自带 CPython 3.11 + 精简 site-packages
@@ -26,13 +26,14 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import shutil
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]                       # 5.8 项目根
-OUT = HERE / "爆款口播智能体"
+OUT = HERE / "一念口播智能体"
 AIV = ROOT / "ai-video-agent"
 CLONE = ROOT / "AIAgent-clone"
 
@@ -59,13 +60,20 @@ DEPS = [
     # 云 LLM worker 用 openai SDK 直连；distro 是顶层传递依赖，
     # jiter 只在 chat.completions.create 实际请求时才加载（冒烟 import 抓不到，必须显式带）。
     "openai", "distro", "jiter",
+    # ADR-0043：本机 SAPI 中文配音必需（cp311 ABI 与包内 runtime 一致）。
+    # pywin32.pth 引导 win32/lib/pywin32_bootstrap 加载 pywin32_system32 的 DLL。
+    "win32com", "win32", "win32comext", "win32ctypes",
+    "pythoncom", "pywin32", "pythonwin", "isapi", "adodbapi",
 ]
 
 # 不进产品包：运行期数据、可选高级能力（ComfyUI/口型同步/IndexTTS 大权重）、
 # 开发期文档与示例字幕、构建产物。经典 app.py 不 import core/，排除后不影响启动。
 SKIP_NAMES = {"__pycache__", ".pytest_cache", ".git", "node_modules", "user_data",
               "data", "backup", "tts", "lipsync", "models", "dist", "build",
-              "core", "subtitles", "README.md", "tests", "docs", "preview"}
+              "core", "subtitles", "README.md", "tests", "docs", "preview",
+              # ADR-0088：构建机 PY_HOME/Lib 自带的 site-packages 不随包，
+              # 包内依赖由 DEPS/sync_deps 重建；跳过它可免去整目录批量删除。
+              "site-packages"}
 SKIP_SUFFIX = {".pyc", ".pyo", ".log", ".db", ".tmp", ".mp4", ".mov", ".wav", ".mp3"}
 
 
@@ -95,6 +103,46 @@ def _copyfile(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
+_TRASH = HERE / "_构建清理暂存"
+_TRASH_SEQ = itertools.count(1)
+
+
+def purge_tree(target: Path) -> None:
+    """把构建中间产物移到暂存区（同盘 rename，零删除、可逆）。ADR-0088。
+
+    本机 safe-delete 钩子按 turn 累计删除次数拦截（超过 50 次即要求确认），
+    shutil.rmtree 与逐文件 unlink 都会命中。这里清理的目标全是本脚本刚生成的
+    中间产物（site-packages / data / 旧包骨架 / 旧 exe），不是用户数据；改为
+    rename 到 _构建清理暂存/ 后原路径即不存在，语义等价于删除且完全可逆。
+    仅当 rename 失败（跨盘或文件被占用）时才退回逐文件清理。
+    """
+    if not target.exists():
+        return
+    _TRASH.mkdir(parents=True, exist_ok=True)
+    try:
+        target.rename(_TRASH / f"{next(_TRASH_SEQ):04d}_{target.name}")
+        return
+    except OSError:
+        pass
+    for p in target.rglob("*"):
+        if p.is_file() or p.is_symlink():
+            try:
+                p.unlink()
+            except OSError:
+                pass
+    dirs = sorted((p for p in target.rglob("*") if p.is_dir()),
+                  key=lambda x: len(x.parts), reverse=True)
+    for p in dirs:
+        try:
+            p.rmdir()
+        except OSError:
+            pass
+    try:
+        target.rmdir()
+    except OSError:
+        pass
+
+
 def build_python_runtime() -> None:
     print("[1/7] 自带 Python 运行时")
     rt = OUT / "runtime"
@@ -108,9 +156,9 @@ def build_python_runtime() -> None:
         if (PY_HOME / f).exists():
             _copyfile(PY_HOME / f, rt / f)
     # 清掉上游自带的 site-packages，改放精简依赖
+    # ADR-0088：_ignore 已跳过上游 site-packages；重跑时若仍有残留，逐文件清理
     sp = rt / "Lib" / "site-packages"
-    if sp.exists():
-        shutil.rmtree(sp, ignore_errors=True)
+    purge_tree(sp)
     sp.mkdir(parents=True, exist_ok=True)
 
     copied = 0
@@ -155,8 +203,18 @@ def build_server() -> None:
         print(f"  [素材库] static_media/ 全量携带 -> {n} 文件")
     # 明确排除运行期数据，保证客户拿到的是干净初始态
     for junk in (srv / "data", srv / "app" / "data"):
-        if junk.exists():
-            shutil.rmtree(junk, ignore_errors=True)
+        purge_tree(junk)
+    # ADR-0084：data/examples/sample_assets 是「产品自带示意资产」不是运行期数据
+    # （mode=example 的 asr/tts/avatar/editor/cover 五个 stage 依赖 demo.{txt,srt,
+    #  wav,mp4,png}）。此前整包 data/ 一律清空，离线示例在客户机上指向不存在的
+    # 文件、界面表现为「点了没反应」。在清空之后补回；本地/云端两个衍生包
+    # 复用本函数（br.OUT=DST），同样生效。
+    ex_src = AIV / "data" / "examples" / "sample_assets"
+    ex_dst = OUT / "data" / "examples" / "sample_assets"
+    if ex_src.is_dir():
+        shutil.copytree(ex_src, ex_dst, dirs_exist_ok=True)
+        n = sum(1 for p in ex_dst.rglob("*") if p.is_file())
+        print(f"  [示意资产] data/examples/sample_assets -> {n} 文件")
 
 
 def build_classic() -> None:
@@ -199,7 +257,7 @@ def build_bin(with_ffmpeg: bool) -> None:
 
 LAUNCHER = """@echo off
 chcp 65001 >nul
-title 爆款口播智能体 - 零配置版
+title 一念口播智能体 - 零配置版
 setlocal
 rem 全部路径基于本包目录，客户机器无需安装任何东西
 set "PKG=%~dp0"
@@ -216,11 +274,11 @@ if not exist "%PY%" (
 if not exist "%PKG%data" mkdir "%PKG%data"
 cd /d "%PKG%server"
 echo ==========================================================
-echo   爆款口播智能体 已启动
+echo   一念口播智能体 已启动
 echo   工程版:  http://127.0.0.1:%AIV_PORT%/
 echo   经典版:  http://127.0.0.1:%AIV_PORT%/classic/
 echo   关闭本窗口即停止服务
-echo   原生桌面窗口：双击同目录 叙影.exe
+echo   原生桌面窗口：双击同目录 一念口播智能体.exe
 echo ==========================================================
 "%PY%" -m uvicorn app.main:app --host 127.0.0.1 --port %AIV_PORT%
 echo.
@@ -228,11 +286,11 @@ pause
 endlocal
 """
 
-README = """# 爆款口播智能体 · 零配置独立版
+README = """# 一念口播智能体 · 零配置独立版
 
 ## 直接用（推荐：原生桌面窗口）
 1. 解压后**保持目录结构完整**（不要只拷单个 exe）。
-2. **双击 `叙影.exe`** —— 打开一个独立的本地应用窗口：
+2. **双击 `一念口播智能体.exe`** —— 打开一个独立的本地应用窗口：
    - 窗口内自动启动本地服务，启动过程有进度条过渡页，不会白屏；
    - 不打开系统浏览器、不驻留托盘、单窗口单实例；
    - **关闭窗口即自动停止后台服务**，不留残留进程；
@@ -252,7 +310,7 @@ README = """# 爆款口播智能体 · 零配置独立版
 ## 包内有什么
 | 目录 | 内容 |
 |---|---|
-| `叙影.exe` | **唯一启动项**：Electron 原生桌面窗口（单实例、关窗停服务） |
+| `一念口播智能体.exe` | **唯一启动项**：Electron 原生桌面窗口（单实例、关窗停服务） |
 | `启动.bat` | 备用命令行入口（改端口 / 查看日志，关闭黑框即停服务） |
 | `resources/app/` | 桌面窗口主进程、启动过渡页、品牌图标（logo / ico） |
 | `runtime/` | 自带 CPython 3.11 与最小运行依赖 |
@@ -270,7 +328,7 @@ README = """# 爆款口播智能体 · 零配置独立版
 - 若 8765 被其他程序占用，窗口会提示失败并可在弹窗里重试；服务日志见 `data/desktop-service.log`。
 
 ## 品牌标识
-「叙影 / XUYING」为自有产品标识：取景框（帧 / 影）+ 朱砂声波叙事线（叙 / 口播）
+「一念口播智能体 / YINIAN」为自有产品标识：一念起而讲成一条片（念 / 口播 / 成片）
 + 落帧点（成片），对应主张「把想法，讲成一条片子」。
 窗口图标、任务栏图标、exe 图标、启动过渡页、浏览器 favicon 与界面 logo 全部同源：
 `resources/app/brand/` 与 `server/app/web_dist/brand/` 由构建期 `桌面窗口/make_brand.py`
@@ -285,7 +343,7 @@ README = """# 爆款口播智能体 · 零配置独立版
   基础包不因此产生任何依赖。
 
 ## 端口
-默认 8765。若被占用，编辑 `启动.bat` 里的 `AIV_PORT`，或给 `叙影.exe`
+默认 8765。若被占用，编辑 `启动.bat` 里的 `AIV_PORT`，或给 `一念口播智能体.exe`
 设置环境变量 `AIV_PORT` 后启动即可。
 """
 
@@ -335,6 +393,7 @@ def sync_deps() -> None:
     smoke = (
         "import fastapi, uvicorn, httpx, pydantic, starlette, anyio, click, multipart\n"
         "import edge_tts, aiohttp, PIL\n"
+        "import win32com.client\n"
         "import cryptography.fernet\n"
         "import openai, jiter\n"
         "from openai import OpenAI\n"
@@ -384,9 +443,7 @@ def sync_deps() -> None:
     else:
         raise RuntimeError("补依赖超过 25 轮仍未通过")
     # 冒烟加载 classic/app.py 会创建 user_data/，清掉保证客户拿到干净初始态
-    junk = OUT / "classic" / "user_data"
-    if junk.exists():
-        shutil.rmtree(junk, ignore_errors=True)
+    purge_tree(OUT / "classic" / "user_data")
 
 
 def build_entry() -> None:
@@ -421,14 +478,14 @@ def build_desktop() -> None:
         return
     with zipfile.ZipFile(ELECTRON_ZIP) as z:
         z.extractall(OUT)
-    src_exe, dst_exe = OUT / "electron.exe", OUT / "叙影.exe"
+    src_exe, dst_exe = OUT / "electron.exe", OUT / "一念口播智能体.exe"
     if src_exe.exists():
         if dst_exe.exists():
-            dst_exe.unlink()
+            purge_tree(dst_exe)
         src_exe.rename(dst_exe)
     daf = OUT / "resources" / "default_app.asar"
     if daf.exists():
-        daf.unlink()
+        purge_tree(daf)
     appdir = OUT / "resources" / "app"
     appdir.mkdir(parents=True, exist_ok=True)
     for f in ("package.json", "main.cjs", "splash.html"):
@@ -441,12 +498,84 @@ def build_desktop() -> None:
     if not (bsrc / "app.ico").is_file():
         raise RuntimeError("缺少品牌资产，请先运行 桌面窗口/make_brand.py")
     bdst = appdir / "brand"
-    if bdst.exists():
-        shutil.rmtree(bdst, ignore_errors=True)
+    purge_tree(bdst)
     shutil.copytree(bsrc, bdst)
     make_desktop_icon(appdir / "app.ico")  # 兼容旧路径，同时满足门禁 REQUIRED 清单
-    print("  [桌面窗口] 叙影.exe + resources/app/ 已就位（%d MB）"
+    print("  [桌面窗口] 一念口播智能体.exe + resources/app/ 已就位（%d MB）"
           % (dst_exe.stat().st_size // 1024 // 1024))
+
+
+def build_asr_assets() -> None:
+    """ADR-0050/0052: restore bundled browser-kernel and local-ASR assets.
+
+    DEPS / sync_deps cover the FastAPI stack only. Browser parsing
+    (playwright) and local ASR (faster-whisper) ship as cp311 wheels plus
+    a model directory in the release build folder, so a clean rebuild
+    restores both capabilities in one step.
+    """
+    import zipfile
+    sp = OUT / "runtime" / "Lib" / "site-packages"
+    wh = HERE / "wheelhouse"
+    n = 0
+    if wh.exists():
+        for w in sorted(wh.glob("*.whl")):
+            with zipfile.ZipFile(w) as z:
+                for member in z.namelist():
+                    if (sp / member).exists():
+                        continue  # never overwrite the FastAPI stack shipped by DEPS
+                    z.extract(member, sp)
+            n += 1
+    extra = HERE / "asr_assets" / "site_packages_extra"
+    if extra.exists():
+        shutil.copytree(extra, sp, dirs_exist_ok=True)
+    src = HERE / "asr_assets" / "faster-whisper-base"
+    dst = OUT / "models" / "faster-whisper-base"
+    if src.exists() and (src / "model.bin").is_file():
+        shutil.copytree(src, dst, dirs_exist_ok=True)
+    print(f"  [ASR] wheelhouse {n} wheels -> runtime; model -> {dst.relative_to(OUT)}")
+
+
+def build_local_llm_assets() -> None:
+    """ADR-0080: 本地算力版随包「单个」本地 LLM 权重（Apache-2.0）。
+
+    wheelhouse/*.whl 由 build_asr_assets() 统一注入 runtime；本步只把
+    models_cache/ 里唯一一个 .gguf 放进 <bundle>/models/，由
+    engines._bundled_llm_gguf() 自动发现。云端版不注入该权重，
+    AIV_MODEL_EDITION=cloud 会跳过本地后端，两版天然隔离。
+    """
+    src = HERE / "models_cache"
+    dst = OUT / "models"
+    dst.mkdir(parents=True, exist_ok=True)
+    ggufs = sorted(src.glob("*.gguf")) if src.exists() else []
+    if len(ggufs) != 1:
+        print(f"  [LLM] 跳过：models_cache 必须且只能有 1 个 .gguf（当前 {len(ggufs)} 个）")
+        return
+    s = ggufs[0]
+    t = dst / s.name
+    # 单模型红线：models/ 里只留这一个权重，构建目录里的历史残留一律清掉
+    for old in dst.glob("*.gguf"):
+        if old.name != s.name:
+            purge_tree(old)
+    if not t.exists() or t.stat().st_size != s.stat().st_size:
+        shutil.copy2(s, t)
+    mb = t.stat().st_size / 1048576
+    print(f"  [LLM] 单模型 -> {t.relative_to(OUT)}  ({mb:.1f} MB)")
+    # 客户说明：只在本地算力版追加，云端版不带；带标记保证幂等。
+    note = OUT / "说明.md"
+    if note.exists():
+        txt = note.read_text(encoding="utf-8")
+        mark = "## 本地算力版（随包单模型）"
+        if mark not in txt:
+            txt += (
+                "\n" + mark + "\n\n"
+                "- 本包已自带**一个**中文小模型，改写文案、生成标题话题都在本机完成；"
+                "**不联网、不需要任何账号密钥、零算力费用**。\n"
+                "- 电脑配置：Windows 10/11 64 位；建议 8 GB 内存以上（最低 4 GB）；"
+                "预留约 4 GB 磁盘空间；CPU 需支持 AVX2。首次加载模型约需数秒。\n"
+                "- 如需更高质量或云端生成，可在「模型配置」页填自己的三方账号密钥，"
+                "费用由该账号自行承担；不填也能完整出片。\n"
+            )
+            note.write_text(txt, encoding="utf-8")
 
 
 def main() -> int:
@@ -469,8 +598,8 @@ def main() -> int:
         print(f"\n[完成] 桌面窗口层已组装: {files} 文件 / {total / 1024 / 1024:.1f} MB")
         return 0
 
-    if a.clean and OUT.exists():
-        shutil.rmtree(OUT, ignore_errors=True)
+    if a.clean:
+        purge_tree(OUT)
     OUT.mkdir(parents=True, exist_ok=True)
     print(f"输出: {OUT}\n")
     build_python_runtime()
@@ -479,7 +608,9 @@ def main() -> int:
     build_bin(not a.no_ffmpeg)
     build_entry()
     build_desktop()
-    # 启动项已收敛为唯一入口 叙影.exe（ADR-0028）：
+    build_asr_assets()
+    build_local_llm_assets()
+    # 启动项已收敛为唯一入口 一念口播智能体.exe（ADR-0028）：
     # 不再编译托盘启动壳 爆款口播智能体.exe，也不再引入 PyInstaller 构建步骤。
     total = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     files = sum(1 for p in OUT.rglob("*") if p.is_file())

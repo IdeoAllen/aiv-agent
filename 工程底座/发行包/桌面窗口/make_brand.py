@@ -1,15 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-叙影 · 品牌标识唯一真源（ADR-0026）。
+一念 · 品牌标识唯一真源（ADR-0026；图形经 ADR-0105 定稿为候选 C「念头涟漪」）。
 
-设计内核：
-  取景框（两段旋转对称 L 形）= 帧 / 影
-  朱砂声波折线（由左下破框、起伏上升、收于右上）= 叙 / 口播 / 被讲出来的故事
-  终点朱砂落点 = 成片
-  合起来正好是主张「把想法，讲成一条片子」。
+设计内核（ADR-0105）：
+  三层同心涟漪由内向外扩散 = 一念起、随时间扩散、层层成片（时间冲击力）
+  中心麦克风剪影          = 口播本体（一个念头被讲出来）
+  顶部朱砂念点            = 起念 / 成片的落点
+  合起来正好是主张「把想法，讲成一条片子」，图形直指产品用途（口播视频）。
 
-本脚本是唯一几何真源：所有 SVG 的 path 与所有位图（ICO/PNG）都由
-下面同一组 48x48 整数坐标点生成，因此前端 logo、favicon、窗口图标、
+本脚本是唯一几何真源：所有 SVG 的图元与所有位图（ICO/PNG）都由
+下面同一组 48x48 网格坐标生成，因此前端 logo、favicon、窗口图标、
 exe 图标、启动过渡页图标 100% 一致，不再各画各的。
 
 用法（构建机 hermes venv python）：
@@ -23,7 +23,6 @@ exe 图标、启动过渡页图标 100% 一致，不再各画各的。
 from __future__ import annotations
 
 import io
-import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -34,12 +33,14 @@ FRONT_BRAND = ROOT / "ai-video-agent" / "webapp" / "public" / "brand"
 SHARE_BRAND = HERE / "brand"                      # 随桌面窗口一起打进发行包
 PREVIEW = HERE.parent / "brand-preview.png"
 
-# ---- 唯一几何真源：48x48 网格上的整数坐标 ----
-FRAME_A = [(8, 8), (40, 8), (40, 31)]           # 上边 + 右半边（取景框 L1）
-FRAME_B = [(40, 40), (16, 40), (16, 8)]         # 下边 + 左半边（取景框 L2）
-WAVE = [(13, 33), (22, 24), (27, 28), (35, 15)]  # 朱砂声波叙事线
-DOT = (35, 15, 2.4)                              # 落帧点
-FRAME_W, WAVE_W = 3.0, 3.4
+# ---- 唯一几何真源：48x48 网格上的坐标（ADR-0105 候选 C） ----
+# 三层涟漪：半径 / 线宽 / 不透明度，由外向内逐层加强
+RINGS = [(19, 1.6, 0.40), (14, 2.0, 0.68), (9, 2.6, 1.0)]
+MIC = (21, 16, 6, 11, 3)                         # 麦克风头 x,y,w,h,圆角
+ARC = [(17.5, 25), (24, 31.5), (30.5, 25)]      # 麦克风 U 形弧：起点/控制点/终点
+STEM = [(24, 29.5), (24, 33)]                    # 麦克风杆
+DOT = (24, 10, 1.9)                             # 朱砂念点 cx,cy,r
+STROKE_W = 2.1
 
 INK = "#211F1C"      # 墨
 SEAL = "#B23A2E"     # 朱砂
@@ -48,29 +49,51 @@ INK3 = "#8C8578"
 RULE = "#DCD6C9"
 
 
-def _d(pts: list[tuple[int, int]]) -> str:
-    return "M" + " L".join(f"{x} {y}" for x, y in pts)
+def _rgba(hexv: str, alpha: float = 1.0) -> tuple[int, int, int, int]:
+    h = hexv.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16),
+            int(round(255 * alpha)))
+
+
+def _bezier(p0, p1, p2, n: int = 24):
+    """二次贝塞尔采样成折线，供 Pillow 兜底与 SVG 保持同一形状。"""
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        out.append((u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
+                    u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]))
+    return out
 
 
 def _paths(ink: str) -> str:
-    """图形主体：取景框用 ink（单色版传 currentColor），声波/落点固定朱砂。"""
-    return (
-        f'  <path d="{_d(FRAME_A)}" fill="none" stroke="{ink}" '
-        f'stroke-width="{FRAME_W}" stroke-linecap="square" stroke-linejoin="miter"/>\n'
-        f'  <path d="{_d(FRAME_B)}" fill="none" stroke="{ink}" '
-        f'stroke-width="{FRAME_W}" stroke-linecap="square" stroke-linejoin="miter"/>\n'
-        f'  <path d="{_d(WAVE)}" fill="none" stroke="{SEAL}" '
-        f'stroke-width="{WAVE_W}" stroke-linecap="round" stroke-linejoin="round"/>\n'
-        f'  <circle cx="{DOT[0]}" cy="{DOT[1]}" r="{DOT[2]}" fill="{SEAL}"/>\n'
-    )
+    """图形主体：涟漪固定朱砂，麦克风用 ink（单色版传 currentColor）。"""
+    s = ""
+    for r, w, op in RINGS:
+        a = f' opacity="{op}"' if op < 1 else ""
+        s += (f'  <circle cx="24" cy="24" r="{r}" fill="none" stroke="{SEAL}" '
+              f'stroke-width="{w}"{a}/>\n')
+    x, y, w, h, rx = MIC
+    s += (f'  <rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" '
+          f'fill="{ink}"/>\n')
+    a0, a1, a2 = ARC
+    s += (f'  <path d="M{a0[0]} {a0[1]} Q{a1[0]} {a1[1]} {a2[0]} {a2[1]}" '
+          f'fill="none" stroke="{ink}" stroke-width="{STROKE_W}" '
+          f'stroke-linecap="round" stroke-linejoin="round"/>\n')
+    s += (f'  <path d="M{STEM[0][0]} {STEM[0][1]} V{STEM[1][1]}" '
+          f'fill="none" stroke="{ink}" stroke-width="{STROKE_W}" '
+          f'stroke-linecap="round" stroke-linejoin="round"/>\n')
+    s += (f'  <circle cx="{DOT[0]}" cy="{DOT[1]}" r="{DOT[2]}" '
+          f'fill="{SEAL}"/>\n')
+    return s
 
 
 def svg_mono() -> str:
     """单色透明主标：前端侧栏 / 登录页 / 过渡页，currentColor 适配 6 主题。"""
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" '
-        'role="img" aria-label="叙影">\n'
-        "  <!-- 取景框（帧/影）+ 朱砂声波叙事线（叙/口播）+ 落帧点（成片） -->\n"
+        'role="img" aria-label="一念">\n'
+        "  <!-- 三层涟漪（时间冲击）+ 麦克风（口播本体）+ 朱砂念点（成片） -->\n"
         + _paths("currentColor") + "</svg>\n"
     )
 
@@ -79,7 +102,7 @@ def svg_icon() -> str:
     """带底应用图标：favicon / 窗口 ico / exe ico / 启动过渡页，自带纸白底不挑背景。"""
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" '
-        'role="img" aria-label="叙影">\n'
+        'role="img" aria-label="一念">\n'
         f'  <rect width="48" height="48" rx="11" fill="{PAPER}"/>\n'
         f'  <rect x="1" y="1" width="46" height="46" rx="10" fill="none" '
         f'stroke="{SEAL}" stroke-width="1.6" opacity=".65"/>\n'
@@ -91,12 +114,12 @@ def svg_lockup() -> str:
     """标准组合：图形 + 中文字标 + 拉丁字标（用于说明文档 / 品牌物料）。"""
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" '
-        'role="img" aria-label="叙影 XUYING">\n'
+        'role="img" aria-label="一念 YINIAN">\n'
         '  <g transform="translate(2 8)">' + _paths(INK) + "  </g>\n"
         f'  <text x="66" y="31" fill="{INK}" font-size="25" font-weight="600" '
-        'letter-spacing="5" font-family="Songti SC,Noto Serif SC,SimSun,serif">叙影</text>\n'
+        'letter-spacing="5" font-family="Songti SC,Noto Serif SC,SimSun,serif">一念</text>\n'
         f'  <text x="68" y="49" fill="{INK3}" font-size="9" letter-spacing="5" '
-        'font-family="Georgia,serif">XUYING</text>\n'
+        'font-family="Georgia,serif">YINIAN</text>\n'
         "</svg>\n"
     )
 
@@ -110,24 +133,31 @@ def _pillow_render(size: int, icon: bool) -> Image.Image:
         d.rounded_rectangle((0, 0, size - 1, size - 1), radius=int(11 * s), fill=PAPER)
         d.rounded_rectangle((int(1 * s), int(1 * s), size - 1 - int(1 * s),
                              size - 1 - int(1 * s)), radius=int(10 * s),
-                            outline=SEAL, width=max(1, int(1.6 * s)))
+                            outline=_rgba(SEAL, .65), width=max(1, int(1.6 * s)))
 
     def poly(pts, color, width, round_cap=False):
-        p = [(int(x * s), int(y * s)) for x, y in pts]
-        w = max(1, int(width * s))
+        p = [(int(round(x * s)), int(round(y * s))) for x, y in pts]
+        w = max(1, int(round(width * s)))
         d.line(p, fill=color, width=w, joint="curve")
         if round_cap:
             r = w / 2
             for x, y in p:
                 d.ellipse((x - r, y - r, x + r, y + r), fill=color)
 
-    ink = INK if icon else INK
-    poly(FRAME_A, ink, FRAME_W)
-    poly(FRAME_B, ink, FRAME_W)
-    poly(WAVE, SEAL, WAVE_W, round_cap=True)
-    cx, cy, r = DOT
-    rr = r * s
-    d.ellipse((cx * s - rr, cy * s - rr, cx * s + rr, cy * s + rr), fill=SEAL)
+    ink = INK  # 位图里 currentColor 按墨色呈现
+    for r, w, op in RINGS:
+        rr = r * s
+        c = 24 * s
+        d.ellipse((c - rr, c - rr, c + rr, c + rr),
+                   outline=_rgba(SEAL, op), width=max(1, int(round(w * s))))
+    x, y, w, h, rx = MIC
+    d.rounded_rectangle((x * s, y * s, (x + w) * s, (y + h) * s),
+                        radius=max(1, int(rx * s)), fill=ink)
+    poly(_bezier(*ARC), ink, STROKE_W, round_cap=True)
+    poly(STEM, ink, STROKE_W, round_cap=True)
+    dx, dy, dr = DOT
+    d.ellipse(((dx - dr) * s, (dy - dr) * s, (dx + dr) * s, (dy + dr) * s),
+              fill=SEAL)
     return img
 
 
@@ -164,7 +194,7 @@ def make_ico(dst: Path, icon_svg: str) -> None:
 
 
 # ---- 品牌规范预览图（仅交付展示，不进产品包） ----
-def _font(size: int, bold: bool = False, serif: bool = False) -> ImageFont.FreeTypeFont:
+def _font(size: int, bold: bool = False, serif: bool = False):
     cands = []
     if serif:
         cands = ["C:/Windows/Fonts/simsun.ttc", "C:/Windows/Fonts/msyh.ttc"]
@@ -185,8 +215,8 @@ def make_preview(icon_svg: str, mono_svg: str, lockup_svg: str, dst: Path) -> No
     f_title, f_sub, f_h, f_s, f_num = (
         _font(32, bold=True), _font(13), _font(15, bold=True), _font(12), _font(11))
 
-    d.text((48, 36), "叙影 · 品牌标识", font=f_title, fill=INK)
-    d.text((50, 82), "XUYING   |   把想法，讲成一条片子", font=f_sub, fill=INK3)
+    d.text((48, 36), "一念 · 品牌标识", font=f_title, fill=INK)
+    d.text((50, 82), "YINIAN   |   把想法，讲成一条片子", font=f_sub, fill=INK3)
     d.line((48, 116, W - 48, 116), fill=RULE, width=1)
 
     def card(x, y, w, h, title, note):
@@ -209,8 +239,8 @@ def make_preview(icon_svg: str, mono_svg: str, lockup_svg: str, dst: Path) -> No
     card(760, 140, 392, 320, "标准组合 / Lockup", "图形 + 字标，用于文档与物料")
     lock_mark = _pillow_render(104, icon=False)
     img.paste(lock_mark, (760 + 34, 140 + 96), lock_mark)
-    d.text((760 + 152, 140 + 110), "叙影", font=_font(36, bold=True, serif=True), fill=INK)
-    d.text((760 + 154, 140 + 164), "X U Y I N G", font=_font(13), fill=INK3)
+    d.text((760 + 152, 140 + 110), "一念", font=_font(36, bold=True, serif=True), fill=INK)
+    d.text((760 + 154, 140 + 164), "Y I N I A N", font=_font(13), fill=INK3)
     d.text((760 + 34, 140 + 232), "把想法，讲成一条片子", font=_font(14), fill=INK3)
 
     # 缩放一致性矩阵
@@ -235,7 +265,7 @@ def make_preview(icon_svg: str, mono_svg: str, lockup_svg: str, dst: Path) -> No
         cx += 122
 
     d.line((48, 700, W - 48, 700), fill=RULE, width=1)
-    d.text((48, 714), "帧（影）× 声波（叙）× 落帧点（成片）   ·   叙影 本地视频工作台",
+    d.text((48, 714), "一念（起念）× 涟漪（时间冲击）× 麦克风（口播）× 朱砂念点（成片）   ·   一念 本地视频工作台",
            font=f_s, fill=INK3)
     img.save(dst)
     print("  预览图:", dst)

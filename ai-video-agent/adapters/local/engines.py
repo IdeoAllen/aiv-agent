@@ -15,6 +15,8 @@ from __future__ import annotations
 import glob
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, asdict
@@ -22,14 +24,65 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 WORKERS_DIR = Path(__file__).resolve().parent / "workers"
-DEFAULT_ASR_MODEL = os.environ.get("AIV_ASR_MODEL", "small")
+def _bundled_asr_model() -> str:
+    """ADR-0052: zero-config bundle ships its own ASR model.
+    Explicit AIV_ASR_MODEL still wins; otherwise use <bundle>/models/faster-whisper-base.
+    Falls back to the historical HF cache name when running from a dev tree."""
+    env = os.environ.get("AIV_ASR_MODEL", "").strip()
+    if env:
+        return env
+    root = Path(__file__).resolve().parents[3]
+    d = root / "models" / "faster-whisper-base"
+    if (d / "model.bin").is_file():
+        return str(d)
+    return "small"
+
+
+def _bundled_llm_gguf() -> str:
+    """ADR-0080: local-edition bundle ships exactly one local LLM weight.
+
+    Explicit AIV_LLM_GGUF still wins; otherwise auto-discover
+    <bundle>/models/*.gguf (same layering as _bundled_asr_model).
+    A dev tree has no <root>/models, so it stays empty -> zero regression.
+    """
+    env = os.environ.get("AIV_LLM_GGUF", "").strip()
+    if env:
+        return env
+    root = Path(__file__).resolve().parents[3]
+    d = root / "models"
+    if d.is_dir():
+        for p in sorted(d.glob("*.gguf")):
+            if p.is_file() and p.stat().st_size > 0:
+                return str(p)
+    return ""
+
+
+DEFAULT_ASR_MODEL = _bundled_asr_model()
 DEFAULT_TTS_VOICE = os.environ.get("AIV_TTS_VOICE", "zh-CN-YunxiNeural")
-DEFAULT_FFMPEG = os.environ.get("AIV_FFMPEG", "ffmpeg")
+def _resolve_bin(name: str, env_key: str) -> str:
+    """零配置发行包：显式环境变量 → PATH → 包内 bin/，不依赖客户机任何安装。"""
+    env = os.environ.get(env_key, "").strip()
+    if env and Path(env).is_file():
+        return env
+    which = shutil.which(name)
+    if which:
+        return which
+    root = Path(__file__).resolve().parents[3]
+    for cand in (name + ".exe", name):
+        p = root / "bin" / cand
+        if p.is_file():
+            return str(p)
+    return name
+
+
+DEFAULT_FFMPEG = _resolve_bin("ffmpeg", "AIV_FFMPEG")
+DEFAULT_FFPROBE = _resolve_bin("ffprobe", "AIV_FFPROBE")
 # ADR-0017：视频编码器可配置。默认 libx264 保持历史行为逐字不变；
 # 换 LGPL 构建时 libx264 不可用，可设 AIV_FFMPEG_VCODEC=mpeg4 / libopenh264。
 # 不写死在业务代码里，否则「换 LGPL ffmpeg」只是换了个 exe，合成链路仍会挂。
-# ADR-0015：TTS 默认走本机 SAPI（零网络）；online=显式选 edge-tts；auto=本地优先可回落
-TTS_ENGINE = os.environ.get("AIV_TTS_ENGINE", "local").strip().lower()
+# ADR-0043：交付态默认 auto（SAPI 离线优先，缺失时回落包内 edge-tts 并如实标 network）；
+# 显式 local=严格离线零网络，online=强制 edge-tts。
+TTS_ENGINE = os.environ.get("AIV_TTS_ENGINE", "auto").strip().lower()
 
 
 def tts_engine() -> str:
@@ -78,6 +131,54 @@ LLM_PROVIDERS = {
 DEFAULT_METAHUMAN_URL = os.environ.get("AIV_METAHUMAN_URL", "")
 STATIC_MEDIA_DIR = Path(__file__).resolve().parents[2] / "app" / "static_media"
 
+# Ark (Volcengine) API keys are UUID-shaped; Dashscope/OpenAI use sk- prefix.
+_ARK_KEY_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
+def classify_llm_key(api_key: str, base_url: str = "") -> Dict[str, Any]:
+    """ADR-0063: which Doubao entry point does this key belong to, and can we use it?
+
+    Doubao has several entry points and they are NOT interchangeable:
+      * Volcengine Ark (personal / enterprise): OpenAI-compatible, Bearer key.
+        Personal and enterprise accounts share the *same* key format; what
+        differs is which models / inference endpoints the account activated.
+      * Feishu (Lark) open platform: needs app_id + app_secret exchanged for
+        tenant_access_token; not OpenAI-compatible, unsupported here.
+      * doubao.com web app: no public API at all.
+
+    Returns {kind, label, usable, compat, reason, account_note}.
+    """
+    key = str(api_key or "").strip()
+    base = str(base_url or "").strip().lower()
+    if not key:
+        return {"kind": "empty", "label": "未配置", "usable": False, "compat": "none",
+                "reason": "尚未填写 Key", "account_note": ""}
+    if key.startswith("cli_") or "feishu" in base or "larksuite" in base:
+        return {"kind": "feishu", "label": "飞书开放平台", "usable": False,
+                "compat": "tenant_access_token",
+                "reason": "飞书接入是 app_id + app_secret 换 tenant_access_token，"
+                          "不是 OpenAI 兼容接口，本版本不支持直连",
+                "account_note": "要跑改写/标题，请改用火山方舟或阿里百炼的 API Key"}
+    if "doubao.com" in base and "volces" not in base:
+        return {"kind": "doubao-web", "label": "豆包网页版", "usable": False,
+                "compat": "none",
+                "reason": "豆包网页版没有公开 API，无法直连",
+                "account_note": "请到火山方舟控制台创建 API Key（个人/企业均可）"}
+    if "volces.com" in base or _ARK_KEY_RE.match(key):
+        return {"kind": "ark", "label": "火山方舟（豆包）", "usable": True,
+                "compat": "openai-compatible",
+                "reason": "OpenAI 兼容接口，Bearer 鉴权，可直连",
+                "account_note": "个人版与企业版是同一套 Key；差别在该账号是否已开通"
+                                "所用模型/推理接入点（ep-xxx），未开通会报模型不存在"}
+    if key.startswith("sk-"):
+        return {"kind": "openai-compatible", "label": "OpenAI 兼容服务", "usable": True,
+                "compat": "openai-compatible",
+                "reason": "OpenAI 兼容接口，Bearer 鉴权，可直连", "account_note": ""}
+    return {"kind": "unknown", "label": "未识别", "usable": False, "compat": "unknown",
+            "reason": "Key 形态未识别：既不是 sk- 开头，也不是方舟 UUID 形态",
+            "account_note": "请确认复制的是 API Key，而不是 App ID / Secret"}
+
 
 class EngineError(RuntimeError):
     """引擎不可用或执行失败（不重试，直接给可读指引）。"""
@@ -89,6 +190,7 @@ class EngineInfo:
     asr_model: str = DEFAULT_ASR_MODEL
     tts_voice: str = DEFAULT_TTS_VOICE
     ffmpeg: str = DEFAULT_FFMPEG
+    ffprobe: str = DEFAULT_FFPROBE
     offline: bool = True
 
     def as_dict(self) -> Dict[str, Any]:
@@ -183,54 +285,82 @@ def _call(worker: str, payload: Dict[str, Any], timeout: int,
 
 def asr(*, audio: str, out_srt: str, out_txt: Optional[str] = None,
         model: Optional[str] = None, language: str = "zh",
+        beam_size: Optional[int] = None,
         timeout: int = 300) -> Dict[str, Any]:
-    """真实语音识别 → SRT + 纯文本 + 结构化元数据。"""
+    """真实语音识别 → SRT + 纯文本 + 结构化元数据。
+
+    beam_size=None 走 worker 默认（5，8-stage 质量基线不动）；
+    提取文案等速度敏感场景可显式传 1
+    （ADR-0057 实测：18.2s→7.5s，文本相似度 0.905）。
+    """
     eng = detect(need="asr")
-    return _call("asr_worker.py", {
+    payload = {
         "audio": audio, "out_srt": out_srt, "out_txt": out_txt,
         "model": model or eng.asr_model, "language": language,
         "device": "cpu", "compute_type": "int8",
         "initial_prompt": "以下是普通话口播内容，请使用简体中文转写。",
-    }, timeout, need="asr")
+    }
+    if beam_size is not None:
+        payload["beam_size"] = int(beam_size)
+    return _call("asr_worker.py", payload, timeout, need="asr")
 
 
 def tts(*, text: str, out_wav: str, voice: Optional[str] = None,
         rate: Optional[str] = None, sample_rate: int = 24000,
-        timeout: int = 180) -> Dict[str, Any]:
+        timeout: int = 180, volume: Optional[float] = None,
+        pause_in: float = 0, pause_between: float = 0,
+        tts_type: str = "direct", voice_hint: str = "") -> Dict[str, Any]:
     """真实语音合成 → 24kHz 单声道 wav（ADR-0015 默认零网络）。
 
     AIV_TTS_ENGINE:
-      local（默认）→ 本机 SAPI 中文语音，零网络 / 零下载 / 零授权风险
+      local         → 本机 SAPI 中文语音，零网络 / 零下载 / 零授权风险
       online        → edge-tts 微软在线服务（显式选择才联网）
-      auto          → SAPI 优先，缺失中文语音时回落 edge-tts（并在 payload 标注）
+      auto（默认）  → 在线中文多音色优先（按所选音色映射），失败/断网回落 SAPI；
+                       可用 AIV_TTS_ENGINE=local 一键切回纯离线极速
     返回值统一带 network 字段，供 adapter 写 engine_source / degraded。
     """
-    eng = detect(need="sapi" if tts_engine() != "online" else "edge")
+    eng = detect(need="sapi" if tts_engine() == "local" else "edge")
+    # ADR-0061：4.0 generateAudio 参数链全量透传给 worker（SAPI / edge 共用）
     payload = {"text": text, "out_wav": out_wav,
                "voice": voice or eng.tts_voice, "rate": rate,
-               "sample_rate": sample_rate, "ffmpeg": eng.ffmpeg}
+               "sample_rate": sample_rate, "ffmpeg": eng.ffmpeg,
+               "ffprobe": eng.ffprobe, "volume": volume,
+               "pause_in": pause_in, "pause_between": pause_between,
+               "tts_type": tts_type, "voice_hint": voice_hint}
     if tts_engine() == "online":
         r = _call("tts_worker.py", payload, timeout, need="edge")
         r["network"] = True
         r["engine"] = "edge-tts (online)"
         return r
-    try:
-        r = _call("tts_sapi_worker.py", payload, timeout, need="sapi")
-        r["network"] = False
-        return r
-    except EngineError as e:
-        if tts_engine() != "auto":
-            raise
-        r = _call("tts_worker.py", payload, timeout, need="edge")
-        r["network"] = True
-        r["engine"] = "edge-tts (auto-fallback)"
-        r["fallback_reason"] = f"本机 SAPI 不可用：{e}"
-        return r
+    # ADR-0064：auto 改为「在线中文多音色优先、失败/断网回落本机 SAPI」。
+    #   4.0 generateAudio() 走的也是在线音色服务；本机 SAPI 实测只有
+    #   1 个中文语音（Huihui / 女声），任何所选音色都会落成同一个女声。
+    #   在线优先让「选的音色」真实生效，断网时仍能零配置出声，不中断流程。
+    if tts_engine() == "auto":
+        try:
+            r = _call("tts_worker.py", payload, min(timeout, 30), need="edge")
+            r["network"] = True
+            r["engine"] = "edge-tts (auto)"
+            return r
+        except EngineError as e:
+            r = _call("tts_sapi_worker.py", payload, timeout, need="sapi")
+            r["network"] = False
+            r["fallback_reason"] = f"在线音色不可用，已回落本机 SAPI：{e}"
+            return r
+    r = _call("tts_sapi_worker.py", payload, timeout, need="sapi")
+    r["network"] = False
+    return r
 
 
 # 4.0 同款「客户零配置」位（wordService=0 平台代付 / 内置默认 Key）。
 # 代码里绝不硬编码任何第三方凭证：4.0 的代付 Key 既已失效、也属他人资产。
 # 由产品发布方在打包时注入（环境变量或加密 keystore）；默认全空时行为等同纯 BYOK。
+# ADR-0072: edition selector. Empty default keeps prior behavior verbatim.
+def model_edition() -> str:
+    v = os.environ.get("AIV_MODEL_EDITION", "").strip().lower()
+    return v if v in ("cloud", "local") else ""
+
+
 BUILTIN_LLM_ENV = {
     "base_url": "AIV_BUILTIN_LLM_BASE",
     "api_key": "AIV_BUILTIN_LLM_KEY",
@@ -278,11 +408,34 @@ def llm_byok() -> Optional[Dict[str, str]]:
         from license import keyring
     except Exception:
         return None
-    for provider, info in LLM_PROVIDERS.items():
+    edition = model_edition()
+    if edition == "local":
+        # ADR-0072 local edition: never read any cloud key.
+        return None
+    providers = LLM_PROVIDERS
+    if edition == "cloud":
+        # Single vendor first: dashscope; volcengine kept as fallback only.
+        providers = {k: LLM_PROVIDERS[k] for k in ("dashscope", "volcengine")
+                     if k in LLM_PROVIDERS}
+    skipped: list = []
+    for provider, info in providers.items():
         key = keyring.get_api_key(provider)
-        if key:
-            return {"provider": provider, "base_url": info["base"],
-                    "api_key": key, "model": info["model"]}
+        if not key:
+            continue
+        # ADR-0063: never hand a non-OpenAI-compatible credential (Feishu app id,
+        # doubao web token, unknown shape) to the chat client -- skip it so the
+        # next provider can serve, and keep the reason for diagnostics.
+        cls = classify_llm_key(key, info["base"])
+        if not cls.get("usable"):
+            skipped.append({"provider": provider, "kind": cls.get("kind"),
+                            "reason": cls.get("reason")})
+            continue
+        return {"provider": provider, "base_url": info["base"],
+                "api_key": key, "model": info["model"],
+                "key_kind": cls.get("kind"), "key_label": cls.get("label")}
+    if skipped:
+        print("[BYOK] skipped unusable keys: %s" % json.dumps(skipped, ensure_ascii=False),
+              file=sys.stderr)
     return None
 
 
@@ -307,7 +460,7 @@ _LOCAL_LLM_BACKEND = os.environ.get("AIV_LOCAL_LLM_BACKEND", "auto").strip().low
 _LOCAL_LLM_OPENAI_URL = os.environ.get(
     "AIV_LOCAL_LLM_OPENAI_URL", "http://127.0.0.1:8080").rstrip("/")
 _LOCAL_LLM_OPENAI_KEY = os.environ.get("AIV_LOCAL_LLM_OPENAI_KEY", "")
-_LLM_GGUF = os.environ.get("AIV_LLM_GGUF", "").strip()
+_LLM_GGUF = _bundled_llm_gguf()
 
 
 def _http_json(url: str, payload: Optional[dict] = None,
@@ -334,7 +487,7 @@ def local_llm_config() -> Optional[Dict[str, str]]:
     """
     backend = os.environ.get("AIV_LOCAL_LLM_BACKEND",
                              _LOCAL_LLM_BACKEND).strip().lower()
-    gguf = os.environ.get("AIV_LLM_GGUF", _LLM_GGUF).strip()
+    gguf = _bundled_llm_gguf()
     openai_url = os.environ.get("AIV_LOCAL_LLM_OPENAI_URL",
                                 _LOCAL_LLM_OPENAI_URL).rstrip("/")
     ollama_url = os.environ.get("AIV_LOCAL_LLM_URL",
@@ -415,12 +568,20 @@ def llm_local(*, system: str, user: str, temperature: float = 0.7,
             raise EngineError(
                 "gguf 后端需要 llama-cpp-python（随包运行时），当前未安装。"
                 "可执行 scripts/prepare_portable_llm.py 准备随包权重与运行时") from e
-        llm = Llama(model_path=os.environ.get("AIV_LLM_GGUF", _LLM_GGUF),
+        llm = Llama(model_path=_bundled_llm_gguf(),
                     n_ctx=2048, verbose=False)
-        out = llm.create_chat_completion(messages=messages,
+        # ADR-0080: Qwen3 thinks by default; the think block eats the token
+        # budget and pollutes the copy. Use Qwen3's official /no_think soft
+        # switch on the system turn, then strip any leftover block.
+        gguf_messages = [dict(m) for m in messages]
+        if gguf_messages:
+            gguf_messages[0]["content"] = (
+                (gguf_messages[0].get("content") or "") + "\n/no_think")
+        out = llm.create_chat_completion(messages=gguf_messages,
                                          temperature=temperature,
                                          max_tokens=max_tokens)
         text = ((out.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
     elif use == "openai":
         d = _http_json(base + "/v1/chat/completions",
                        {"model": model, "messages": messages,
@@ -459,6 +620,9 @@ def resolve_llm() -> Optional[Dict[str, str]]:
     未配 Key 且无任何本地后端时返回 None，调用方明确报错，不静默降级。
     """
     prefer = os.environ.get("AIV_LLM_PREFER", _LLM_PREFER).strip().lower()
+    if model_edition() == "cloud":
+        # ADR-0072 cloud edition: force cloud compute, skip local backend probe.
+        prefer = "cloud"
     if prefer != "cloud":
         cfg = local_llm_config()
         if cfg:
@@ -470,14 +634,17 @@ def cover(*, out_png: str, title1: str = "", title2: str = "",
           video: Optional[str] = None, timeout: int = 120,
           bg_image: Optional[str] = None,
           style: Optional[dict] = None,
-          title_kind: str = "") -> Dict[str, Any]:
-    """真实封面渲染（Pillow + 成片首帧 / 4.0 模板底图 / 自定义背景）。
+          title_kind: str = "",
+          layout: Optional[dict] = None,
+          design_bg: Optional[str] = None) -> Dict[str, Any]:
+    """真实封面渲染（Pillow + 成片首帧 / 插件纯设计底图 / 自定义背景）。
 
     ADR-0036：bg_image 为 4.0 coverMake「封面底图选择 / 自定义背景」的
     本机路径；style 为共用文字样式（颜色/描边/阴影/字号/字体）。
     两者均可选，缺省时行为与历史逐字一致。
-    ADR-0036：title_kind 为 4.0 coverMake 标题类型排版预设（封面文字
-    字号/行数/坐标），由 cover_worker 按复刻对象参数绘制。
+    ADR-0093：layout / design_bg 来自模板插件契约，随 payload 下发，
+    增删封面模板只改插件目录，不再改本文件与 cover_worker.py。
+    两者缺省时 cover_worker 回落 4.0 内置 4 档，产物逐字不变。
     """
     eng = detect(need="pillow")
     return _call("cover_worker.py", {
@@ -486,6 +653,7 @@ def cover(*, out_png: str, title1: str = "", title2: str = "",
         "fonts_dir": str(STATIC_MEDIA_DIR / "fonts"),
         "bg_image": bg_image or "", "style": style or {},
         "title_kind": title_kind or "",
+        "layout": layout or {}, "design_bg": design_bg or "",
     }, timeout, need="pillow")
 
 

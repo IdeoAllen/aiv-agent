@@ -13,7 +13,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .. import config, db
+from .. import config, db, identity
 from ..services.example_runner import DISCLAIMER
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -25,6 +25,13 @@ def _conn():
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _stamp_owner(conn, pid: str) -> None:
+    """ADR-0117：多用户态给新项目写 owner；单机态 no-op（列保持 NULL，SQL 不过滤）。"""
+    v = identity.owner_value()
+    if v is not None:
+        conn.execute("UPDATE projects SET owner_user_id=? WHERE id=?", (v, pid))
 
 
 class ProjectIn(BaseModel):
@@ -86,6 +93,7 @@ def create_project(body: ProjectIn = None):
          b.rewritten_text, b.titles_json, b.topics_json, b.video_type,
          b.persona, b.language, b.voice_id, b.avatar_id, b.source_audio,
          b.meta, _now(), _now()))
+    _stamp_owner(conn, pid)
     conn.commit()
     return get_project(pid)
 
@@ -94,8 +102,9 @@ def create_project(body: ProjectIn = None):
 def list_projects(limit: int = 50):
     conn = _conn()
     rows = conn.execute(
-        "SELECT * FROM projects ORDER BY updated_at DESC LIMIT ?",
-        (limit,)).fetchall()
+        "SELECT * FROM projects " + identity.pred_where() +
+        " ORDER BY updated_at DESC LIMIT ?",
+        identity.args() + (limit,)).fetchall()
     items = []
     for r in rows:
         d = dict(r)
@@ -107,7 +116,9 @@ def list_projects(limit: int = 50):
 @router.get("/{pid}")
 def get_project(pid: str):
     conn = _conn()
-    r = conn.execute("SELECT * FROM projects WHERE id=?", (pid,)).fetchone()
+    identity.assert_project(conn, pid)
+    r = conn.execute("SELECT * FROM projects WHERE id=? " + identity.pred_and(),
+                     (pid,) + identity.args()).fetchone()
     if not r:
         raise HTTPException(404, "project not found")
     d = dict(r)
@@ -118,7 +129,9 @@ def get_project(pid: str):
 @router.patch("/{pid}")
 def update_project(pid: str, body: ProjectIn):
     conn = _conn()
-    if not conn.execute("SELECT id FROM projects WHERE id=?", (pid,)).fetchone():
+    identity.assert_project(conn, pid)
+    if not conn.execute("SELECT id FROM projects WHERE id=? " + identity.pred_and(),
+                        (pid,) + identity.args()).fetchone():
         raise HTTPException(404, "project not found")
     # 只更新请求里实际提交的字段：pydantic 默认值（"" / "[]"）不能回写，
     # 否则前端 save({douyin_url}) 会把 source_text / source_audio 等清空。
@@ -135,14 +148,68 @@ def update_project(pid: str, body: ProjectIn):
 
 @router.delete("/{pid}")
 def delete_project(pid: str):
+    """ADR-0104（owner 拍板「二次确认 + 备份」）：先把项目行与该项目的
+    jobs / publishes 备份成 JSON，再按原口径清库。备份落 data/project_backups/，
+    前端二次确认弹层之后才会调用本接口；不新增表、不改 8-stage 契约。"""
     conn = _conn()
-    if not conn.execute("SELECT id FROM projects WHERE id=?", (pid,)).fetchone():
+    identity.assert_project(conn, pid)
+    row = conn.execute("SELECT * FROM projects WHERE id=? " + identity.pred_and(),
+                       (pid,) + identity.args()).fetchone()
+    if not row:
         raise HTTPException(404, "project not found")
+    backup = ""
+    try:
+        bdir = identity.project_backups_dir()
+        bdir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        path = bdir / f"{pid}_{stamp}.json"
+        payload = {
+            "project": dict(row),
+            "jobs": [dict(x) for x in conn.execute(
+                "SELECT * FROM jobs WHERE project_id=?", (pid,)).fetchall()],
+            "publishes": [dict(x) for x in conn.execute(
+                "SELECT * FROM publishes WHERE project_id=?", (pid,)).fetchall()],
+        }
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2,
+                                    default=str), encoding="utf-8")
+        backup = str(path)
+    except Exception:
+        backup = ""
     conn.execute("DELETE FROM jobs WHERE project_id=?", (pid,))
     conn.execute("DELETE FROM publishes WHERE project_id=?", (pid,))
     conn.execute("DELETE FROM projects WHERE id=?", (pid,))
     conn.commit()
-    return {"ok": True}
+    return {"ok": True, "backup": backup}
+
+
+@router.post("/{pid}/duplicate")
+def duplicate_project(pid: str):
+    """ADR-0104：按原列复制一行项目（新 id、标题加「（副本）」）。
+    不复制 jobs / publishes —— 产物按 URL 引用共享，二次编辑各自真重跑
+    会生成新产物；不新增表 / 字段 / 引擎，沿用 projects 现有列。"""
+    conn = _conn()
+    identity.assert_project(conn, pid)
+    r = conn.execute("SELECT * FROM projects WHERE id=? " + identity.pred_and(),
+                     (pid,) + identity.args()).fetchone()
+    if not r:
+        raise HTTPException(404, "project not found")
+    d = dict(r)
+    new_id = str(uuid.uuid4())
+    now = _now()
+    cols = ["id"]
+    vals: list = [new_id]
+    for k, v in d.items():
+        if k in ("id", "created_at", "updated_at"):
+            continue
+        cols.append(k)
+        vals.append(f"{v or '未命名项目'}（副本）" if k == "title" else v)
+    cols += ["created_at", "updated_at"]
+    vals += [now, now]
+    conn.execute(
+        f"INSERT INTO projects({','.join(cols)}) VALUES ({','.join('?' for _ in cols)})",
+        tuple(vals))
+    conn.commit()
+    return get_project(new_id)
 
 
 @router.post("/example")
@@ -158,6 +225,7 @@ def create_example_project():
          "不是模型生成结果。", 1,
          json.dumps({"disclaimer": DISCLAIMER}, ensure_ascii=False),
          "老板口播", "智能", "中文", _now(), _now()))
+    _stamp_owner(conn, pid)
     conn.commit()
     return get_project(pid)
 

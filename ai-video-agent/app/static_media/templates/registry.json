@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "note": "目录即插件：增删子目录即可增减模板，无需改代码。本文件不列模板清单。",
+  "fallback": true,
+  "defaults": {
+    "clipId": "sys-1",
+    "titleKind": "四字标题"
+  },
+  "canvas": {
+    "w": 1080,
+    "h": 1920
+  }
+}

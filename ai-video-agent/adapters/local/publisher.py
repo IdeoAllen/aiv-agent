@@ -119,9 +119,14 @@ def run(ctx: dict) -> Artifacts:
     titles, topics = _titles(params), _topics(params)
     title = titles[0] if titles else ""
     platform_ids, platform_names = _platforms(params)
-    data_dir = Path(os.environ.get("AIV_DATA_DIR") or
-                    Path(__file__).resolve().parents[2] / "data")
-    profile_dir = str(data_dir / "chrome_profile")
+    # ADR-0117：多用户态按 uid 分片浏览器登录态，避免发布态串号。
+    try:
+        from app import identity
+        profile_dir = str(identity.chrome_profile_dir())
+    except Exception:
+        data_dir = Path(os.environ.get("AIV_DATA_DIR") or
+                        Path(__file__).resolve().parents[2] / "data")
+        profile_dir = str(data_dir / "chrome_profile")
 
     # 默认发布单（不弹浏览器）；第⑤步显式点「发布」才 auto_publish
     if not params.get("auto_publish"):

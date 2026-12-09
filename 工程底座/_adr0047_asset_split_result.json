@@ -1,0 +1,101 @@
+{
+  "checks": [
+    {
+      "name": "H0 8765 在线",
+      "ok": true,
+      "detail": "health=200"
+    },
+    {
+      "name": "H1 catalog 含 4 组资产类文件",
+      "ok": true,
+      "detail": "excluded=18 / total=45"
+    },
+    {
+      "name": "H2 预期保留通用素材数",
+      "ok": true,
+      "detail": "expected=21"
+    },
+    {
+      "name": "A1 素材库卡片数 = 仅通用素材",
+      "ok": true,
+      "detail": "cards=21 expected=21"
+    },
+    {
+      "name": "A2 素材库无声音/形象/模板路径的资源",
+      "ok": true,
+      "detail": "leaked=[] srcs=12"
+    },
+    {
+      "name": "A2b 同名封面来自 covers 组，非 avatars 泄漏",
+      "ok": true,
+      "detail": "covers=3 avatars=0"
+    },
+    {
+      "name": "A3 统计条总数与卡片数一致",
+      "ok": true,
+      "detail": "stat=21"
+    },
+    {
+      "name": "A4 页头明确告知各自入口单独维护",
+      "ok": true,
+      "detail": "本机通用素材，按类型与方向检索；声音、形象与剪辑模板在各自入口单独维护，不在此列。"
+    },
+    {
+      "name": "A5 页头不再自称『本机素材』",
+      "ok": true,
+      "detail": "本机通用素材，按类型与方向检索；声音、形象与剪辑模板在各自入口单独维护，不在此列。"
+    },
+    {
+      "name": "V1 声音页有上传/试听/删除维护能力",
+      "ok": true,
+      "detail": "keys=['上传声音', '试听', '删除']"
+    },
+    {
+      "name": "V2 声音页仍有音色表格",
+      "ok": true,
+      "detail": "tables=1"
+    },
+    {
+      "name": "M1 形象页有片段/导入/删除维护能力",
+      "ok": true,
+      "detail": "keys=['口播片段', '导入', '删除']"
+    },
+    {
+      "name": "M2 形象页仍有片段卡片",
+      "ok": true,
+      "detail": "segs=2"
+    },
+    {
+      "name": "T0 取到可进入的项目",
+      "ok": true,
+      "detail": "pid=cb213237-8a8a-42cf-88d7-6f3b68df29bb"
+    },
+    {
+      "name": "T1 Step4 有『剪辑模板』独立维护区",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T2 Step4 有『保存模板』/『模板剪辑』",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "T3 Step4 有封面模板选择区",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A6 素材库导入/刷新按钮保留",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "total": 18,
+    "passed": 18,
+    "failed": 0,
+    "excluded_files": 18,
+    "kept_files": 21
+  }
+}

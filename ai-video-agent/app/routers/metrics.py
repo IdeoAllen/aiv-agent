@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from .. import config, db
+from .. import config, db, identity
 from ..services import metrics_store
 
 router = APIRouter(prefix="/api/metrics", tags=["metrics"])
@@ -48,6 +48,7 @@ def stage(stage: str, limit: int = 50):
 @router.get("/projects/{pid}")
 def project(pid: str):
     conn = _conn()
+    identity.assert_project(conn, pid)
     if not conn.execute("SELECT 1 FROM projects WHERE id=?", (pid,)).fetchone():
         raise HTTPException(404, "project not found")
     return {"project_id": pid,

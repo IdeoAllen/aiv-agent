@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "name": "创建临时项目",
+      "ok": true,
+      "detail": "f638cfdd-64fc-4f2d-82bf-7252d5fd032b"
+    },
+    {
+      "name": "写入改写稿（前置输入）",
+      "ok": true,
+      "detail": "93 字"
+    },
+    {
+      "name": "title stage 跑完",
+      "ok": true,
+      "detail": "3.7s state=succeeded"
+    },
+    {
+      "name": "title 非示意占位",
+      "ok": true,
+      "detail": "placeholder=False reason=None"
+    },
+    {
+      "name": "引擎可追溯",
+      "ok": true,
+      "detail": "dashscope.aliyuncs.com/qwen-plus"
+    },
+    {
+      "name": "回填标题（>=1 条）",
+      "ok": true,
+      "detail": "[\"爆款文案拆解术，3步搞定短视频骨架\", \"不会写文案？用同行爆款结构套出你的生意\"]"
+    },
+    {
+      "name": "回填话题（>=1 个）",
+      "ok": true,
+      "detail": "[\"短视频文案\", \"爆款拆解\", \"内容结构\", \"口播脚本\", \"短视频运营\"]"
+    },
+    {
+      "name": "标题非空且可读",
+      "ok": true,
+      "detail": "['爆款文案拆解术，3步搞定短视频骨架', '不会写文案？用同行爆款结构套出你的生意']"
+    },
+    {
+      "name": "临时项目已删除",
+      "ok": true,
+      "detail": "f638cfdd-64fc-4f2d-82bf-7252d5fd032b"
+    }
+  ],
+  "pass": 9,
+  "fail": 0,
+  "all_ok": true,
+  "temp_project": "f638cfdd-64fc-4f2d-82bf-7252d5fd032b"
+}

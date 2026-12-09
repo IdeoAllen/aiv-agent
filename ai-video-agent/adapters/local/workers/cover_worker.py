@@ -24,12 +24,72 @@ W, H = 1080, 1920
 # ADR-0036：4.0 coverMake 的「二字/四字/短句/长句标题」是封面
 # drawTextSettings 排版预设，不是 LLM 生成类型（取证：4.0
 # dist/assets/coverMake-*.js 的 templateOptions）。字号/行数/y 坐标逐字照抄。
+#
+# ADR-0093：此表降级为「内置回落真值」。正常路径由模板插件契约下发
+# `payload.layout`（含 size/lines/y/x/split/color/stroke…），增删封面模板
+# 只改插件目录，不再改本文件。契约不可达时才回落到下表，保证零配置包
+# 与三包缺文件时产物逐字不变。
 TITLE_KIND_LAYOUT = {
     "二字标题": {"size": 250, "lines": 1, "y": [800], "x": [0]},
     "四字标题": {"size": 250, "lines": 2, "y": [645, 944], "x": [-14, 0]},
     "短句短标题": {"size": 130, "lines": 2, "y": [748, 920], "x": [-14, 0]},
     "长句长标题": {"size": 115, "lines": 2, "y": [748, 896], "x": [-14, 0]},
 }
+
+
+def _hex_rgb(v, default=(255, 255, 255)):
+    s = str(v or "").lstrip("#")
+    if len(s) == 6 and all(c in "0123456789abcdefABCDEF" for c in s):
+        return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+    return default
+
+
+def _split_lines(split: str, title_kind: str, l1: str, l2: str, single: bool):
+    """ADR-0093：字数规则由插件 layout.split 驱动，替代按 title_kind 分支。"""
+    if split == "single2" or (not split and single):
+        return l1[:2], ""
+    if split == "four2x2" or (not split and title_kind == "四字标题"):
+        if l2:
+            return l1[:2], l2[:2]
+        s = l1[:4]
+        return s[:2], s[2:4]
+    # twoLine（含历史短句/长句）：有第二行用之，否则按 4.0 Ne() 拆行
+    if l2:
+        return l1, l2
+    a, b = _split_two(l1)
+    return a, b
+
+
+# ADR-0083：4.0 coverMake 原文的标题字数权重规则，逐字复刻、不新造。
+#   ee(e) = codePoint <= 127 ? 2 : 5；$ = 50 权重上限
+#   X(e)  单行按权重截断；Ne(e) 按权重拆成两行
+def _cw(ch: str) -> int:
+    return 2 if ord(ch) <= 127 else 5
+
+
+def _limit(text: str, cap: int = 50) -> str:
+    out, w = "", 0
+    for ch in str(text or ""):
+        c = _cw(ch)
+        if w + c > cap:
+            break
+        out += ch
+        w += c
+    return out
+
+
+def _split_two(text: str):
+    lines, i, w = ["", ""], 0, 0
+    for ch in str(text or ""):
+        c = _cw(ch)
+        if w + c > 50:
+            i += 1
+            w = 0
+            if i >= len(lines):
+                break
+        lines[i] += ch
+        w += c
+    return lines
 
 
 def _font(size: int, fonts_dir: str):
@@ -52,8 +112,8 @@ def _font(size: int, fonts_dir: str):
 
 
 def _grab_frame(video: str, out_jpg: str, ffmpeg: str) -> bool:
-    """抽第 1 秒处一帧（视频短于 1 秒时抽首帧）。"""
-    for t in ("1", "0"):
+    """ADR-0076：抽视频第一帧（用户要求封面底图 = 视频第一帧）；首帧不可读时回落第 1 秒。"""
+    for t in ("0", "1"):
         r = subprocess.run(
             [ffmpeg, "-y", "-ss", t, "-i", video, "-frames:v", "1",
              "-q:v", "2", out_jpg],
@@ -87,16 +147,33 @@ def main() -> int:
     bg_image = p.get("bg_image") or ""
     style = p.get("style") or {}
     title_kind = str(p.get("title_kind") or "").strip()
+    # ADR-0093：插件契约下发的版式；None 表示「契约不可达」→ 回落内置表。
+    plug_layout = p.get("layout")
+    if not isinstance(plug_layout, dict) or not plug_layout:
+        plug_layout = None
+    # 无视频首帧时使用的纯设计底图（插件自带，不含人物/品牌字样）
+    design_bg = p.get("design_bg") or ""
 
     t0 = time.time()
     try:
         from PIL import Image, ImageDraw, ImageFilter
 
+        # ADR-0093：底图优先级 = 用户自定义 > 插件纯设计底图(bgMode=design)
+        # > 成片首帧 > 墨色渐变。插件 template.json 里把 bgMode 改成 "frame"
+        # 即可回落 4.0 的「视频首帧」行为，无需改代码。
+        use_design_bg = False
         frame = None
-        # 4.0 封面：用户选了模板/自定义背景就用它，否则回落成片首帧
         if bg_image and Path(bg_image).is_file():
             try:
                 frame = Image.open(bg_image).convert("RGB")
+            except Exception:
+                frame = None
+        if (frame is None and plug_layout
+                and str(plug_layout.get("bgMode") or "") == "design"
+                and design_bg and Path(design_bg).is_file()):
+            try:
+                frame = Image.open(design_bg).convert("RGB")
+                use_design_bg = True
             except Exception:
                 frame = None
         if frame is None and video and Path(video).is_file():
@@ -124,13 +201,16 @@ def main() -> int:
                 d.line([(0, yy), (W, yy)],
                        fill=tuple(int(top[i] + (bottom[i] - top[i]) * k) for i in range(3)))
 
-        # 底部压暗渐变，保证文字可读
-        grad = Image.new("L", (1, H), 0)
-        for yy in range(H):
-            k = max(0.0, (yy - H * 0.45) / (H * 0.55))   # 下 55% 渐显
-            grad.putpixel((0, yy), int(200 * k))
-        shade = Image.new("RGB", (W, H), (0, 0, 0))
-        bg = Image.composite(shade, bg, grad.resize((W, H)))
+        # ADR-0076：底图来自成片首帧时，保留 bottom gradient 保证标题可读。
+        # ADR-0093：插件自带的纯设计底图已经排好色块/线框/文字区，不再压暗
+        # 覆盖设计（浅色纸白底尤其会被压脏），仅视频首帧/自定义背景才压暗。
+        if not use_design_bg:
+            grad = Image.new("L", (1, H), 0)
+            for yy in range(H):
+                k = max(0.0, (yy - H * 0.45) / (H * 0.55))   # lower 55% fades in
+                grad.putpixel((0, yy), int(200 * k))
+            shade = Image.new("RGB", (W, H), (0, 0, 0))
+            bg = Image.composite(shade, bg, grad.resize((W, H)))
 
         draw = ImageDraw.Draw(bg)
         # 主标题：默认黄 + 黑描边（历史一致）；用户改过 style 则套用
@@ -141,22 +221,47 @@ def main() -> int:
             return default
         c1 = _rgb("color", (255, 210, 76))
         c2 = (255, 255, 255)
-        # ADR-0036：命中 4.0 封面标题类型预设时，用复刻对象的字号/行数/
-        # 坐标（白字 + 黑阴影 8/10 + 无描边）；未命中保持历史黄字排版，
-        # 保证「不改动任何控件」时产物逐字不变。
-        layout = TITLE_KIND_LAYOUT.get(title_kind)
+        # ADR-0093：版式优先取插件契约，缺失才回落 4.0 内置 4 档。
+        # 命中契约时用插件声明的字色/描边/阴影/字数规则；未命中保持历史
+        # 黄字排版，保证「不改动任何控件」时产物逐字不变。
+        layout = plug_layout or TITLE_KIND_LAYOUT.get(title_kind)
+        stroke_col = (0, 0, 0)
+        shadow_on = True
         if layout:
             fs1 = layout["size"]
-            f1 = _font(fs1, fonts_dir)
-            f2 = _font(fs1, fonts_dir)
             y1 = layout["y"][0]
             y2 = layout["y"][1] if len(layout["y"]) > 1 else y1
             x1 = layout["x"][0]
             x2 = layout["x"][1] if len(layout["x"]) > 1 else 0
-            c1 = _rgb("color", (255, 255, 255))
+            if plug_layout:
+                c1 = _rgb("color", _hex_rgb(layout.get("color")))
+                ow = max(0, min(int(layout.get("stroke") or 0), 20))
+                stroke_col = _hex_rgb(layout.get("strokeColor"), (0, 0, 0))
+                shadow_on = bool(layout.get("shadow", True))
+            else:
+                c1 = _rgb("color", (255, 255, 255))
+                ow = 0
             c2 = c1
-            ow = 0
             single = layout["lines"] == 1
+            # ADR-0093：字数规则由 layout.split 驱动，替代按 title_kind 分支。
+            max_w = W - 48
+            l1, l2 = _limit(title1), _limit(title2)
+            txt1, txt2 = _split_lines(str(layout.get("split") or ""),
+                                      title_kind, l1, l2, single)
+            cover_lines = [txt1, txt2]
+
+            def _fit(text, size):
+                s = size
+                while s > 20:
+                    fo = _font(s, fonts_dir)
+                    bb = draw.textbbox((0, 0), text, font=fo, stroke_width=0)
+                    if bb[2] - bb[0] <= max_w:
+                        return fo
+                    s = int(s * 0.88)
+                return _font(20, fonts_dir)
+
+            f1 = _fit(txt1, fs1) if txt1 else _font(fs1, fonts_dir)
+            f2 = _fit(txt2, fs1) if txt2 else f1
         else:
             try:
                 fs1 = max(24, min(int(style.get("size") or 104), 200))
@@ -167,8 +272,10 @@ def main() -> int:
             y1, y2 = int(H * 0.60), int(H * 0.78)
             x1, x2 = 0, 0
             single = False
+            cover_lines = [title1[:16], title2[:22]]
 
-        def _text_center(y, text, font, fill, stroke_w, xoff=0, shadow=False):
+        def _text_center(y, text, font, fill, stroke_w, xoff=0, shadow=False,
+                         stroke_fill=(0, 0, 0)):
             if not text:
                 return
             bbox = draw.textbbox((0, 0), text, font=font,
@@ -178,17 +285,22 @@ def main() -> int:
             if shadow:
                 draw.text((x + 8, y + 10), text, font=font, fill=(0, 0, 0))
             draw.text((x, y), text, font=font, fill=fill,
-                      stroke_width=stroke_w, stroke_fill=(0, 0, 0))
+                      stroke_width=stroke_w, stroke_fill=stroke_fill)
 
         if not layout:
             try:
                 ow = max(0, min(int(style.get("outlineW") if style else 8), 20))
             except (TypeError, ValueError):
                 ow = 8
-        _text_center(y1, title1[:16], f1, c1, ow, x1, bool(layout))
-        if not single:
-            _text_center(y2, title2[:22], f2, c2,
-                         max(0, ow - 3), x2, bool(layout))
+        if layout:
+            _text_center(y1, txt1, f1, c1, ow, x1, shadow_on, stroke_col)
+            if not single and txt2:
+                _text_center(y2, txt2, f2, c2, ow, x2, shadow_on, stroke_col)
+        else:
+            _text_center(y1, title1[:16], f1, c1, ow, x1, False)
+            if not single:
+                _text_center(y2, title2[:22], f2, c2,
+                             max(0, ow - 3), x2, False)
 
         Path(out_png).parent.mkdir(parents=True, exist_ok=True)
         bg.save(out_png, "PNG")
@@ -196,6 +308,7 @@ def main() -> int:
                           "w": W, "h": H, "used_frame": frame is not None,
                           "title_kind": title_kind,
                           "title_kind_layout": layout or None,
+                          "cover_lines": cover_lines,
                           "elapsed_sec": round(time.time() - t0, 1)},
                          ensure_ascii=False))
         return 0

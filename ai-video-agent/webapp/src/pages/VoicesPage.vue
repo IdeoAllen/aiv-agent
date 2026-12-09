@@ -93,12 +93,12 @@ async function refresh() { await m.reload(); s.say('音色列表已刷新'); }
         <button :class="{ on: tab === 'minimax' }" @click="tab = 'minimax'">云端复刻音色</button>
       </div>
 
-      <div v-if="tab === 'local'">
+      <div v-if="tab === 'local'" data-guide="voice-form">
         <div class="u-sec">本地声音样本 <span class="mini">wav / mp3 / m4a · 40s 以内</span></div>
         <div class="u-btns" style="margin-bottom:12px">
-          <button class="btn primary sm" @click="fileInput?.click()">上传声音</button>
+          <button class="btn primary sm" data-guide="voice-upload" @click="fileInput?.click()">上传声音</button>
           <input ref="fileInput" type="file" accept=".wav,.mp3,.m4a" hidden @change="onLocal" />
-          <button class="btn sm" @click="addLocal">添加音色</button>
+          <button class="btn sm" data-guide="voice-save" @click="addLocal">添加音色</button>
           <button class="btn ghost sm" @click="listen(defaults.find(v => /\.wav$/i.test(v.url))?.url || defaults[0]?.url || samples[0]?.url || '')">播放样本</button>
         </div>
         <table class="u-table">
@@ -136,7 +136,7 @@ async function refresh() { await m.reload(); s.say('音色列表已刷新'); }
         <div class="u-btns" style="margin-bottom:12px">
           <button class="btn primary" :disabled="cloning" @click="startClone">{{ cloning ? '复刻中…' : '开始复刻' }}</button>
           <button class="btn" @click="listen(form.sampleUrl)">试听结果</button>
-          <button class="btn primary" @click="addCloned">添加音色</button>
+          <button class="btn primary" data-guide="voice-save" @click="addCloned">添加音色</button>
         </div>
         <div v-if="cloned" class="u-sub">
           <div class="u-sec" style="margin-top:0">试听结果</div>

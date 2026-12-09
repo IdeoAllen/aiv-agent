@@ -49,7 +49,7 @@ def get_douyin_text(body: Dict[str, Any] = Body(default={})):
     except de.ExtractError as e:
         return _fail(str(e) or "本地文案提取未返回内容")
     except Exception as e:
-        return _fail(f"本地文案提取未返回内容（{type(e).__name__}）")
+        return _fail("本地文案提取未返回内容")
 
 
 @router.post("/douyin/parse/")
@@ -63,7 +63,7 @@ def parse_douyin_link(body: Dict[str, Any] = Body(default={})):
     except de.ExtractError as e:
         return _fail(str(e) or "本地解析未返回视频链接")
     except Exception as e:
-        return _fail(f"本地解析未返回视频链接（{type(e).__name__}）")
+        return _fail("本地解析未返回视频链接")
 
 
 @router.post("/douyin/parse/cloud/")
@@ -77,7 +77,7 @@ def parse_douyin_link_cloud(body: Dict[str, Any] = Body(default={})):
     except de.ExtractError as e:
         return _fail(str(e) or "解析抖音链接失败")
     except Exception as e:
-        return _fail(f"解析抖音链接失败（{type(e).__name__}）")
+        return _fail("解析抖音链接失败")
 
 
 @router.post("/douyin/transcribe/")
@@ -91,7 +91,7 @@ def transcribe_douyin_video(body: Dict[str, Any] = Body(default={})):
     except de.ExtractError as e:
         return _fail(str(e) or "视频文案提取失败")
     except Exception as e:
-        return _fail(f"视频文案提取失败（{type(e).__name__}）")
+        return _fail("视频文案提取失败")
 
 
 @router.post("/rewrite/")

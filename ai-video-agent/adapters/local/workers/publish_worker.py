@@ -10,7 +10,9 @@
     - douyin    → 抖音创作者中心 creator.douyin.com
     - shipinhao → 视频号助手 channels.weixin.qq.com/platform/post/create
 
-复用本机 3.11 venv（playwright + chromium）。
+浏览器内核按「包内 Playwright Chromium → 系统 Edge → 系统 Chrome → 已缓存
+chromium」自动回退（同 全站验收/run_acceptance.py::_launch_browser），客户机
+内核修订号与包内 Playwright 不匹配时也能真正打开浏览器；
 - 持久化 user_data_dir（默认 data/chrome_profile）：登录一次，之后免扫码；
   同一 profile 内各平台 cookie 按域名隔离，逐平台依次复用；
 - 头显模式（headless=False）：登录/扫码需要用户肉眼参与；
@@ -49,6 +51,61 @@ SUPPORTED = ("douyin", "shipinhao")
 
 def _emit(d: dict) -> None:
     print(json.dumps(d, ensure_ascii=False), flush=True)
+
+
+_FALLBACK_OPENED = False
+
+
+def _launch_ctx(sp, profile: str, *, headless: bool = False, viewport: dict):
+    """打开持久化浏览器：自带 Chromium 不可用时自动回退系统浏览器。
+
+    包内 Playwright 修订号可能高于客户机已缓存的 chromium（本机实测要求
+    chromium-1255、实际只到 1254），默认 launch 会抛 "Executable doesn't
+    exist"，浏览器根本打不开。回退顺序与
+    工程底座/全站验收/run_acceptance.py::_launch_browser 一致：
+    自带内核 → channel=msedge → 系统 Edge/Chrome → 已缓存 chromium。
+    全部不可用时按 4.0「发布页会打开在电脑下方任务栏右侧」打开系统默认
+    浏览器到创作后台，并如实抛错，绝不谎报为「需登录」。
+    """
+    global _FALLBACK_OPENED
+    kw = dict(user_data_dir=profile, headless=headless, viewport=viewport,
+              args=["--disable-blink-features=AutomationControlled"],
+              timeout=60_000)
+    tried = []
+    try:
+        return sp.chromium.launch_persistent_context(**kw), "playwright-chromium"
+    except Exception as e:
+        tried.append("playwright-chromium: %s" % str(e)[:110])
+    # 系统浏览器走 channel，由 Playwright 按注册表解析安装位置，
+    # 不在发行包里写任何本机绝对路径（release_check HARD 红线）。
+    for channel in ("msedge", "chrome"):
+        try:
+            return sp.chromium.launch_persistent_context(
+                channel=channel, **kw), "system-" + channel
+        except Exception as e:
+            tried.append("channel=%s: %s" % (channel, str(e)[:90]))
+    import glob as _glob
+    import os as _os
+    cands = []
+    for pat in (r"%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win64\chrome.exe",
+                r"%LOCALAPPDATA%\ms-playwright\chromium-*\chrome-win\chrome.exe"):
+        cands += sorted(_glob.glob(_os.path.expandvars(pat)), reverse=True)
+    for exe in cands:
+        if _os.path.isfile(exe):
+            try:
+                return sp.chromium.launch_persistent_context(executable_path=exe, **kw), exe
+            except Exception as e:
+                tried.append("%s: %s" % (_os.path.basename(exe), str(e)[:70]))
+    if not _FALLBACK_OPENED:
+        _FALLBACK_OPENED = True
+        import webbrowser
+        try:
+            webbrowser.open_new_tab(UPLOAD_URLS["douyin"])
+        except Exception:
+            pass
+    raise RuntimeError(
+        "未找到可用的浏览器内核（Playwright Chromium / 系统 Edge / Chrome 均不可用）；"
+        "已打开系统默认浏览器到创作后台，请手动登录后重试。诊断：" + " | ".join(tried)[:280])
 
 
 def _build_title(p: dict) -> str:
@@ -130,11 +187,8 @@ def _publish_douyin(p: dict) -> dict:
     title = _build_title(p)
     r = {"platform": "douyin", "published": False, "step": "open"}
     with sync_playwright() as sp:
-        ctx = sp.chromium.launch_persistent_context(
-            user_data_dir=profile, headless=False,
-            viewport={"width": 1280, "height": 900},
-            args=["--disable-blink-features=AutomationControlled"],
-            timeout=60_000)
+        ctx, _browser = _launch_ctx(sp, profile, headless=False,
+                                    viewport={"width": 1280, "height": 900})
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:
             page.goto(UPLOAD_URLS["douyin"], wait_until="domcontentloaded", timeout=60_000)
@@ -254,11 +308,8 @@ def _publish_shipinhao(p: dict) -> dict:
     short_title = _build_title(p)[:22]          # 视频号「短标题」有字数上限
     r = {"platform": "shipinhao", "published": False, "step": "open"}
     with sync_playwright() as sp:
-        ctx = sp.chromium.launch_persistent_context(
-            user_data_dir=profile, headless=False,
-            viewport={"width": 1360, "height": 900},
-            args=["--disable-blink-features=AutomationControlled"],
-            timeout=60_000)
+        ctx, _browser = _launch_ctx(sp, profile, headless=False,
+                                    viewport={"width": 1360, "height": 900})
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:
             page.goto(UPLOAD_URLS["shipinhao"], wait_until="domcontentloaded", timeout=60_000)
@@ -419,9 +470,14 @@ def main() -> int:
 
     published_all = bool(results) and all(x.get("published") for x in results if x.get("connected"))
     ok = all(x.get("ok", False) for x in results)
+    errs = ["%s：%s" % (x.get("platform"), x.get("error"))
+            for x in results if x.get("error")]
     _emit({"ok": ok, "published": published_all, "by_platform": results,
-           "platforms": plats, "step": "done" if ok else "partial"})
-    return 0 if ok else 1
+           "platforms": plats, "step": "done" if ok else "partial",
+           "error": "；".join(errs)[:600]})
+    # rc 恒为 0：让 engines._call 走 JSON 分支，把逐平台真实原因原样带回，
+    # 而不是把 stdout/stderr 里的 Playwright 框线塞进错误（4.0 A.error(B.message) 同口径）。
+    return 0
 
 
 if __name__ == "__main__":

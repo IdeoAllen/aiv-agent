@@ -1,0 +1,20 @@
+{
+  "id": "sys-1",
+  "kind": "clip",
+  "name": "剪辑模板1",
+  "label": "模板1",
+  "desc": "字幕 + 顶部标题 · 渐入弹出",
+  "enabled": true,
+  "visible": true,
+  "order": 1,
+  "preset": true,
+  "previewUrl": "/media/clip_template_previews/sys-1.mp4",
+  "params": {
+    "anim": "渐入弹出",
+    "quality": "中档",
+    "subtitleOn": true,
+    "showTitle": true,
+    "pip": false,
+    "bgm": false
+  }
+}

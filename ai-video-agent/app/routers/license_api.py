@@ -31,6 +31,14 @@ def get_machine_id():
 
 @router.post("/activate", response_model=ActivateOut)
 def activate(body: ActivateIn):
+    # ADR-0119 并存分流（成哥拍板「界面零改」）：YCZH1. 前缀 = 通用注册机
+    # YCZH-LICENSE-V1 注册码，转产品端只读验签；旧码走原链路，逐字节不变。
+    # 只做授权登记 + 有效期展示，不锁功能、不写 licenses 表、不改免激活。
+    if body.code.strip().startswith("YCZH1."):
+        from . import license_v2_api as _v2
+        r = _v2.activate_v2(body.code.strip())
+        return ActivateOut(ok=r.ok, error_code=r.error_code, message=r.message,
+                           tier=r.tier, expire_at=r.expire_at)
     ok, msg, payload = verify.verify(body.code)
     if not ok:
         return ActivateOut(ok=False, error_code=payload.get("error_code"),

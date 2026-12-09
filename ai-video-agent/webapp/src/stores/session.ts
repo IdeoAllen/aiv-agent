@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { get, post } from '../api/http';
 import { STORAGE_KEYS, THEMES, THEME_GROUPS, migrateTheme, type ThemeId } from '../brand';
+import { humanizeError } from '../api/errors';
 
 export const useSession = defineStore('session', {
   state: () => ({
@@ -15,6 +16,8 @@ export const useSession = defineStore('session', {
     theme: migrateTheme(localStorage.getItem(STORAGE_KEYS.theme)
       || localStorage.getItem('aiv-theme-v2')),
     toast: '',
+    // 4.0 d.error() 为错误提示；失败需显式区分并保持可见，避免长任务结束后一闪而过。
+    toastKind: '' as '' | 'error',
   }),
   actions: {
     setTheme(t: ThemeId) {
@@ -30,9 +33,16 @@ export const useSession = defineStore('session', {
       this.setTheme(next.id);
       this.say(`外观：${next.name} · ${group}`);
     },
-    say(msg: string) {
-      this.toast = msg;
-      setTimeout(() => { if (this.toast === msg) this.toast = ''; }, 3200);
+    /** 4.0 d.success() / d.error()。error 停留 8s：提取耗时可达数十秒，
+     *  失败提示必须让用户看得见，不能沿用 3.2s 一闪而过。
+     *  ADR-0099：唯一 toast 出口统一把技术异常收敛成中文人话（纯文案，
+     *  界面元素零改动）；后端原始 message 仍存 DB / 日志供排障。 */
+    say(msg: string, kind: '' | 'error' = '', ms?: number) {
+      const text = humanizeError(msg);
+      this.toast = text;
+      this.toastKind = kind;
+      setTimeout(() => { if (this.toast === text) { this.toast = ''; this.toastKind = ''; } },
+        ms ?? (kind === 'error' ? 8000 : 3200));
     },
     async boot() {
       if (this.booted) return;

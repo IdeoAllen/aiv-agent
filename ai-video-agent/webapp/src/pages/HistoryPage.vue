@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { get, post } from '../api/http';
 import { STAGE_ZH } from '../stores/jobs';
+import { humanizeError } from '../api/errors';
 
 const jobs = ref<any[]>([]);
 const detail = ref<any>(null);
@@ -48,16 +49,16 @@ onMounted(load);
       <thead><tr><th>时间</th><th>项目</th><th>阶段</th><th>状态</th><th>来源</th><th>耗时</th><th></th></tr></thead>
       <tbody>
         <tr v-for="j in shown()" :key="j.id">
-          <td class="muted">{{ (j.created_at || '').slice(5, 19) }}</td>
-          <td>{{ j.project_id?.slice(0, 8) }}</td>
-          <td>{{ STAGE_ZH[j.stage] ?? j.stage }}</td>
+          <td class="muted" data-label="时间">{{ (j.created_at || '').slice(5, 19) }}</td>
+          <td data-label="项目">{{ j.project_id?.slice(0, 8) }}</td>
+          <td data-label="阶段">{{ STAGE_ZH[j.stage] ?? j.stage }}</td>
           <td>
             <span :style="{ color: j.state === 'succeeded' ? 'var(--ok)' : j.state === 'failed' ? 'var(--bad)' : j.state === 'cached' ? 'var(--warn)' : 'var(--tx2)' }">
               {{ ZH_STATE[j.state] ?? j.state }}
             </span>
           </td>
-          <td class="muted">{{ j.profile_source }}{{ j.provider ? ` / ${j.provider}` : '' }}</td>
-          <td class="muted">{{ j.elapsed_ms ? (j.elapsed_ms / 1000).toFixed(1) + 's' : '—' }}</td>
+          <td class="muted" data-label="来源">{{ j.profile_source }}{{ j.provider ? ` / ${j.provider}` : '' }}</td>
+          <td class="muted" data-label="耗时">{{ j.elapsed_ms ? (j.elapsed_ms / 1000).toFixed(1) + 's' : '—' }}</td>
           <td class="row">
             <button class="btn ghost sm" @click="open(j.id)">详情</button>
             <button v-if="j.state === 'failed'" class="btn sm" @click="retry(j.id)">重试</button>
@@ -74,10 +75,10 @@ onMounted(load);
         <thead><tr><th>阶段</th><th>状态</th><th>缓存</th><th>错误</th></tr></thead>
         <tbody>
           <tr v-for="st in detail.stages" :key="st.id">
-            <td>{{ STAGE_ZH[st.stage] }}</td>
-            <td>{{ ZH_STATE[st.state] ?? st.state }}</td>
-            <td>{{ st.cache_hit ? '命中' : '' }}</td>
-            <td class="muted">{{ st.error_code }} {{ st.error_message }}</td>
+            <td data-label="阶段">{{ STAGE_ZH[st.stage] }}</td>
+            <td data-label="状态">{{ ZH_STATE[st.state] ?? st.state }}</td>
+            <td data-label="缓存">{{ st.cache_hit ? '命中' : '' }}</td>
+            <td class="muted" data-label="错误">{{ humanizeError(st.error_message) || '—' }}</td>
           </tr>
         </tbody>
       </table>

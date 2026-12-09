@@ -46,10 +46,8 @@ EXTRA = [
     (ASAR / "dist" / "assets" / "tiktok-CcPZyqEj.png", "icons", "抖音.png"),
     (ASAR / "dist" / "assets" / "instagram-B10MBYsV.webp", "icons", "instagram.webp"),
     # ADR-0019：原品牌标识一律不导入（含 app 图标与 source 图）。
-    (ASAR / "dist" / "assets" / "coverMake-1-Dhkm6dlg.png", "cover_templates", "封面模板1.png"),
-    (ASAR / "dist" / "assets" / "coverMake-2-DdC4hG7M.png", "cover_templates", "封面模板2.png"),
-    (ASAR / "dist" / "assets" / "coverMake-3-BmNaaS1k.png", "cover_templates", "封面模板3.png"),
-    (ASAR / "dist" / "assets" / "coverMake-4-CSJLSIEH.png", "cover_templates", "封面模板4.png"),
+    # ADR-0093：外部导入的 4 张人物封面样张已清除；封面模板改由
+    # app/static_media/templates/cover/<插件>/plugin.json 插件式提供。
     (OWNED / "成哥坐姿.mp4", "avatars", "成哥坐姿.mp4"),
     (OWNED / "成哥坐姿2.mp4", "avatars", "成哥坐姿2.mp4"),
     (OWNED / "成哥音频.m4a", "voice_samples", "成哥音频.m4a"),

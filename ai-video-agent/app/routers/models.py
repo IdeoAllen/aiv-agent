@@ -113,3 +113,38 @@ def local_probe():
 @router.get("/capability")
 def capability():
     return load_capability()
+
+
+@router.get("/llm-status")
+def llm_status():
+    """ADR-0063: which Doubao entry point is active, and which ones are unusable.
+
+    Read-only: only inspects key shape + configured base, never sends a request.
+    """
+    from adapters.local import engines as eng
+    cap = load_capability()
+    items = []
+    for pid in cap["providers"]["default"] + cap["providers"]["extensible"]:
+        info = cap["providers"].get(pid, {})
+        try:
+            key = keyring.get_api_key(pid) or ""
+        except Exception:
+            key = ""
+        cls = eng.classify_llm_key(key, info.get("base", ""))
+        items.append({"id": pid, "name": info.get("name", pid),
+                      "base": info.get("base", ""),
+                      "key_configured": bool(key),
+                      "key_kind": cls.get("kind"), "key_label": cls.get("label"),
+                      "usable": bool(cls.get("usable")),
+                      "compat": cls.get("compat"),
+                      "reason": cls.get("reason"),
+                      "account_note": cls.get("account_note")})
+    act = eng.llm_byok() or {}
+    return {"active": ({k: act.get(k) for k in
+                        ("provider", "base_url", "model", "key_kind", "key_label")}
+                       if act else None),
+            "edition": eng.model_edition() or "default",
+            "editions": cap.get("editions") or {},
+            "items": items,
+            "note": "豆包个人版与企业版共用同一套方舟 Key，差别在模型/接入点是否开通；"
+                    "飞书接入需 tenant_access_token，本版本不支持；豆包网页版无公开 API。"}

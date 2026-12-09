@@ -22,6 +22,8 @@ ARTIFACTS_DIR = DATA_DIR / "artifacts"      # 每 stage 产物：artifacts/{proj
 UPLOADS_DIR = DATA_DIR / "uploads"          # 用户上传：声音样本/形象照片/素材
 
 CAPABILITY_PATH = CONTRACTS_DIR / "capability.json"
+# ADR-0072: two model config editions; empty by default = zero regression.
+MODEL_EDITION = os.environ.get("AIV_MODEL_EDITION", "").strip().lower()
 
 HOST = "127.0.0.1"
 # 默认 8765；若被本机其它服务占用，可用 AIV_PORT 覆盖（不改源码）

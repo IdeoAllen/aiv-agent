@@ -1,0 +1,107 @@
+{
+  "base": "http://127.0.0.1:8765",
+  "shots": [
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0066_模板差异截图_20261130_190137\\1_输入参数_二字标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0066_模板差异截图_20261130_190137\\2_输入参数_四字标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0066_模板差异截图_20261130_190137\\3_输入参数_短句短标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0066_模板差异截图_20261130_190137\\4_输入参数_长句长标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0066_模板差异截图_20261130_190137\\5_弹层标题类型联动.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0066_模板差异截图_20261130_190137\\6_生成中.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0066_模板差异截图_20261130_190137\\7_生成完成.png"
+  ],
+  "checks": {
+    "login_ok": true,
+    "new_chunk_loaded": true,
+    "card_count_4": true,
+    "names_are_4_0_labels": true,
+    "no_overlay_on_cards": true,
+    "four_distinct_images": true,
+    "active_matches_click": true,
+    "titlekind_follows_click": true,
+    "preview_fs_4_levels": true,
+    "select_links_to_first_card": true,
+    "no_page_error": true,
+    "titleKind_persisted_to_meta": true,
+    "cover_job_succeeded": true,
+    "PASS_ALL": true
+  },
+  "clicks": [
+    {
+      "active": 0,
+      "fs": "19px",
+      "title_kind": "二字标题",
+      "clicked": "二字标题"
+    },
+    {
+      "active": 1,
+      "fs": "19px",
+      "title_kind": "四字标题",
+      "clicked": "四字标题"
+    },
+    {
+      "active": 2,
+      "fs": "15px",
+      "title_kind": "短句短标题",
+      "clicked": "短句短标题"
+    },
+    {
+      "active": 3,
+      "fs": "12px",
+      "title_kind": "长句长标题",
+      "clicked": "长句长标题"
+    }
+  ],
+  "tmp_project": "1978d5a7-e901-4e23-b059-22d3d5104035",
+  "entry_chunk": [
+    "http://127.0.0.1:8765/assets/index-mAxN1xPW.js"
+  ],
+  "cards": [
+    {
+      "name": "二字标题",
+      "img": "/media/cover_templates/封面模板1.png",
+      "plate": 0,
+      "text": 0
+    },
+    {
+      "name": "四字标题",
+      "img": "/media/cover_templates/封面模板2.png",
+      "plate": 0,
+      "text": 0
+    },
+    {
+      "name": "短句短标题",
+      "img": "/media/cover_templates/封面模板3.png",
+      "plate": 0,
+      "text": 0
+    },
+    {
+      "name": "长句长标题",
+      "img": "/media/cover_templates/封面模板4.png",
+      "plate": 0,
+      "text": 0
+    }
+  ],
+  "preview_font_sizes": [
+    "19px",
+    "19px",
+    "15px",
+    "12px"
+  ],
+  "linkage": {
+    "active": 0,
+    "preview_bg": "/media/cover_templates/封面模板1.png"
+  },
+  "mask_seen": false,
+  "page_errors": [],
+  "backend_meta_titleKind": "二字标题",
+  "backend_cover_url": "/artifacts/1978d5a7-e901-4e23-b059-22d3d5104035/cover/cover.png",
+  "cover_jobs": [
+    {
+      "state": "succeeded",
+      "id": "49e67871-736d-4b6a-99fb-c2301288407f"
+    }
+  ],
+  "backend_title_kind_layout": null,
+  "backend_reported_kind": "二字标题",
+  "tmp_deleted": true
+}

@@ -1,0 +1,78 @@
+{
+  "port": 18775,
+  "server_ready": true,
+  "scenarios": [
+    {
+      "name": "A 服务在线正常点击",
+      "btn_before": {
+        "found": true,
+        "disabled": false,
+        "text": "+ 新建项目",
+        "opacity": "1",
+        "cursor": "pointer",
+        "className": "btn primary"
+      },
+      "url_before": "http://127.0.0.1:18775/#/",
+      "url_after": "http://127.0.0.1:18775/#/project/bf1c4757-8f58-4e46-b8df-7fb4e36e4b41/step/1",
+      "posts": [
+        {
+          "url": "http://127.0.0.1:18775/api/projects",
+          "status": 200,
+          "method": "POST"
+        }
+      ],
+      "pageerrors": [],
+      "console_errors": [],
+      "btn_after": {
+        "found": false
+      },
+      "toast": [
+        "提取后可直接编辑，改写结果会覆盖当前内容"
+      ],
+      "navigated": true
+    },
+    {
+      "name": "B POST 返回 500",
+      "url": "http://127.0.0.1:18775/#/",
+      "btn_after": {
+        "found": true,
+        "disabled": false,
+        "text": "+ 新建项目",
+        "opacity": "1",
+        "cursor": "pointer",
+        "className": "btn primary"
+      },
+      "pageerrors": [],
+      "console_errors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+        "Error: 500 probe: mocked failure\n    at Os (http://127.0.0.1:18775/assets/index-DX9IDmsl.js:23:3818)\n    at async L (http://127.0.0.1:18775/assets/HomePage-osp32Cx_.js:1:1468)"
+      ],
+      "toast": [],
+      "posts": [
+        {
+          "url": "http://127.0.0.1:18775/api/projects",
+          "status": 500,
+          "method": "POST"
+        }
+      ],
+      "silent_no_feedback": true
+    },
+    {
+      "name": "C POST 永不返回",
+      "url": "http://127.0.0.1:18775/#/",
+      "btn_after": {
+        "found": true,
+        "disabled": true,
+        "text": "+ 新建项目",
+        "opacity": "0.42",
+        "cursor": "not-allowed",
+        "className": "btn primary"
+      },
+      "pageerrors": [],
+      "toast": [],
+      "button_stuck_disabled": true
+    }
+  ],
+  "logged_in_url": "http://127.0.0.1:18775/#/",
+  "projects_count_text": "0"
+}

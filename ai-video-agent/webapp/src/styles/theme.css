@@ -219,12 +219,12 @@ button{cursor:pointer;border:0;background:none}
   background:var(--solid);border:1px solid var(--solid);color:var(--solid-tx);
   font-weight:600;box-shadow:none;text-shadow:none;
 }
-.btn.primary:hover{background:var(--seal);border-color:var(--seal);color:var(--solid-tx);filter:none}
+.btn.primary:hover{filter:brightness(1.1)}
 .btn.ghost{background:transparent;border-color:transparent}
 .btn.ghost:hover{background:var(--seal-soft)}
 .btn.sm{padding:6px 13px;font-size:12.5px}
-.btn:disabled{opacity:.42;cursor:not-allowed}
-.btn:disabled:hover{background:transparent;border-color:var(--rule2);color:var(--tx2)}
+.btn:disabled{background:var(--desk);border-color:var(--rule2);color:var(--ink3);opacity:1;cursor:not-allowed}
+.btn:disabled:hover{background:var(--desk);border-color:var(--rule2);color:var(--ink3)}
 input[type=text],input[type=password],input[type=number],textarea,select{
   width:100%;background:var(--sheet);border:1px solid var(--rule2);color:var(--tx);
   padding:10px 12px;border-radius:var(--radius2);outline:none;font-size:14px;
@@ -261,13 +261,22 @@ table.list{width:100%;border-collapse:collapse;font-size:13px}
 table.list th{color:var(--ink3);text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule2);font-weight:600;font-size:12px}
 table.list td{padding:9px 10px;border-bottom:1px solid var(--rule);color:var(--tx2)}
 .toast{
-  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:200;
+  /* 4.0 d.error()/d.success() 提示居中显示，不再贴在底部状态栏 */
+  position:fixed;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);z-index:200;
+  pointer-events:none;
   background:var(--sheet);border:1px solid var(--rule2);border-left:3px solid var(--seal);
   color:var(--tx);padding:10px 20px;border-radius:var(--radius2);
   box-shadow:var(--shadow);font-size:13px;
   animation:toast-in .18s ease both;
 }
-@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+/* 4.0 d.error() 同款失败态：红边 + 8s 停留，长任务失败不再一闪而过 */
+.toast.err{
+  border:1px solid var(--st-bad-ln);border-left:4px solid var(--bad);
+  background:var(--sheet);color:var(--bad);
+  font-weight:600;font-size:13.5px;padding:12px 22px;
+  box-shadow:0 8px 28px rgba(120,30,20,.18);
+}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,-42%)}to{opacity:1;transform:translate(-50%,-50%)}}
 
 /* 章节轴 / 品牌条通用原子（供 WorkbenchLayout 与各页复用） */
 .num-font{font-family:var(--num);font-variant-numeric:tabular-nums}
@@ -278,3 +287,17 @@ table.list td{padding:9px 10px;border-bottom:1px solid var(--rule);color:var(--t
    不做 enter 淡入：否则头 200ms 半透明会透出下层表单，形成「重叠」观感。 */
 .tr-leave-active{transition:opacity .26s ease}
 .tr-leave-to{opacity:0}
+
+/* ADR-0070: run-log table becomes stacked cards on narrow screens.
+   Desktop (>=721px) keeps the original 4.0 table byte-for-byte. */
+@media (max-width:720px){
+  table.list,table.list tbody,table.list tr,table.list td{display:block;width:100%;box-sizing:border-box}
+  table.list thead{display:none}
+  table.list tr{border:1px solid var(--rule);border-radius:var(--radius2);background:var(--sheet);padding:8px 12px;margin-bottom:10px}
+  table.list td{border:0;padding:5px 0;display:flex;align-items:baseline;gap:10px;min-height:21px;font-size:12.5px}
+  table.list td::before{content:attr(data-label);flex:0 0 64px;color:var(--ink3);font-size:11.5px}
+  table.list td:not([data-label])::before,table.list td[colspan]::before{display:none}
+  table.list td.muted{color:var(--ink3)}
+  table.list td.row{justify-content:flex-end;border-top:1px solid var(--rule);padding-top:8px;margin-top:4px}
+}
+

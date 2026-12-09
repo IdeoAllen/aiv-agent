@@ -67,11 +67,18 @@ def _excluded(rel: str) -> bool:
     return False
 
 
+# ADR-0085：owner 拍板的自有产品全名「一念口播智能体」天然含禁用子串「口播智能体」。
+# 匹配前先剥掉自有全名再比对：上游裸名「口播智能体」等其余写法仍会被拦截，不放松门禁。
+OWNED_NAMES = ["一念口播智能体"]
+
+
 def hits_in(text: str) -> list[dict]:
     """返回文本中命中的禁用词（大小写不敏感）。抽成函数便于单测与复用。
 
     做最长匹配去重：如 `KrLongAI` 同时含 `krlong`，只报更长的一条，避免重复计数。
     """
+    for owned in OWNED_NAMES:
+        text = text.replace(owned, "")
     low = text.lower()
     found = [(w, low.count(w.lower())) for w in BANNED if w.lower() in low]
     kept = [(w, c) for (w, c) in found

@@ -232,7 +232,7 @@ class TestAvatarExpressivity(unittest.TestCase):
              patch.object(m40, "_get", return_value={
                  "data": {"status": "done", "urlData": "http://x/a.mp4"}}):
             url = m40.avatar_video(
-                audio_url="http://self/a.wav", name="测试形象.mp4",
+                audio_url="http://self/a.wav", name="示例形象.mp4",
                 expressivity={"use_action_generalization": True,
                               "use_super_resolution": True,
                               "video_type": "sync", "batch_size": 4})
@@ -240,7 +240,7 @@ class TestAvatarExpressivity(unittest.TestCase):
         self.assertTrue(seen["use_action_generalization"])
         self.assertTrue(seen["use_super_resolution"])
         self.assertEqual(seen["batch_size"], 4)
-        self.assertEqual(seen["meta_human_name"], "测试形象.mp4")
+        self.assertEqual(seen["meta_human_name"], "示例形象.mp4")
 
     def test_tts_payload_carries_vocal_expressivity(self):
         seen = {}

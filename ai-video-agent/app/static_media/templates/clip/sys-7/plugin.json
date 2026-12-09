@@ -1,0 +1,20 @@
+{
+  "id": "sys-7",
+  "kind": "clip",
+  "name": "剪辑模板7",
+  "label": "模板7",
+  "desc": "字幕 + 顶部标题 + 背景音乐 · 渐入弹出",
+  "enabled": true,
+  "visible": false,
+  "order": 7,
+  "preset": true,
+  "previewUrl": "",
+  "params": {
+    "anim": "渐入弹出",
+    "quality": "中档",
+    "subtitleOn": true,
+    "showTitle": true,
+    "pip": false,
+    "bgm": true
+  }
+}

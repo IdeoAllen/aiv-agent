@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 叙影 · 本地视频工作台 —— Electron 原生桌面窗口主进程（ADR-0025）。
+ * 一念口播智能体 · 本地视频工作台 —— Electron 原生桌面窗口主进程（ADR-0025）。
  *
  * 架构对标 4.0：Vue3 前端 → Electron BrowserWindow → 主进程守护包内 uvicorn 后端。
  * 与「启动壳 + 系统浏览器」的区别：不启系统浏览器、不启托盘、单窗口单实例、
@@ -29,7 +29,7 @@ const SPLASH = path.join(__dirname, 'splash.html');
 const ICON = fs.existsSync(path.join(__dirname, 'brand', 'app.ico'))
   ? path.join(__dirname, 'brand', 'app.ico')
   : path.join(__dirname, 'app.ico'); // 兼容早期组装包
-const TITLE = '叙影 · 本地视频工作台';
+const TITLE = '一念口播智能体 · 本地视频工作台';
 const BG = '#F6F3EC'; // 与默认纸白主题 --desk 一致，避免首帧白闪
 
 let win = null;
@@ -42,10 +42,14 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', async () => {
     if (win && !win.isDestroyed()) {
       if (win.isMinimized()) win.restore();
       win.focus();
+      // Only recover when the backend is actually down; otherwise just focus
+      // (avoid reloading the page and losing unsaved work). A dead backend
+      // leaves a window that looks alive but answers no API request.
+      if (!stopping && !(await health())) void runBoot();
     }
   });
 }

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .. import config
+from .. import identity
 
 
 # ---------------------------------------------------------------- 通用真值
@@ -49,7 +50,7 @@ def version() -> Dict[str, Any]:
     return {"version": "1.1.0", "schema_version": config.SCHEMA_VERSION,
             "contract_version": cap.get("version", ""),
             "stages": list(config.STAGES),
-            "product": "叙影 · 视频工作台",
+            "product": "一念口播智能体 · 视频工作台",
             "mode": "zero-config-standalone"}
 
 
@@ -137,25 +138,31 @@ def clip_template_list() -> Dict[str, Any]:
 
 
 def cover_list() -> Dict[str, Any]:
-    """4.0 GET /cover/（getCoverAll:tne）：自有封面模板/成图真值。"""
+    """4.0 GET /cover/（getCoverAll:tne）：自有封面模板/成图真值。
+
+    ADR-0093：模板部分改由插件契约提供（不再扫描 cover_templates/ 目录，
+    避免把历史外部人像样张当成产品模板返回）；covers/ 成图目录保持原样。
+    """
+    from . import template_plugins
     out: List[Dict[str, Any]] = []
-    for sub, prefix in (("cover_templates", "template"), ("covers", "cover")):
-        d = config.APP_DIR / "static_media" / sub
-        if not d.is_dir():
-            continue
+    for c in template_plugins.contract()["cover"]:
+        out.append({"name": c["name"], "file": c["file"],
+                    "type": "template", "url": c["url"]})
+    d = config.APP_DIR / "static_media" / "covers"
+    if d.is_dir():
         for p in sorted(d.iterdir()):
             if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
                 out.append({"name": p.stem, "file": p.name,
-                            "type": prefix, "url": f"/media/{sub}/{p.name}"})
+                            "type": "cover", "url": f"/media/covers/{p.name}"})
     return {"items": out, "total": len(out)}
 
 
 # --------------------------------------------------------------- 文件服务
 
 _FILE_ROOTS = {
-    "uploads": lambda: config.UPLOADS_DIR,
-    "static": lambda: config.APP_DIR / "static_media",
-    "artifacts": lambda: config.ARTIFACTS_DIR,
+    "uploads": lambda: identity.uploads_dir(),
+    "static": lambda: identity.static_media_dir(),
+    "artifacts": lambda: identity.artifacts_dir(),
 }
 
 
@@ -194,7 +201,7 @@ def srt_rows(payload: Dict[str, Any]) -> Dict[str, Any]:
         if p.is_absolute() or ".." in Path(raw).parts:
             return {"rows": [], "source": "rejected",
                     "error": "只接受包内相对路径或留空"}
-        for base in (config.ARTIFACTS_DIR, config.APP_DIR / "static_media"):
+        for base in (identity.artifacts_dir(), identity.static_media_dir()):
             q = (base / p).resolve()
             if q.is_file():
                 candidates.append(q)

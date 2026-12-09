@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "爆款口播智能体"
+OUT = HERE / "一念口播智能体" if (HERE / "一念口播智能体").exists() else HERE / "爆款口播智能体"  # ADR-0085 存量旧名包兼容，重打包后自动切新名
 
 BANNED_HARD = [
     r"C:[\\/]Users[\\/]43594", r"qiboshi", r"hermes", r"KrLongAI", r"MetaHuman-V2",
@@ -38,7 +38,7 @@ ABS_PATH = re.compile(r"(?<![A-Za-z0-9_/])[A-Za-z]:[\\/][^\s\"']+")
 SYSTEM_FONT = re.compile(r"C:[\\/]Windows[\\/]Fonts", re.I)
 
 REQUIRED = [
-    "启动.bat", "说明.md", "叙影.exe",
+    "启动.bat", "说明.md", "一念口播智能体.exe",
     "resources/app/package.json", "resources/app/main.cjs",
     "resources/app/splash.html", "resources/app/app.ico",
     "runtime/python.exe", "runtime/python311.dll",
@@ -66,7 +66,8 @@ def main() -> int:
 
     print("--- 1. 包结构完整性 ---")
     for rel in REQUIRED:
-        ok = (root / rel).exists()
+        ok = (root / rel).exists() or (
+            rel == "一念口播智能体.exe" and (root / "叙影.exe").exists())  # ADR-0085 存量旧名包
         print(f"  {'OK  ' if ok else 'MISS'} {rel}")
         if not ok:
             issues.append(f"缺少必需文件: {rel}")
@@ -119,7 +120,7 @@ def main() -> int:
         if "python.exe" in t and "%PY%" not in t:
             issues.append("启动.bat 疑似写死了解释器路径")
 
-    print("\n--- 3b. 启动项唯一性（ADR-0028：仅 叙影.exe）---")
+    print("\n--- 3b. 启动项唯一性（ADR-0028：仅 一念口播智能体.exe；ADR-0085 兼容存量 叙影.exe）---")
     legacy = root / "爆款口播智能体.exe"
     if legacy.exists():
         print("  FAIL 残留已废弃的托盘启动壳 爆款口播智能体.exe")
@@ -134,16 +135,18 @@ def main() -> int:
         print("  OK   说明.md 启动项描述已同步")
 
     print("\n--- 3c. Electron 原生桌面窗口 ---")
-    dexe = root / "叙影.exe"
+    dexe = root / "一念口播智能体.exe"
+    if not dexe.exists():
+        dexe = root / "叙影.exe"  # ADR-0085 存量旧名包兼容
     if dexe.exists():
         dsz = dexe.stat().st_size / 1024 / 1024
         dok = dsz > 100
-        print(f"  {'OK  ' if dok else 'FAIL'} 叙影.exe ({dsz:.1f} MB, Electron 运行时)")
+        print(f"  {'OK  ' if dok else 'FAIL'} {dexe.name} ({dsz:.1f} MB, Electron 运行时)")
         if not dok:
             issues.append("桌面窗口主程序体积异常")
     else:
-        print("  FAIL 缺少 叙影.exe")
-        issues.append("缺少桌面窗口主程序 叙影.exe")
+        print("  FAIL 缺少 一念口播智能体.exe")
+        issues.append("缺少桌面窗口主程序 一念口播智能体.exe")
     mc = root / "resources" / "app" / "main.cjs"
     if mc.exists():
         mt = mc.read_text("utf-8", errors="ignore")

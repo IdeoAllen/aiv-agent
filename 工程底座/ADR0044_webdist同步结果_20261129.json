@@ -1,0 +1,77 @@
+{
+  "dev_files": 31,
+  "pkg_files_before": 393,
+  "pkg_files_after": 409,
+  "copied_or_updated": 17,
+  "copied_list": [
+    "assets/AssetsPage-CgyYeMeo.js",
+    "assets/AvatarsPage-SIyUStCS.js",
+    "assets/HistoryPage-CJGbc1u0.js",
+    "assets/HomePage-D4al5Bif.js",
+    "assets/LoginPage-CPhXWOV-.js",
+    "assets/MediaPlayer-BRy5eCFD.js",
+    "assets/MediaPreview-DixMWbn4.js",
+    "assets/ModelsPage-CI8qejbX.js",
+    "assets/SettingsPage-CUtEYVdY.js",
+    "assets/StepPage-BA0fjxiN.js",
+    "assets/StepPage-C92RMwLF.css",
+    "assets/VoicesPage-BnaI7hKO.js",
+    "assets/WorkbenchLayout-CwKpmF5H.js",
+    "assets/index-B9WayLRV.js",
+    "assets/jobs-uoD3wzNz.js",
+    "assets/media-OLA9b-Qs.js",
+    "index.html"
+  ],
+  "new_in_pkg": [
+    "assets/AssetsPage-CgyYeMeo.js",
+    "assets/AvatarsPage-SIyUStCS.js",
+    "assets/HistoryPage-CJGbc1u0.js",
+    "assets/HomePage-D4al5Bif.js",
+    "assets/LoginPage-CPhXWOV-.js",
+    "assets/MediaPlayer-BRy5eCFD.js",
+    "assets/MediaPreview-DixMWbn4.js",
+    "assets/ModelsPage-CI8qejbX.js",
+    "assets/SettingsPage-CUtEYVdY.js",
+    "assets/StepPage-BA0fjxiN.js",
+    "assets/StepPage-C92RMwLF.css",
+    "assets/VoicesPage-BnaI7hKO.js",
+    "assets/WorkbenchLayout-CwKpmF5H.js",
+    "assets/index-B9WayLRV.js",
+    "assets/jobs-uoD3wzNz.js",
+    "assets/media-OLA9b-Qs.js"
+  ],
+  "orphan_chunks_registered_not_deleted": 378,
+  "orphan_sample": [
+    "assets/AssetsPage-BK6jMx_Z.js",
+    "assets/AssetsPage-BNkJ8HoZ.js",
+    "assets/AssetsPage-BTuE6Uqn.css",
+    "assets/AssetsPage-BiFiYyh9.js",
+    "assets/AssetsPage-BnayBuge.js",
+    "assets/AssetsPage-BtosTxw1.js",
+    "assets/AssetsPage-Btq4MT0a.js",
+    "assets/AssetsPage-Bvy0nPjv.js",
+    "assets/AssetsPage-CKkxDi07.js",
+    "assets/AssetsPage-DACwObj2.js",
+    "assets/AssetsPage-DBLccio4.js",
+    "assets/AssetsPage-DT7GQ7Mu.js"
+  ],
+  "index_html_byte_match": true,
+  "entry_chain": [
+    {
+      "ref": "/assets/index-B9WayLRV.js",
+      "exists_in_pkg": true,
+      "byte_match": true
+    },
+    {
+      "ref": "/assets/index-_rjL0DX3.css",
+      "exists_in_pkg": true,
+      "byte_match": true
+    },
+    {
+      "ref": "/brand/favicon.svg",
+      "exists_in_pkg": true,
+      "byte_match": true
+    }
+  ],
+  "chain_all_ok": true
+}

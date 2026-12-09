@@ -1,0 +1,33 @@
+{
+  "id": "mojin-dazi",
+  "kind": "cover",
+  "name": "墨金大字",
+  "desc": "人物实景 · 二字超大主标题 · 白字深描边",
+  "titleKind": "二字标题",
+  "enabled": true,
+  "order": 1,
+  "card": "card.png",
+  "bg": "bg.png",
+  "layout": {
+    "size": 250,
+    "lines": 1,
+    "y": [
+      800
+    ],
+    "x": [
+      0
+    ],
+    "split": "single2",
+    "bgMode": "frame",
+    "color": "#FFFFFF",
+    "stroke": 3,
+    "shadow": true,
+    "strokeColor": "#1A1A18"
+  },
+  "preview": {
+    "fs": 250,
+    "ys": [
+      800
+    ]
+  }
+}

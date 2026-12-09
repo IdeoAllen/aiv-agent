@@ -1,0 +1,36 @@
+{
+  "id": "qingjian-jiaodian",
+  "kind": "cover",
+  "name": "青简焦点",
+  "desc": "人物实景 · 短句两行 · 白字深描边",
+  "titleKind": "短句短标题",
+  "enabled": true,
+  "order": 3,
+  "card": "card.png",
+  "bg": "bg.png",
+  "layout": {
+    "size": 130,
+    "lines": 2,
+    "y": [
+      748,
+      920
+    ],
+    "x": [
+      -14,
+      0
+    ],
+    "split": "twoLine",
+    "bgMode": "frame",
+    "color": "#FFFFFF",
+    "stroke": 3,
+    "strokeColor": "#1A1A18",
+    "shadow": true
+  },
+  "preview": {
+    "fs": 130,
+    "ys": [
+      748,
+      920
+    ]
+  }
+}

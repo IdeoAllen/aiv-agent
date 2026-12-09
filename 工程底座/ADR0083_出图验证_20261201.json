@@ -1,0 +1,379 @@
+{
+  "title1": "一口气看完征服16精彩剧情",
+  "title2": "影视补全计划好剧推荐",
+  "worker": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体_本地算力版\\server\\adapters\\local\\workers\\cover_worker.py",
+  "groups": {
+    "纯色底图": {
+      "items": [
+        {
+          "kind": "二字标题",
+          "lines": [
+            "一口",
+            ""
+          ],
+          "chars": 2,
+          "bands": [
+            [
+              221,
+              270,
+              49
+            ]
+          ],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_二字标题.png",
+          "md5": "0b588792b347a001b9eb3950b934e8e66ad411b684c5e577b58b6ca471e828fb"
+        },
+        {
+          "kind": "四字标题",
+          "lines": [
+            "一口",
+            "影视"
+          ],
+          "chars": 4,
+          "bands": [
+            [
+              182,
+              231,
+              49
+            ],
+            [
+              253,
+              308,
+              55
+            ]
+          ],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_四字标题.png",
+          "md5": "7ea1442cc5257e192a54b5f6923176a61a9b10fa60b8449dbb51712006ad8d29"
+        },
+        {
+          "kind": "短句短标题",
+          "lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "chars": 21,
+          "bands": [
+            [
+              194,
+              216,
+              22
+            ],
+            [
+              237,
+              259,
+              22
+            ]
+          ],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_短句短标题.png",
+          "md5": "d6d8673494856d52cf760cd93e1c1df41bd8f120a302fa24d1fb13fb1f6dee6f"
+        },
+        {
+          "kind": "长句长标题",
+          "lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "chars": 21,
+          "bands": [
+            [
+              194,
+              216,
+              22
+            ],
+            [
+              231,
+              253,
+              22
+            ]
+          ],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_长句长标题.png",
+          "md5": "758ddbc81e8ed5466dcaf30279d3bf8a3560470216eb2baac4ee0e0263c10403"
+        }
+      ],
+      "raw": {
+        "二字标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_二字标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": false,
+          "title_kind": "二字标题",
+          "title_kind_layout": {
+            "size": 250,
+            "lines": 1,
+            "y": [
+              800
+            ],
+            "x": [
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口",
+            ""
+          ],
+          "elapsed_sec": 0.1,
+          "md5": "0b588792b347a001b9eb3950b934e8e66ad411b684c5e577b58b6ca471e828fb",
+          "bytes": 11378
+        },
+        "四字标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_四字标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": false,
+          "title_kind": "四字标题",
+          "title_kind_layout": {
+            "size": 250,
+            "lines": 2,
+            "y": [
+              645,
+              944
+            ],
+            "x": [
+              -14,
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口",
+            "影视"
+          ],
+          "elapsed_sec": 0.1,
+          "md5": "7ea1442cc5257e192a54b5f6923176a61a9b10fa60b8449dbb51712006ad8d29",
+          "bytes": 34359
+        },
+        "短句短标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_短句短标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": false,
+          "title_kind": "短句短标题",
+          "title_kind_layout": {
+            "size": 130,
+            "lines": 2,
+            "y": [
+              748,
+              920
+            ],
+            "x": [
+              -14,
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "elapsed_sec": 0.1,
+          "md5": "d6d8673494856d52cf760cd93e1c1df41bd8f120a302fa24d1fb13fb1f6dee6f",
+          "bytes": 73102
+        },
+        "长句长标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\flat_长句长标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": false,
+          "title_kind": "长句长标题",
+          "title_kind_layout": {
+            "size": 115,
+            "lines": 2,
+            "y": [
+              748,
+              896
+            ],
+            "x": [
+              -14,
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "elapsed_sec": 0.1,
+          "md5": "758ddbc81e8ed5466dcaf30279d3bf8a3560470216eb2baac4ee0e0263c10403",
+          "bytes": 74674
+        }
+      },
+      "contact_sheet": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\四档封面对比_纯色底图.png",
+      "md5_all_different": true
+    },
+    "真实视频首帧": {
+      "items": [
+        {
+          "kind": "二字标题",
+          "lines": [
+            "一口",
+            ""
+          ],
+          "chars": 2,
+          "bands": [],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_二字标题.png",
+          "md5": "f8e86714d0743f64eeaca5661f0b105c5c6b23faefb31ba5f2fa5653d5b040f4"
+        },
+        {
+          "kind": "四字标题",
+          "lines": [
+            "一口",
+            "影视"
+          ],
+          "chars": 4,
+          "bands": [],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_四字标题.png",
+          "md5": "62cef8710c970d977165228ecd6f42875478019c3964795ce2c64af1c664af49"
+        },
+        {
+          "kind": "短句短标题",
+          "lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "chars": 21,
+          "bands": [],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_短句短标题.png",
+          "md5": "4cffcac26cf313ebf47cf1f727933188127436079df1e93e038022c4a0a78f68"
+        },
+        {
+          "kind": "长句长标题",
+          "lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "chars": 21,
+          "bands": [],
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_长句长标题.png",
+          "md5": "f2fa7107dedefc538469ca5283db817d86b77ea94438710c4d032abdae8c8613"
+        }
+      ],
+      "raw": {
+        "二字标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_二字标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": true,
+          "title_kind": "二字标题",
+          "title_kind_layout": {
+            "size": 250,
+            "lines": 1,
+            "y": [
+              800
+            ],
+            "x": [
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口",
+            ""
+          ],
+          "elapsed_sec": 0.3,
+          "md5": "f8e86714d0743f64eeaca5661f0b105c5c6b23faefb31ba5f2fa5653d5b040f4",
+          "bytes": 549103
+        },
+        "四字标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_四字标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": true,
+          "title_kind": "四字标题",
+          "title_kind_layout": {
+            "size": 250,
+            "lines": 2,
+            "y": [
+              645,
+              944
+            ],
+            "x": [
+              -14,
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口",
+            "影视"
+          ],
+          "elapsed_sec": 0.3,
+          "md5": "62cef8710c970d977165228ecd6f42875478019c3964795ce2c64af1c664af49",
+          "bytes": 547724
+        },
+        "短句短标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_短句短标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": true,
+          "title_kind": "短句短标题",
+          "title_kind_layout": {
+            "size": 130,
+            "lines": 2,
+            "y": [
+              748,
+              920
+            ],
+            "x": [
+              -14,
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "elapsed_sec": 0.3,
+          "md5": "4cffcac26cf313ebf47cf1f727933188127436079df1e93e038022c4a0a78f68",
+          "bytes": 570730
+        },
+        "长句长标题": {
+          "ok": true,
+          "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\real_长句长标题.png",
+          "w": 1080,
+          "h": 1920,
+          "used_frame": true,
+          "title_kind": "长句长标题",
+          "title_kind_layout": {
+            "size": 115,
+            "lines": 2,
+            "y": [
+              748,
+              896
+            ],
+            "x": [
+              -14,
+              0
+            ]
+          },
+          "cover_lines": [
+            "一口气看完征服16精彩",
+            "影视补全计划好剧推荐"
+          ],
+          "elapsed_sec": 0.3,
+          "md5": "f2fa7107dedefc538469ca5283db817d86b77ea94438710c4d032abdae8c8613",
+          "bytes": 568770
+        }
+      },
+      "contact_sheet": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\四档封面对比_真实首帧.png",
+      "md5_all_different": true
+    }
+  },
+  "checks": {
+    "四字标题_共4字": true,
+    "二字标题_共2字": true,
+    "四字为两行": true,
+    "四字字号显著大于短句": true,
+    "四字字号显著大于长句": true,
+    "四档md5全不同": true,
+    "预览用4_0字号公式": true,
+    "预览用4_0_y坐标": true,
+    "预览逐行样式绑定": true,
+    "三包worker同源": true,
+    "文字带高": {
+      "四字标题": 55,
+      "短句短标题": 22,
+      "长句长标题": 22
+    }
+  }
+}

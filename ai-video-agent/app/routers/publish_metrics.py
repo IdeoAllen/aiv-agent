@@ -17,7 +17,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .. import db
+from .. import db, identity
 from ..services import publish_store
 
 router = APIRouter(prefix="/api/publish-metrics", tags=["publish-metrics"])
@@ -60,15 +60,21 @@ def health():
 @router.get("/publishes")
 def publishes(project_id: str = "", limit: int = 200):
     """只读：发布结果（逐平台一行，按 4.0 publish(C) 语义）。"""
+    conn = _conn()
+    if project_id:
+        identity.assert_project(conn, project_id)
     return {"items": publish_store.list_publishes(
-        _conn(), project_id=project_id, limit=limit)}
+        conn, project_id=project_id, limit=limit)}
 
 
 @router.get("/list")
 def list_metrics(project_id: str = "", platform: str = "", limit: int = 200):
     """只读：效果指标快照时间序列。"""
+    conn = _conn()
+    if project_id:
+        identity.assert_project(conn, project_id)
     return {"items": publish_store.list_metrics(
-        _conn(), project_id=project_id, platform=platform, limit=limit)}
+        conn, project_id=project_id, platform=platform, limit=limit)}
 
 
 @router.get("/benchmark")
@@ -88,6 +94,7 @@ def record(m: MetricIn):
     if all(v is None for v in vals.values()):
         raise HTTPException(400, "至少填写一个有效指标值")
     conn = _conn()
+    identity.assert_project(conn, m.project_id.strip())
     mid = publish_store.insert_metric(
         conn, project_id=m.project_id.strip(), platform=m.platform.strip(),
         values=vals, publish_id=m.publish_id, snapshot_at=m.snapshot_at,

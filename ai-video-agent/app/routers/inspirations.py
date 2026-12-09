@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from adapters.local import inspiration_engine
-from .. import db
+from .. import db, identity
 from ..services import inspiration_store
 
 router = APIRouter(prefix="/api/inspirations", tags=["inspirations"])
@@ -76,6 +76,8 @@ def create(body: InspirationIn):
     except ValueError as e:
         raise HTTPException(400, str(e))
     conn = _conn()
+    if (body.project_id or "").strip():
+        identity.assert_project(conn, body.project_id.strip())
     row = inspiration_store.create(conn, analyzed=analyzed,
                                    project_id=body.project_id or "")
     return {"id": row["id"], "record": row,
@@ -85,12 +87,17 @@ def create(body: InspirationIn):
 
 @router.get("")
 def list_items(project_id: str = "", limit: int = 50):
-    return {"items": inspiration_store.list_for_project(_conn(), project_id, limit)}
+    conn = _conn()
+    if project_id:
+        identity.assert_project(conn, project_id)
+    return {"items": inspiration_store.list_for_project(conn, project_id, limit)}
 
 
 @router.get("/{iid}")
 def get_item(iid: str):
-    row = inspiration_store.get(_conn(), iid)
+    conn = _conn()
+    identity.assert_inspiration(conn, iid)
+    row = inspiration_store.get(conn, iid)
     if not row:
         raise HTTPException(404, "inspiration not found")
     return row
@@ -99,6 +106,7 @@ def get_item(iid: str):
 @router.patch("/{iid}")
 def patch_item(iid: str, body: InspirationPatch):
     conn = _conn()
+    identity.assert_inspiration(conn, iid)
     if not inspiration_store.get(conn, iid):
         raise HTTPException(404, "inspiration not found")
     fields = body.model_dump(exclude_unset=True)

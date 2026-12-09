@@ -1,0 +1,20 @@
+{
+  "id": "sys-2",
+  "kind": "clip",
+  "name": "剪辑模板2",
+  "label": "模板2",
+  "desc": "字幕 + 顶部标题 + 背景音乐 · 强烈弹跳",
+  "enabled": true,
+  "visible": true,
+  "order": 2,
+  "preset": true,
+  "previewUrl": "/media/clip_template_previews/sys-2.mp4",
+  "params": {
+    "anim": "强烈弹跳",
+    "quality": "中档",
+    "subtitleOn": true,
+    "showTitle": true,
+    "pip": false,
+    "bgm": true
+  }
+}

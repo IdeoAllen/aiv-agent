@@ -14,12 +14,15 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -52,7 +55,7 @@ def _ffmpeg() -> str:
         p = root / "bin" / name
         if p.is_file():
             return str(p)
-    raise ExtractError("未找到 ffmpeg，无法分离音轨")
+    raise ExtractError("视频文案提取失败")
 
 
 def _m40():
@@ -109,6 +112,155 @@ def _get_page(url: str, timeout: float = 15.0) -> tuple[str, str]:
     return final, raw.decode("utf-8", "replace")
 
 
+def _edge_path() -> str:
+    """System Edge (preinstalled on Win10/11); empty when absent."""
+    for base in (os.environ.get("PROGRAMFILES(X86)"), os.environ.get("PROGRAMFILES")):
+        if not base:
+            continue
+        p = Path(base) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+        if p.is_file():
+            return str(p)
+    return ""
+
+
+def _browser_detail(url: str, timeout_ms: int = 9000) -> dict:
+    """Resolve platform detail with a real browser kernel.
+
+    The platform signs its own aweme/detail request in its own JS. Running that JS
+    in a normal headless Edge/Chromium is regular browsing, not signature cracking.
+    Returns {'text': ..., 'play_url': ...}; empty dict on any failure.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        return {}
+    detail, plays = {}, []
+    try:
+        with sync_playwright() as p:
+            browser = None
+            for kw in ({"channel": "msedge"}, {}, {"executable_path": _edge_path()}):
+                if kw.get("executable_path") == "":
+                    continue
+                try:
+                    browser = p.chromium.launch(headless=True, **kw)
+                    break
+                except Exception:
+                    continue
+            if browser is None:
+                return {}
+            try:
+                ctx = browser.new_context(
+                    viewport={"width": 1280, "height": 800}, user_agent=_UA)
+                pg = ctx.new_page()
+
+                def _on_response(r):
+                    u = r.url
+                    if "aweme/v1/web/aweme/detail" in u and not detail:
+                        try:
+                            a = (r.json() or {}).get("aweme_detail") or {}
+                            if a:
+                                detail.update(a)
+                        except Exception:
+                            pass
+                    if (("douyinvod.com" in u or ".mp4" in u or "playwm" in u)
+                            and "douyinstatic" not in u):
+                        plays.append(u)
+
+                pg.on("response", _on_response)
+                try:
+                    pg.goto(url, wait_until="domcontentloaded", timeout=30000)
+                except Exception:
+                    pass
+                for _ in range(60):
+                    if detail and (detail.get("desc") or plays):
+                        break
+                    pg.wait_for_timeout(250)
+            finally:
+                browser.close()
+    except Exception:
+        return {}
+    text = str(detail.get("desc") or detail.get("caption")
+               or detail.get("preview_title") or "").strip()
+    play_url = ""
+    v = detail.get("video") or {}
+    for key in ("play_addr", "play_addr_h264", "download_addr"):
+        node = v.get(key) or {}
+        for cand in (node.get("url_list") or []):
+            if isinstance(cand, str) and cand.startswith("http"):
+                play_url = cand
+                break
+        if play_url:
+            break
+    if not play_url:
+        for u in plays:
+            if u.startswith("http") and "douyinstatic" not in u:
+                play_url = u
+                break
+    return {"text": text, "play_url": play_url}
+
+
+def _is_sph(url: str) -> bool:
+    """WeChat Channels share / preview link (4.0 has no parser; ADR-0051)."""
+    return bool(re.search(r"weixin\.qq\.com/sph|channels\.weixin\.qq\.com/finder-preview",
+                          str(url or ""), re.I))
+
+
+def _sph_detail(url: str, timeout_ms: int = 9000) -> dict:
+    """WeChat Channels share preview: the platform's own get_feed_info JSON.
+
+    Regular browsing in a normal headless Edge/Chromium; no signature cracking.
+    Verified read-only: feedInfo exposes only metadata + coverUrl, and every
+    public stodownload format variant returns image/jpg, so play_url stays empty.
+    Returns {'text': ..., 'play_url': ...}.
+    """
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        return {}
+    feed = {}
+    try:
+        with sync_playwright() as p:
+            browser = None
+            for kw in ({"channel": "msedge"}, {}, {"executable_path": _edge_path()}):
+                if kw.get("executable_path") == "":
+                    continue
+                try:
+                    browser = p.chromium.launch(headless=True, **kw)
+                    break
+                except Exception:
+                    continue
+            if browser is None:
+                return {}
+            try:
+                ctx = browser.new_context(viewport={"width": 1280, "height": 800},
+                                          user_agent=_UA)
+                pg = ctx.new_page()
+
+                def _on_response(r):
+                    if "get_feed_info" in r.url and not feed:
+                        try:
+                            fi = ((r.json() or {}).get("data") or {}).get("feedInfo") or {}
+                            if fi:
+                                feed.update(fi)
+                        except Exception:
+                            pass
+
+                pg.on("response", _on_response)
+                try:
+                    pg.goto(url, wait_until="domcontentloaded", timeout=30000)
+                except Exception:
+                    pass
+                for _ in range(60):
+                    if feed.get("description"):
+                        break
+                    pg.wait_for_timeout(250)
+            finally:
+                browser.close()
+    except Exception:
+        return {}
+    return {"text": str(feed.get("description") or "").strip(), "play_url": ""}
+
+
 def parse_video_url(text: str) -> str:
     """对标 4.0 parseDouyinLink()：分享文本 → 真实视频播放地址。
 
@@ -132,7 +284,7 @@ def parse_video_url(text: str) -> str:
     try:
         final, html = _get_page(url)
     except Exception as e:
-        raise ExtractError(f"本地解析未返回视频链接（{type(e).__name__}）")
+        raise ExtractError("本地解析未返回视频链接")
 
     # 页面内常见播放地址字段（4.0 后端解析结果同形）
     for pat in (r'"play_addr"\s*:\s*\{[^}]*?"url_list"\s*:\s*\[\s*"([^"]+)"',
@@ -146,6 +298,10 @@ def parse_video_url(text: str) -> str:
             if got.startswith("http"):
                 return got
     # 无显式播放地址时，把重定向后的落地页 URL 交给转写环节继续处理
+    # Platform detail via real browser kernel (4.0 cloud-parse local equivalent).
+    bd = _browser_detail(url)
+    if bd.get("play_url"):
+        return bd["play_url"]
     if final.startswith("http"):
         return final
     raise ExtractError("本地解析未返回视频链接")
@@ -154,7 +310,13 @@ def parse_video_url(text: str) -> str:
 def _download(url: str, out_path: str) -> bool:
     """对标 m40.download()：常规 GET 下载到磁盘。"""
     try:
-        req = urllib.request.Request(url, method="GET", headers={"User-Agent": _UA})
+        # ADR-0052: the Douyin CDN requires the Referer that the platform's own
+        # player sends when fetching the play_addr it returned. Normal browser
+        # header on a platform-provided address; no signature and no login.
+        headers = {"User-Agent": _UA}
+        if "douyinvod.com" in url:
+            headers["Referer"] = "https://www.douyin.com/"
+        req = urllib.request.Request(url, method="GET", headers=headers)
         with urllib.request.urlopen(req, timeout=300) as r:
             data = r.read()
         if not data or len(data) < 200:
@@ -170,8 +332,9 @@ def _asr_local(wav: str, tmp: Path) -> str:
     """包内 ASR：engines.asr（faster-whisper worker）优先，兼容引擎 /text/asr/ 兜底。"""
     try:
         from adapters.local import engines
+        # ADR-0057: beam=1（实测 18.2s→7.5s，文本相似度 0.905）——提取场景取速度
         r = engines.asr(audio=wav, out_srt=str(tmp / "asr.srt"),
-                        out_txt=str(tmp / "asr.txt"), language="zh")
+                        out_txt=str(tmp / "asr.txt"), language="zh", beam_size=1)
         t = str(r.get("text") or "").strip()
         if t:
             return t
@@ -214,27 +377,96 @@ def transcribe_video(url: str) -> str:
         tmp = Path(td)
         mp4, wav = tmp / "source.mp4", tmp / "source.wav"
         if not _download(url, str(mp4)):
-            raise ExtractError("视频文案提取失败（下载失败）")
+            raise ExtractError("视频文案提取失败")
         try:
             p = subprocess.run(
                 [_ffmpeg(), "-y", "-i", str(mp4), "-vn", "-ac", "1", "-ar", "16000",
                  "-b:a", "48k", str(wav)],
                 capture_output=True, timeout=600)
         except Exception as e:
-            raise ExtractError(f"视频文案提取失败（ffmpeg {type(e).__name__}）")
+            raise ExtractError("视频文案提取失败")
         if p.returncode != 0 or not wav.is_file() or wav.stat().st_size < 1000:
-            raise ExtractError("视频文案提取失败（分离音轨失败）")
+            raise ExtractError("视频文案提取失败")
         text = _asr_local(str(wav), tmp)
         if not text:
-            raise ExtractError("视频文案提取失败（语音识别未返回内容）")
+            raise ExtractError("视频文案提取失败")
         return text
+
+
+
+# ---- ADR-0057：提取缓存 + 后台转写增强（对齐 4.0 主路径秒回语义）----
+_CACHE_DIR = Path(os.environ.get("AIV_DATA_DIR")
+                  or str(Path(__file__).resolve().parents[3] / "data")) / "extract_cache"
+_BG_LOCK = threading.Lock()
+_BG_RUNNING: set = set()
+
+
+def _cache_key(source: str) -> str:
+    """缓存键 = 提取出的链接（同链接不同分享口令也命中）。"""
+    u = extract_url(source) or str(source or "").strip()
+    return hashlib.sha1(u.encode("utf-8", "replace")).hexdigest()[:20]
+
+
+def _cache_read(key: str) -> dict:
+    try:
+        p = _CACHE_DIR / (key + ".json")
+        if p.is_file():
+            d = json.loads(p.read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) else {}
+    except Exception:
+        pass
+    return {}
+
+
+def _cache_write(key: str, payload: dict) -> None:
+    """合并写入（保留已有字段），原子替换；失败静默不影响主链路。"""
+    try:
+        _CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        old = _cache_read(key)
+        merged = {**old, **{k: v for k, v in payload.items() if v},
+                  "updated_at": time.time()}
+        tmp = _CACHE_DIR / (key + ".tmp")
+        tmp.write_text(json.dumps(merged, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(_CACHE_DIR / (key + ".json"))
+    except Exception:
+        pass
+
+
+def _spawn_bg_transcribe(key: str, play_url: str) -> None:
+    """desc 已秒回后，后台静默转写完整口播落缓存（下次同链接秒回全文）。
+
+    同 key 防重入；失败静默（desc 已返回给用户）。
+    """
+    with _BG_LOCK:
+        if key in _BG_RUNNING:
+            return
+        _BG_RUNNING.add(key)
+
+    def _work() -> None:
+        try:
+            spoken = transcribe_video(play_url)
+            if spoken:
+                _cache_write(key, {"spoken": spoken})
+        except Exception:
+            pass
+        finally:
+            with _BG_LOCK:
+                _BG_RUNNING.discard(key)
+
+    threading.Thread(target=_work, daemon=True,
+                     name="aiv-extract-bg-" + key).start()
 
 
 def extract_copy(text: str, payload: dict | None = None) -> str:
     """对标 4.0 requestLegacyDouyinText() → POST /text/douyin/ 主路径。
 
     ① 兼容引擎在线 → 转发 /text/douyin/（4.0 同款实现，一次返回文案）；
-    ② 离线 → 本地解析 + 转写两步链路（真实调用，非规则引擎）。
+    ② 离线 → ADR-0057 对齐 4.0 主路径语义（一次调用秒回文案）：
+       - 同链接缓存已有后台转写的完整口播 → 直接返回全文；
+       - 平台 desc 有效 → 立即返回（≈浏览器解析耗时），同时后台转写
+         完整口播落缓存，下次提取同链接秒回全文；
+       - 平台未给文案 → 走 4.0 兜底③：下载 + 真实转写（beam=1 提速）。
+    缓存与后台线程是「后台落库 + 静默回填」形态：接口契约 / UI 均不变。
     """
     m = _m40()
     body = dict(payload or {})
@@ -250,6 +482,38 @@ def extract_copy(text: str, payload: dict | None = None) -> str:
                 return t
         except Exception:
             pass
-    # 离线自建链路：解析播放地址 → 下载 → 抽音 → ASR
+    # ADR-0057: 同链接提取缓存；后台转写增强结果优先，命中即秒回
+    key = _cache_key(text)
+    hit = _cache_read(key)
+    if str(hit.get("spoken") or "").strip():
+        return str(hit["spoken"]).strip()
+    # ADR-0063：视频号预览页没有视频流，desc 就是最终结果；此前只认 spoken，
+    # 导致同链接每次都要重起浏览器 4~9s。标了 no_stream 的直接命中。
+    if hit.get("no_stream") and str(hit.get("desc") or "").strip():
+        return str(hit["desc"]).strip()
+    page_url = extract_url(text)
+    if page_url.startswith("http"):
+        bd = _sph_detail(page_url) if _is_sph(page_url) else _browser_detail(page_url)
+        desc = str(bd.get("text") or "").strip()
+        play_url = str(bd.get("play_url") or "").strip()
+        if desc and play_url:
+            # 4.0 主路径语义：一次调用返回文案（云端等价物 = 平台 desc）
+            _cache_write(key, {"desc": desc})
+            _spawn_bg_transcribe(key, play_url)
+            return desc
+        if play_url:
+            # 平台未给文案 → 4.0 兜底③：真实转写（永不返回假文案）
+            spoken = transcribe_video(play_url)
+            if spoken:
+                _cache_write(key, {"spoken": spoken})
+                return spoken
+        if desc:
+            # 视频号预览页：无视频流，description 即文案（ADR-0051 边界）
+            # ADR-0063：写 no_stream 标记，同链接再来直接命中缓存，不再起浏览器
+            _cache_write(key, {"desc": desc, "no_stream": True})
+            return desc
     video_url = parse_video_url(text)
-    return transcribe_video(video_url)
+    spoken = transcribe_video(video_url)
+    if spoken:
+        _cache_write(key, {"spoken": spoken})
+    return spoken

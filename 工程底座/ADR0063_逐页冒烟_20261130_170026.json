@@ -1,0 +1,209 @@
+{
+  "shots": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_170026",
+  "checks": [
+    {
+      "name": "登录进入工作台",
+      "ok": false,
+      "detail": "http://127.0.0.1:8765/#/login"
+    },
+    {
+      "name": "①章名「文案仿写」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "①有「提取文案」按钮",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "① 无横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1440 clientWidth=1440"
+    },
+    {
+      "name": "① 页面有内容",
+      "ok": false,
+      "detail": "text_len=160"
+    },
+    {
+      "name": "点击「提取文案」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'提取文案\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "点击「智能改写」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'智能改写\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "①改写结果已回填",
+      "ok": false,
+      "detail": "len=0"
+    },
+    {
+      "name": "②章名「标题话题」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "② 无横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1440 clientWidth=1440"
+    },
+    {
+      "name": "② 页面有内容",
+      "ok": false,
+      "detail": "text_len=160"
+    },
+    {
+      "name": "点击「生成标题和话题」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'生成标题和话题\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "②产出标题",
+      "ok": false,
+      "detail": "[]"
+    },
+    {
+      "name": "②产出话题",
+      "ok": false,
+      "detail": "[]"
+    },
+    {
+      "name": "③章名「音频视频」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "③有「生成音频」",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "③有「生成口播视频」",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "③ 无横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1440 clientWidth=1440"
+    },
+    {
+      "name": "③ 页面有内容",
+      "ok": false,
+      "detail": "text_len=160"
+    },
+    {
+      "name": "点击「生成音频」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'生成音频\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "点击「生成口播视频」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'生成口播视频\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "③有 audio_url",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "③有 video_url",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "④章名「视频剪辑」",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "④有「开始剪辑」",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "④ 无横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1440 clientWidth=1440"
+    },
+    {
+      "name": "④ 页面有内容",
+      "ok": false,
+      "detail": "text_len=160"
+    },
+    {
+      "name": "点击「开始剪辑」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'开始剪辑\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "⑤章名「设置封面」",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "⑤有「生成封面」",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "⑤ 无横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1440 clientWidth=1440"
+    },
+    {
+      "name": "⑤ 页面有内容",
+      "ok": false,
+      "detail": "text_len=160"
+    },
+    {
+      "name": "点击「生成封面」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'生成封面\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "⑤有 cover_url",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "⑥章名「发布」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "⑥ 无横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1440 clientWidth=1440"
+    },
+    {
+      "name": "⑥ 页面有内容",
+      "ok": false,
+      "detail": "text_len=160"
+    },
+    {
+      "name": "点击「直接发布」",
+      "ok": false,
+      "detail": "TimeoutError('Locator.wait_for: Timeout 15000ms exceeded.\\nCall log:\\n  - waiting for locator(\"button:has-text(\\'直接发布\\')\").first to be visible\\n')"
+    },
+    {
+      "name": "全流程零 JS 报错",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "jobs": {},
+  "tmp_project": "71af52e5-0965-4af6-8ad7-790cfe9370f3",
+  "cleanup": {
+    "deleted": false,
+    "error": "<HTTPError 404: 'Not Found'>"
+  },
+  "pass": 11,
+  "fail": 28,
+  "all_ok": false
+}

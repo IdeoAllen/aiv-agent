@@ -1,0 +1,20 @@
+{
+  "id": "sys-6",
+  "kind": "clip",
+  "name": "剪辑模板6",
+  "label": "模板6",
+  "desc": "字幕 + 顶部标题 + 背景音乐 · 强烈弹跳",
+  "enabled": true,
+  "visible": false,
+  "order": 6,
+  "preset": true,
+  "previewUrl": "",
+  "params": {
+    "anim": "强烈弹跳",
+    "quality": "中档",
+    "subtitleOn": true,
+    "showTitle": true,
+    "pip": false,
+    "bgm": true
+  }
+}

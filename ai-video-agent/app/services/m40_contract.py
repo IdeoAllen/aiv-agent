@@ -268,21 +268,26 @@ def storage_path() -> Dict[str, Any]:
             "dirs": {k: str(base / v) for k, v in names.items()}}
 
 
-def _template_item(tid: str, name: str, typ: str) -> Dict[str, Any]:
+def _template_item(tid: str, name: str, typ: str,
+                    preview_url: str = "") -> Dict[str, Any]:
     rel = "\\template\\" + tid
     ext = "mp4" if typ == "video" else "png"
     return {
         "template_id": tid, "template_info": rel, "name": name, "type": typ,
         "preview_path": "", "preview_mime": f"{typ}/{ext}",
-        "template_preview_url": "", "templatePath": rel,
+        "template_preview_url": preview_url, "templatePath": rel,
         "templateName": name,
     }
 
 
 def _pack(items: list) -> Dict[str, Any]:
-    return {"items": items, "total": len(items), "page": 1,
-            "page_size": 10, "pages": 1, "has_prev": False,
-            "has_next": False, "template_mode": "pack", "market": "cn",
+    """ADR-0093：分页按真实条数计算（历史写死 pages=1，模板 >10 套会漏）。"""
+    n = len(items)
+    page_size = 10
+    pages = max(1, (n + page_size - 1) // page_size)
+    return {"items": items, "total": n, "page": 1,
+            "page_size": page_size, "pages": pages, "has_prev": False,
+            "has_next": pages > 1, "template_mode": "pack", "market": "cn",
             "template_dir": "", "info_path": ""}
 
 
@@ -293,21 +298,23 @@ def clip_templates() -> Dict[str, Any]:
     except Exception:
         templates = []
     items = [_template_item("aiv.video." + str(t.get("id")),
-                            str(t.get("name") or ""), "video")
+                            str(t.get("name") or ""), "video",
+                            str(t.get("previewUrl") or ""))
              for t in templates]
     return _pack(items)
 
 
 def cover_templates() -> Dict[str, Any]:
-    """4.0 /cover/template/info/ 同款结构，items 来自随包真实封面模板文件。"""
-    d = config.APP_DIR / "static_media" / "cover_templates"
-    files: list[Path] = []
-    if d.is_dir():
-        files = sorted(p for p in d.iterdir()
-                       if p.is_file() and p.suffix.lower() in
-                       (".png", ".jpg", ".jpeg", ".webp"))
-    items = [_template_item("aiv.image." + p.stem, p.stem, "image")
-             for p in files]
+    """4.0 /cover/template/info/ 同款结构，items 来自模板插件契约（ADR-0093）。
+
+    历史按目录扫描 cover_templates/ 会把「旧外部人像样张 + 自有设计稿」
+    一并暴露；改为只认插件目录里已注册且启用的封面排版预设。
+    """
+    from . import template_plugins
+    items = [_template_item("aiv.image." + str(c.get("id", "")),
+                            str(c.get("name") or ""), "image",
+                            str(c.get("cardUrl") or c.get("url") or ""))
+             for c in template_plugins.contract()["cover"]]
     return _pack(items)
 
 

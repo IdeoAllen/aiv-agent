@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-爆款口播智能体 · 本地调度脚本（零第三方依赖，Python 3.8+）
+一念口播智能体 · 本地调度脚本（零第三方依赖，Python 3.8+）
 
 链路：已有 TTS wav  ->  POST /video/meta_human_video/  ->  轮询进度  ->  输出成片
 前提：口播系统在运行（KrLongAI.exe 监听 127.0.0.1:35005）。

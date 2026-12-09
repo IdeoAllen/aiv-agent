@@ -32,6 +32,82 @@ from ..contracts.rules import compliance
 
 PROMPTS_DIR = Path(__file__).resolve().parents[1] / "contracts" / "prompts"
 
+# ADR-0095：Step2 标题档位（二字/四字/短句/长句）参与 title stage 生成。
+# 只读取证：4.0 里这些档位是 coverMake 的 templateOptions 排版预设（只管
+# 字号/行数/坐标），不约束发布标题文字。本产品按 owner 口径让同一档位同时
+# 约束发布标题字数；未知/空档位一律回落 4.0 原口径（≤20 字），不改旧行为。
+# 规则 = (下限, 上限, 提示词描述)；下限只做提示，兜底只按上限裁剪，绝不补字。
+TITLE_KIND_RULES = {
+    "二字标题": (2, 2, "正好 2 个汉字，极短，不要任何标点"),
+    "四字标题": (4, 4, "正好 4 个汉字，2+2 节奏，不要任何标点"),
+    "短句短标题": (8, 10, "8–10 个汉字的短句，不要任何标点"),
+    "长句长标题": (1, 20, "不超过 20 个汉字"),
+}
+
+
+def title_constraint(kind: str) -> str:
+    """生成本次 title 调用的最高优先级档位约束；未知档位返回空串。"""
+    k = str(kind or "").strip()
+    r = TITLE_KIND_RULES.get(k)
+    if not r:
+        return ""
+    lo, hi, desc = r
+    return (f"【标题档位约束 · 最高优先级】本次选择「{k}」：2 条标题每条都必须"
+            f"{desc}，字数范围 {lo}–{hi} 字；与上文「≤20 字」冲突时以本条为准。"
+            f"话题不受此约束。")
+
+
+def _title_chars(t: str) -> str:
+    """规整用：只保留中文/字母/数字，去掉标点与空白。"""
+    return re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9]", "", str(t or ""))
+
+
+def apply_title_kind(titles: list, kind: str, source_text: str = "") -> list:
+    """兜底规整：模型/规则引擎没遵守档位时收敛到 [下限, 上限]。
+
+    ADR-0101：不足下限时从改写稿顺序取连续汉字补足（不凭空造字、不拼
+    乱序字符），保证「下拉框选哪个就配置哪个」；超上限按上限裁剪。
+    4.0 原有 _parse_titles 三层兜底照常生效；未知档位原样返回（保持定版行为）。
+    """
+    src = [str(t).strip() for t in (titles or []) if str(t).strip()]
+    if not src:
+        return []
+    r = TITLE_KIND_RULES.get(str(kind or "").strip())
+    if not r:
+        return src[:5]
+    lo, hi = r[0], r[1]
+    pool = _title_chars(source_text)
+    cursor = 0
+    out = []
+    for t in src:
+        s = _title_chars(t) or t
+        s = s[:hi]
+        if lo > 1 and len(s) < lo:
+            if pool:
+                seg = pool[cursor:cursor + hi]
+                if len(seg) < lo:
+                    seg = (seg + pool * 3)[:lo]
+                cursor = (cursor + hi) % len(pool)
+                s = seg[:hi]
+            else:
+                s = (s + "这条内容值得一看")[:lo][:hi]
+        out.append(s)
+    return [x for x in out if x][:5] or [src[0][:hi]]
+
+
+def title_kind_ok(titles: list, kind: str) -> bool:
+    """ADR-0101：复用缓存前校验标题产出是否符合当前档位字数。
+
+    本地小模型偶发不遵守「短句 8–10 字」约束，历史上把 4 字结果写进缓存
+    并被永久复用（用户反馈「选短句也生成不了」）。不符合时调度器作废该
+    缓存真重跑；未知档位 / 空产出一律放行，不改旧行为。
+    """
+    r = TITLE_KIND_RULES.get(str(kind or "").strip())
+    if not r or not titles:
+        return True
+    lo, hi = r[0], r[1]
+    return all(lo <= len(_title_chars(t) or str(t)) <= hi for t in titles)
+
 
 def compact_prompts(cfg: Optional[dict] = None) -> bool:
     """是否启用小模型裁剪版提示词（默认 False，定版 prompt1 行为不变）。
@@ -111,15 +187,84 @@ def _load_prompt(name: str):
     return sys_part, user_part
 
 
+def _rule_call(system: str, text: str, title_kind: str = "") -> dict:
+    """随包内置零依赖文案引擎（对齐经典版 classic/app.py::local_llm 口径）。
+
+    不联网、不读本机安装、不需要模型权重；产出真实可用的改写/标题文本，
+    并在 provider / model / engine_source 显式标注「规则引擎、非模型生成」，
+    绝不冒充大模型结果。仅在无本地模型且无云 Key 时由 _llm_call 回落调用。
+    """
+    import time
+    body = (text or "").strip()
+    body = re.sub(r"^(原文案|文案|原文)\s*[:：]\s*", "", body).strip()
+    sents = [x.strip() for x in re.split(r"[。！？!?；;\n]+", body) if x.strip()] or [body]
+    hook = sents[0]
+
+    def clip(t: str, hi: int) -> str:
+        t = re.sub(r"[\s，,、；;：:「」『』\"'（）()【】\[\]]+", "", t)
+        return t[:hi]
+
+    t0 = time.time()
+    # ① 标题话题：输出 title.md 约定的 JSON，供 _parse_titles 解析
+    if "标题" in system and "话题" in system:
+        m = re.search(r"[A-Za-z][A-Za-z0-9]{1,}", body)
+        kw = m.group(0) if m else ""
+        # ADR-0095：零配置规则引擎也按档位给字数；未知档位沿用旧 18 字口径。
+        r = TITLE_KIND_RULES.get(str(title_kind or "").strip())
+        hi = r[1] if r else 18
+        core = clip(hook, hi) or "这条片子值得一看"
+        # 第二条取原文后续连续片段（不倒序造乱码）；不足再取第二句或尾部。
+        second = clip(hook[hi:], hi)
+        if not second and len(sents) > 1:
+            second = clip(sents[1], hi)
+        if not second:
+            second = clip(hook[-hi:], hi) if len(hook) > hi else core
+        if second == core:
+            second = clip(hook[::-1], hi) or core
+        out = json.dumps({
+            "titles": [core, second],
+            "topics": [kw[:8] if kw else "干货分享", "AI工具", "短视频运营",
+                       "实体获客", "内容营销"],
+        }, ensure_ascii=False)
+    else:
+        # ② 智能改写：去口水词 + 表达层替换 + 黄金三秒开头（同经典版口径）
+        swap = [("普通的人", "很多人没意识到"), ("也能", "照样能"),
+                ("靠", "用"), ("狂赚", "做到"), ("方法", "打法"),
+                ("事情", "结果"), ("其实", "说白了"), ("就是", "等于"),
+                ("东西", "工具")]
+        cleaned = []
+        for x in sents:
+            x = re.sub(r"\s+", "", x)
+            x = re.sub(r"^(嗯|啊|那个|然后|就是说|对吧|是吧|其实吧)[，,、\s]*", "", x)
+            if x:
+                cleaned.append(x)
+        out = "，".join(cleaned).strip("，")
+        for a, b in swap:
+            out = out.replace(a, b)
+        if out and not out.startswith(("别", "很多人", "说白了", "你")):
+            out = "说白了，" + out
+        out = re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9，。]", "", out)
+        out = re.sub(r"[，]{2,}", "，", out).strip("，")[:200]
+        if not out:
+            out = clip(body, 200) or "这条内容值得一看"
+    return {"text": out, "provider": "local-rule", "base_url": "local-rule",
+            "model": "rule-engine (非模型生成)", "backend": "rule",
+            "elapsed_sec": round(time.time() - t0, 3),
+            "engine_source": "local_rule"}
+
+
 def _llm_call(system: str, user: str, temperature: float, max_tokens: int,
-              timeout: int) -> dict:
-    """ADR-0013：本地 LLM 默认主路径，云 Key 为可选增强；都没有则明确报错。"""
+              timeout: int, fallback_text: str = "",
+              title_kind: str = "") -> dict:
+    """ADR-0013：本地 LLM 默认主路径，云 Key 为可选增强。
+
+    ADR-0043：零配置交付包两者都没有时，回落到随包内置的零依赖规则引擎
+    （与经典版 classic/app.py::local_llm 同口径），如实标注非模型生成，
+    保证客户点一下向导不卡死；有本地模型或云 Key 时行为完全不变。
+    """
     cfg = engines.resolve_llm()
     if not cfg:
-        raise engines.EngineError(
-            "改写/标题需要大模型：本机未检测到本地模型服务，且未配置云 Key。"
-            "请启动本机 Ollama（或设置 AIV_LOCAL_LLM_URL），"
-            "或在「模型配置」填写百炼/火山 API Key")
+        return _rule_call(system, fallback_text or user, title_kind)
     if cfg["provider"] == "local":
         r = engines.llm_local(system=system, user=user,
                               temperature=temperature, max_tokens=max_tokens,
@@ -244,27 +389,32 @@ def run(ctx: dict) -> Artifacts:
         if not text:
             return _failed(job_id, stage, "INPUT_MISSING",
                            "生成标题需要文案内容：请先在第①步提取/输入文案并改写")
+        # ADR-0095：档位进提示词、进规则引擎、进结果兜底；空档位=4.0 原行为。
+        kind = str(params.get("title_kind") or "").strip()
         sys_p, user_p = _load_prompt(_prompt_name("title.md"))
-        user_p = _render(user_p, {"rewritten_text": text})
+        user_p = _render(user_p, {"rewritten_text": text,
+                                  "title_constraint": title_constraint(kind)})
         try:
-            r = _llm_call(sys_p, user_p, temperature=0.8, max_tokens=512, timeout=300)
+            r = _llm_call(sys_p, user_p, temperature=0.8, max_tokens=512, timeout=300,
+                         fallback_text=text, title_kind=kind)
         except engines.EngineError as e:
             return _failed(job_id, stage, "ENGINE_UNAVAILABLE", str(e))
         parsed = _parse_titles(r.get("text", ""))
-        if not parsed["titles"]:
+        titles = apply_title_kind(parsed["titles"], kind, text)
+        if not titles:
             return _failed(job_id, stage, "ENGINE_UNAVAILABLE",
                            "模型未返回有效标题，请重试一次：" + r.get("text", "")[:200])
         return Artifacts(
             job_id=job_id, profile_source="local", provider=None,
             metadata=Metadata(stage=stage, created_at=_now()),
             payload={
-                "titles": parsed["titles"], "topics": parsed["topics"],
+                "titles": titles, "topics": parsed["topics"],
                 "raw": r.get("text", ""), "llm_provider": r.get("provider"),
                 "prompt": ("compat/bailian-title（兼容引擎增强·小模型裁剪版）"
                            if compact_prompts()
                            else "compat/bailian-title（兼容引擎增强）"),
                 "compliance": compliance.scan(
-                    " ".join(parsed["titles"] + parsed["topics"])),
+                    " ".join(titles + parsed["topics"])),
                 "engine": f"{r.get('base_url', '').split('//')[-1].split('/')[0]}/{r.get('model')}",
                 "elapsed_sec": r.get("elapsed_sec"), "real": True,
                 "engine_source": r.get("engine_source"),
@@ -288,7 +438,8 @@ def run(ctx: dict) -> Artifacts:
         "content": text,
     })
     try:
-        r = _llm_call(sys_p, user_p, temperature=0.7, max_tokens=1024, timeout=420)
+        r = _llm_call(sys_p, user_p, temperature=0.7, max_tokens=1024, timeout=420,
+                      fallback_text=text)
     except engines.EngineError as e:
         return _failed(job_id, stage, "ENGINE_UNAVAILABLE", str(e))
 

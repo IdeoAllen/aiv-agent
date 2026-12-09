@@ -1,0 +1,124 @@
+{
+  "base": "http://127.0.0.1:8765",
+  "shots": [
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\UI三态截图_20261201_161148\\1_输入参数_二字标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\UI三态截图_20261201_161148\\2_输入参数_四字标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\UI三态截图_20261201_161148\\3_输入参数_短句短标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\UI三态截图_20261201_161148\\4_输入参数_长句长标题.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\UI三态截图_20261201_161148\\6_生成中.png",
+    "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\验证证据_ADR0083\\UI三态截图_20261201_161148\\7_生成完成.png"
+  ],
+  "checks": {
+    "login_ok": true,
+    "new_chunk_loaded": true,
+    "四字标题_两行": true,
+    "四字标题_共4字": true,
+    "四字标题_超大字号": true,
+    "四字标题_逐行y按4_0": true,
+    "二字标题_2字1行": true,
+    "选中态跟随点击": true,
+    "no_page_error": true,
+    "titleKind落库为四字标题": true,
+    "cover_job_succeeded": true,
+    "封面成品已产出": true,
+    "出图两行标题与预览同源": true,
+    "PASS_ALL": true
+  },
+  "per_kind": [
+    {
+      "lines": [
+        {
+          "text": "一口",
+          "fontSize": "60.2px",
+          "top": "41.67%"
+        }
+      ],
+      "active": 0,
+      "clicked": "二字标题"
+    },
+    {
+      "lines": [
+        {
+          "text": "一口",
+          "fontSize": "60.2px",
+          "top": "33.59%"
+        },
+        {
+          "text": "影视",
+          "fontSize": "60.2px",
+          "top": "49.17%"
+        }
+      ],
+      "active": 1,
+      "clicked": "四字标题"
+    },
+    {
+      "lines": [
+        {
+          "text": "一口气看完征服16精彩",
+          "fontSize": "24.5px",
+          "top": "38.96%"
+        },
+        {
+          "text": "影视补全计划好剧推荐",
+          "fontSize": "24px",
+          "top": "47.92%"
+        }
+      ],
+      "active": 2,
+      "clicked": "短句短标题"
+    },
+    {
+      "lines": [
+        {
+          "text": "一口气看完征服16精彩",
+          "fontSize": "24.5px",
+          "top": "38.96%"
+        },
+        {
+          "text": "影视补全计划好剧推荐",
+          "fontSize": "24px",
+          "top": "46.67%"
+        }
+      ],
+      "active": 3,
+      "clicked": "长句长标题"
+    }
+  ],
+  "tmp_project": "e27e1e57-bdcf-49b2-843e-d43f246edf8d",
+  "entry_chunk": [
+    "http://127.0.0.1:8765/assets/index-CDqEvvRB.js"
+  ],
+  "expected_entry": [
+    "assets/index-CDqEvvRB.js"
+  ],
+  "preview_font_sizes": {
+    "二字标题": [
+      "60.2px"
+    ],
+    "四字标题": [
+      "60.2px",
+      "60.2px"
+    ],
+    "短句短标题": [
+      "24.5px",
+      "24px"
+    ],
+    "长句长标题": [
+      "24.5px",
+      "24px"
+    ]
+  },
+  "page_errors": [],
+  "backend_meta_titleKind": "四字标题",
+  "backend_cover_url": "/artifacts/e27e1e57-bdcf-49b2-843e-d43f246edf8d/cover/cover.png",
+  "cover_jobs": [
+    {
+      "state": "succeeded",
+      "id": "84e8fe3a-6adc-40ae-8785-b6c9ef78a2d7"
+    }
+  ],
+  "job_title1": "一口气看完征服16精彩剧情",
+  "job_title2": "影视补全计划好剧推荐",
+  "tmp_deleted": true
+}

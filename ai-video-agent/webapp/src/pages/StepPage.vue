@@ -3,7 +3,9 @@
  * 章节容器 · 设计语言「留白叙事」v1.1（ADR-0019 / ADR-0020）。
  * 页头（标题 + 副标题 + 全自动出片）、当前步骤提示条、内容区。
  * 章节操作条（保存态 / 上一章 / 下一章）已提升到壳层 StepStatusBar，见 ADR-0023。
- * 五章名与 8-stage 分组集中在 brand.ts；调度器 / 控件链路 / 路由语义不变。
+ * 章节名与 8-stage 分组集中在 brand.ts；调度器 / 控件链路 / 路由语义不变。
+ * ADR-0053：按复刻对象逐帧重排章节内容归属；组件文件名按章号对齐。
+ * ADR-0062：按产品定义拆出第②章「标题话题」，共六章；8-stage 契约顺序不动。
  */
 import { computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -12,10 +14,11 @@ import { useJobs } from '../stores/jobs';
 import { useSession } from '../stores/session';
 import { CHAPTERS } from '../brand';
 import Step1Copy from '../steps/Step1Copy.vue';
-import Step2Title from '../steps/Step2Title.vue';
-import Step3Audio from '../steps/Step3Audio.vue';
+import Step2Topic from '../steps/Step2Topic.vue';
+import Step3Voice from '../steps/Step3Voice.vue';
 import Step4Clip from '../steps/Step4Clip.vue';
-import Step5Publish from '../steps/Step5Publish.vue';
+import Step5Cover from '../steps/Step5Cover.vue';
+import Step6Publish from '../steps/Step6Publish.vue';
 
 const route = useRoute();
 const f = useFlow();
@@ -23,17 +26,18 @@ const jobs = useJobs();
 const s = useSession();
 
 const pid = computed(() => String(route.params.id || ''));
-const n = computed(() => Math.max(1, Math.min(5, Number(route.params.n) || 1)));
+const n = computed(() => Math.max(1, Math.min(CHAPTERS.length, Number(route.params.n) || 1)));
 
 const curStep = computed(() => CHAPTERS[n.value - 1]);
 const curState = computed(() => f.stepState(n.value - 1, CHAPTERS as any));
 const notice = computed(() => {
   const hints: Record<string, string> = {
-    '立意': '上传口播音频或粘贴原文案，提取并改写为成片脚本；参数随项目保存。',
-    '命题': '基于改写结果生成标题与话题，可直接编辑后用于封面与发布。',
-    '成声': '选择音色与形象，生成本地配音与数字人画面；离线链路可自足出片。',
-    '成片': '剪辑、字幕、混音与封面在这一章汇总为成片，产物落在本机目录。',
-    '发布': '成片、封面、标题、话题汇总为一份发布单，可一键复制并导出到指定目录。',
+    '文案仿写': '粘贴抖音链接提取，或直接输入原文案，改写为成片脚本；参数随项目保存。',
+    '标题话题': '按改写后的文案生成标题与话题，标题会同步到视频顶部标题与封面文字。',
+    '音频视频': '选择音色朗读改写稿，选择数字人形象合成口播视频。',
+    '视频剪辑': '选择剪辑模板，添加字幕、顶部标题与背景音乐，合成成片。',
+    '设置封面': '选择封面模板与文字，生成发布用封面。',
+    '发布': '确认成片、封面、标题与话题后，发布到平台。',
   };
   return hints[curStep.value.name] || curStep.value.hint;
 });
@@ -49,7 +53,7 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
   <div class="step-page">
     <div class="page-head">
       <div class="head-left">
-        <span class="eyebrow">第 {{ String(n).padStart(2, '0') }} 章 / 共 05 章</span>
+        <span class="eyebrow">第 {{ String(n).padStart(2, '0') }} 章 / 共 {{ String(CHAPTERS.length).padStart(2, '0') }} 章</span>
         <h1>{{ curStep.name }}</h1>
         <p class="hint">检查本章产物与参数，完成后推进到下一章</p>
       </div>
@@ -57,7 +61,7 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
         <span class="u-badge" :class="curState === '已完成' ? 'ok' : (curState === '需检查' ? 'warn' : '')">{{ curState }}</span>
         <button v-if="curState === '需检查'" class="btn sm" @click="retry">失败重试</button>
         <button v-if="curState === '进行中'" class="btn ghost sm" @click="f.cancelRun()">取消</button>
-        <button class="auto" :class="{ running: f.autoRunning }" @click="f.auto()">
+        <button class="btn primary auto" :class="{ running: f.autoRunning }" @click="f.auto()">
           <svg class="bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
           {{ f.autoRunning ? '全自动执行中' : '全自动出片' }}
         </button>
@@ -72,10 +76,11 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
 
     <div class="body">
       <Step1Copy v-if="n === 1" />
-      <Step2Title v-else-if="n === 2" />
-      <Step3Audio v-else-if="n === 3" />
+      <Step2Topic v-else-if="n === 2" />
+      <Step3Voice v-else-if="n === 3" />
       <Step4Clip v-else-if="n === 4" />
-      <Step5Publish v-else />
+      <Step5Cover v-else-if="n === 5" />
+      <Step6Publish v-else />
     </div>
   </div>
 </template>
@@ -87,13 +92,14 @@ function retry() { void f.runTo(curStep.value.stages[0]); }
 .page-head h1{margin:0;font-size:27px;font-family:var(--serif);font-weight:600;line-height:1.3}
 .hint{margin:4px 0 0;color:var(--ink2);font-size:12.5px}
 .head-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+/* ADR-0054：颜色全交给 .btn.primary（6 主题同源，含 classic 渐变），
+   本组件只管图标与间距；running 只用亮度区分，不再自配色值。 */
 .auto{
-  display:flex;align-items:center;gap:7px;background:var(--solid);color:var(--solid-tx);
-  border:1px solid var(--solid);padding:8px 14px;border-radius:2px;
-  font-size:12.5px;cursor:pointer;white-space:nowrap;transition:.18s ease;
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border-radius:2px;
+  font-size:12.5px;white-space:nowrap;
 }
-.auto:hover{background:var(--seal);border-color:var(--seal);color:#fff}
-.auto.running{background:var(--seal);border-color:var(--seal);color:#fff}
+.auto.running{filter:brightness(1.12)}
 .auto .bolt{width:13px;height:13px}
 
 /* 当前步骤提示条：细线 + 朱砂标签，不做深色渐变 */

@@ -13,10 +13,10 @@
     "voice_samples",
     "voices"
   ],
-  "count": 44,
+  "count": 29,
   "license_summary": {
-    "unverified": 37,
-    "self-owned": 4,
+    "unverified": 21,
+    "self-owned": 5,
     "free-commercial": 3
   },
   "license_note": {
@@ -26,20 +26,9 @@
   },
   "items": [
     {
-      "id": "audio_outputs:2026_05_07_01_40_34_757027.wav",
-      "group": "audio_outputs",
-      "name": "2026_05_07_01_40_34_757027",
-      "file": "2026_05_07_01_40_34_757027.wav",
-      "ext": "wav",
-      "size": 13701818,
-      "url": "/media/audio_outputs/2026_05_07_01_40_34_757027.wav",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
       "id": "avatars:2026_05_07_02_28_22_036855.png",
       "group": "avatars",
-      "name": "2026_05_07_02_28_22_036855",
+      "name": "成哥坐姿",
       "file": "2026_05_07_02_28_22_036855.png",
       "ext": "png",
       "size": 278635,
@@ -50,7 +39,7 @@
     {
       "id": "avatars:2026_05_07_02_28_27_790196.png",
       "group": "avatars",
-      "name": "2026_05_07_02_28_27_790196",
+      "name": "成哥坐姿2",
       "file": "2026_05_07_02_28_27_790196.png",
       "ext": "png",
       "size": 278635,
@@ -61,7 +50,7 @@
     {
       "id": "avatars:2026_05_07_02_30_41_599669.png",
       "group": "avatars",
-      "name": "2026_05_07_02_30_41_599669",
+      "name": "商务园区人物",
       "file": "2026_05_07_02_30_41_599669.png",
       "ext": "png",
       "size": 294740,
@@ -89,6 +78,17 @@
       "size": 1310472,
       "url": "/media/avatars/成哥坐姿2.mp4",
       "orientation": "landscape",
+      "license": "self-owned"
+    },
+    {
+      "id": "avatars:商务园区人物.mp4",
+      "group": "avatars",
+      "name": "商务园区人物",
+      "file": "商务园区人物.mp4",
+      "ext": "mp4",
+      "size": 2042254,
+      "url": "/media/avatars/商务园区人物.mp4",
+      "orientation": "portrait",
       "license": "self-owned"
     },
     {
@@ -180,83 +180,6 @@
       "license": "unverified"
     },
     {
-      "id": "cover_templates:封面模板1.png",
-      "group": "cover_templates",
-      "name": "封面模板1",
-      "file": "封面模板1.png",
-      "ext": "png",
-      "size": 123236,
-      "url": "/media/cover_templates/封面模板1.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "cover_templates:封面模板2.png",
-      "group": "cover_templates",
-      "name": "封面模板2",
-      "file": "封面模板2.png",
-      "ext": "png",
-      "size": 118039,
-      "url": "/media/cover_templates/封面模板2.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "cover_templates:封面模板3.png",
-      "group": "cover_templates",
-      "name": "封面模板3",
-      "file": "封面模板3.png",
-      "ext": "png",
-      "size": 128062,
-      "url": "/media/cover_templates/封面模板3.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "cover_templates:封面模板4.png",
-      "group": "cover_templates",
-      "name": "封面模板4",
-      "file": "封面模板4.png",
-      "ext": "png",
-      "size": 128029,
-      "url": "/media/cover_templates/封面模板4.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "covers:2026_05_07_02_28_22_036855.png",
-      "group": "covers",
-      "name": "2026_05_07_02_28_22_036855",
-      "file": "2026_05_07_02_28_22_036855.png",
-      "ext": "png",
-      "size": 278635,
-      "url": "/media/covers/2026_05_07_02_28_22_036855.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "covers:2026_05_07_02_28_27_790196.png",
-      "group": "covers",
-      "name": "2026_05_07_02_28_27_790196",
-      "file": "2026_05_07_02_28_27_790196.png",
-      "ext": "png",
-      "size": 278635,
-      "url": "/media/covers/2026_05_07_02_28_27_790196.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "covers:2026_05_07_02_30_41_599669.png",
-      "group": "covers",
-      "name": "2026_05_07_02_30_41_599669",
-      "file": "2026_05_07_02_30_41_599669.png",
-      "ext": "png",
-      "size": 294740,
-      "url": "/media/covers/2026_05_07_02_30_41_599669.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
       "id": "fonts:AlibabaPuHuiTi-3-105-Heavy.ttf",
       "group": "fonts",
       "name": "AlibabaPuHuiTi-3-105-Heavy",
@@ -308,94 +231,6 @@
       "ext": "ttf",
       "size": 1284276,
       "url": "/media/fonts/联想小新潮酷体.ttf",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "icons:instagram.webp",
-      "group": "icons",
-      "name": "instagram",
-      "file": "instagram.webp",
-      "ext": "webp",
-      "size": 5038,
-      "url": "/media/icons/instagram.webp",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "icons:抖音.png",
-      "group": "icons",
-      "name": "抖音",
-      "file": "抖音.png",
-      "ext": "png",
-      "size": 13976,
-      "url": "/media/icons/抖音.png",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "pip:AI教育.mp4",
-      "group": "pip",
-      "name": "AI教育",
-      "file": "AI教育.mp4",
-      "ext": "mp4",
-      "size": 245235,
-      "url": "/media/pip/AI教育.mp4",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "pip:【3s】两个少年奔跑.mp4",
-      "group": "pip",
-      "name": "【3s】两个少年奔跑",
-      "file": "【3s】两个少年奔跑.mp4",
-      "ext": "mp4",
-      "size": 5304483,
-      "url": "/media/pip/【3s】两个少年奔跑.mp4",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "pip:【3s】小学课堂.mp4",
-      "group": "pip",
-      "name": "【3s】小学课堂",
-      "file": "【3s】小学课堂.mp4",
-      "ext": "mp4",
-      "size": 5153792,
-      "url": "/media/pip/【3s】小学课堂.mp4",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "pip:【4s】汽车三维模型.mp4",
-      "group": "pip",
-      "name": "【4s】汽车三维模型",
-      "file": "【4s】汽车三维模型.mp4",
-      "ext": "mp4",
-      "size": 6457266,
-      "url": "/media/pip/【4s】汽车三维模型.mp4",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "pip:【4s新能源充电桩】.mp4",
-      "group": "pip",
-      "name": "【4s新能源充电桩】",
-      "file": "【4s新能源充电桩】.mp4",
-      "ext": "mp4",
-      "size": 4398539,
-      "url": "/media/pip/【4s新能源充电桩】.mp4",
-      "orientation": "landscape",
-      "license": "unverified"
-    },
-    {
-      "id": "pip:【4s酒店客服】.mp4",
-      "group": "pip",
-      "name": "【4s酒店客服】",
-      "file": "【4s酒店客服】.mp4",
-      "ext": "mp4",
-      "size": 4800315,
-      "url": "/media/pip/【4s酒店客服】.mp4",
       "orientation": "landscape",
       "license": "unverified"
     },

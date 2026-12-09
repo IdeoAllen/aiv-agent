@@ -7,20 +7,30 @@
 后端兼容/内部接口：前端已不再暴露，仅供单测与冒烟回归使用。
 验证码不入库，内存 dict + 开发态日志直显；短信/邮件通道留 provider 接口（二期）。
 职责边界不变：授权管「这台机器能不能用」，登录管「谁在用」。
+
+ADR-0117（owner 2026-12-05「开工」授权的自创扩展）：
+- 新增统一鉴权依赖 require_user / token 解析口 user_id_for_token；
+- 登录成功下发 HttpOnly Cookie（静态直链、WebSocket 零改动即可带身份）；
+- 服务器多用户态（AIV_MULTI_USER=1）会话落盘，重启不丢；
+- **单机零配置态保持纯内存会话 + 不校验，行为与 ADR-0116 一致**。
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
 import random
 import re
+import threading
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr
 
-from .. import db
+from .. import config, db, identity
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -34,7 +44,50 @@ _codes: Dict[str, Tuple[str, float]] = {}
 _CODE_TTL = 300          # 5 分钟
 _DEV_DISPLAY = True      # 开发态：验证码随响应直显（生产置 False）
 
-_sessions: Dict[str, str] = {}   # token -> account（一期内存会话）
+_sessions: Dict[str, Dict[str, str]] = {}   # token -> {account, user_id}
+_sessions_lock = threading.Lock()
+_SESSIONS_FILE = config.DATA_DIR / "sessions.json"
+_COOKIE = "aiv_token"
+
+
+def _load_sessions() -> None:
+    """服务器多用户态：重启后恢复会话；单机态保持纯内存（零回归）。"""
+    global _sessions
+    if not identity.is_multi():
+        return
+    try:
+        data = json.loads(Path(_SESSIONS_FILE).read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            _sessions.update({k: v for k, v in data.items() if isinstance(v, dict)})
+    except Exception:
+        pass
+
+
+def _save_sessions() -> None:
+    if not identity.is_multi():
+        return
+    try:
+        Path(_SESSIONS_FILE).parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(str(_SESSIONS_FILE) + ".tmp")
+        tmp.write_text(json.dumps(_sessions, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(_SESSIONS_FILE)
+    except Exception as e:
+        log.warning("persist sessions failed: %s", e)
+
+
+_load_sessions()
+
+
+def _put_session(tok: str, account: str, uid: str) -> None:
+    with _sessions_lock:
+        _sessions[tok] = {"account": account, "user_id": uid}
+        _save_sessions()
+
+
+def _drop_session(tok: str) -> None:
+    with _sessions_lock:
+        _sessions.pop(tok, None)
+        _save_sessions()
 
 
 def _conn():
@@ -50,6 +103,53 @@ def _validate(account: str, channel: str) -> None:
         raise HTTPException(400, "手机号格式不正确")
     if channel == "email" and not _EMAIL_RE.match(account):
         raise HTTPException(400, "邮箱格式不正确")
+
+
+# ==================== ADR-0117 统一身份口 ====================
+
+def token_from_request(request) -> str:
+    """?token= 深链 > Header Bearer > Cookie aiv_token。
+
+    深链优先：已有旧 Cookie 时 ?token= 仍可直登（不被旧会话覆盖）。
+    """
+    q = request.query_params.get("token")
+    if q:
+        return q.strip()
+    h = request.headers.get("authorization") or ""
+    if h.lower().startswith("bearer "):
+        return h[7:].strip()
+    return (request.cookies.get(_COOKIE) or "").strip()
+
+
+def user_id_for_token(tok: str) -> Optional[str]:
+    """供统一鉴权依赖 / 静态直链 / WebSocket 复用的唯一 token 解析口。"""
+    s = _sessions.get(tok or "")
+    return s.get("user_id") if s else None
+
+
+def require_user(request: Request) -> str:
+    """ADR-0117 统一鉴权依赖（挂在各业务 router，见 main.py）。
+
+    单机零配置态：不校验、绑定 LOCAL_UID → 与 ADR-0116 逐字节一致。
+    服务器多用户态：无有效 token 直接 401；有效则绑定 uid 并建分片目录。
+    """
+    if not identity.is_multi():
+        identity.bind(identity.LOCAL_UID)
+        return identity.LOCAL_UID
+    tok = token_from_request(request)
+    u = user_id_for_token(tok)
+    if not u:
+        raise HTTPException(401, "未登录或会话已过期")
+    identity.bind(u, tok)
+    identity.ensure_user_dirs(u)
+    # ADR-0124 第 5 条：云端版正版发布服务器，一用户一码。
+    # 仅 AIV_CLOUD_REQUIRE_LICENSE=1 时生效；本地/工程版不设该变量 → 逐字零回归。
+    # 登录/注册/授权激活等路由未挂 _GUARD（见 main.py），天然白名单，不会自锁。
+    if os.environ.get("AIV_CLOUD_REQUIRE_LICENSE", "").strip().lower() in ("1", "true", "yes", "on"):
+        from ..routers import license_v2_api as _v2
+        if not _v2.is_entitled(u):
+            raise HTTPException(403, "该账号尚未激活正版授权，请先输入本账号注册码")
+    return u
 
 
 class SendCodeIn(BaseModel):
@@ -79,7 +179,7 @@ def send_code(body: SendCodeIn):
 
 
 @router.post("/login")
-def login(body: LoginIn):
+def login(body: LoginIn, response: Response):
     import time
     _validate(body.account, body.channel)
     saved = _codes.get(body.account)
@@ -110,7 +210,8 @@ def login(body: LoginIn):
         registered = False
 
     token = uuid.uuid4().hex
-    _sessions[token] = body.account
+    _put_session(token, body.account, uid)
+    response.set_cookie(_COOKIE, token, httponly=True, samesite="lax", path="/")
     return {"ok": True, "token": token, "user_id": uid,
             "account": body.account, "channel": body.channel,
             "registered": registered,
@@ -118,20 +219,23 @@ def login(body: LoginIn):
 
 
 @router.get("/me")
-def me(token: str = ""):
-    account = _sessions.get(token)
-    if not account:
+def me(request: Request, token: str = ""):
+    tok = token_from_request(request) or token
+    s = _sessions.get(tok)
+    if not s:
         raise HTTPException(401, "未登录或会话已过期")
     conn = _conn()
     row = conn.execute("SELECT id, channel, account, nickname, created_at, "
-                       "last_login_at FROM users WHERE account=?",
-                       (account,)).fetchone()
+                       "last_login_at FROM users WHERE id=?",
+                       (s["user_id"],)).fetchone()
     return {"user": dict(row) if row else None}
 
 
 @router.post("/logout")
-def logout(token: str = ""):
-    _sessions.pop(token, None)
+def logout(request: Request, response: Response, token: str = ""):
+    tok = token_from_request(request) or token
+    _drop_session(tok)
+    response.delete_cookie(_COOKIE, path="/")
     return {"ok": True}
 
 
@@ -164,9 +268,10 @@ def _validate_account(username: str, password: str) -> None:
         raise HTTPException(400, "密码至少 10 位")
 
 
-def _issue_session(account: str, uid: str, registered: bool):
+def _issue_session(account: str, uid: str, registered: bool, response: Response):
     token = uuid.uuid4().hex
-    _sessions[token] = account
+    _put_session(token, account, uid)
+    response.set_cookie(_COOKIE, token, httponly=True, samesite="lax", path="/")
     return {"ok": True, "token": token, "user_id": uid,
             "account": account, "channel": "account",
             "registered": registered,
@@ -195,7 +300,7 @@ def register_account(body: AccountRegisterIn):
 
 
 @router.post("/login-account")
-def login_account(body: AccountLoginIn):
+def login_account(body: AccountLoginIn, response: Response):
     conn = _conn()
     row = conn.execute("SELECT * FROM users WHERE account=? AND channel='account'",
                        (body.username,)).fetchone()
@@ -206,4 +311,4 @@ def login_account(body: AccountLoginIn):
         raise HTTPException(400, "用户名或密码不正确")
     conn.execute("UPDATE users SET last_login_at=? WHERE id=?", (_now(), row["id"]))
     conn.commit()
-    return _issue_session(body.username, row["id"], False)
+    return _issue_session(body.username, row["id"], False, response)

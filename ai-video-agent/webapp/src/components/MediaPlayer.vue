@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * 专业媒体播放器 · 留白叙事 v1.2
- * 影院黑舞台 + 自定义控制条（播放 / 进度 / 时间 / 音量 / 倍速 / 循环 / 全屏），
- * 竖屏内容可套「取景框」设备壳。不使用浏览器原生 controls。
+ * 专业媒体播放器 · 留白叙事 v1.3
+ * 影院黑舞台 + 自定义控制条（播放 / 进度 / 时间 / 音量 / 倍速 / 循环 / 全屏）。
+ * v1.3：去掉假设备壳（取景框/圆角/听筒条），画面按视频真实宽高比自适应，
+ * object-fit:contain 完整显示、不裁切、四周不留假边。不使用浏览器原生 controls。
  * 纯展示组件：不改任何业务状态、不碰 8-stage 契约。
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -26,16 +27,18 @@ const volume = ref(0.85);
 const muted = ref(false);
 const rate = ref(1);
 const looping = ref(props.loop);
-const ready = ref(false);
 const failed = ref(false);
 const full = ref(false);
 const detectedPortrait = ref(false);
+const ratio = ref('16 / 9');
+/** 无封面时只 seek 一次到 0.1s，确保显示视频真实第一帧（不叠加 poster、不造假封面）。 */
+let firstFrameDone = false;
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 
-/** 竖屏视频自动套取景框，不依赖素材清单里可能不准的 orientation 标注 */
-const useDevice = computed(() => props.device || detectedPortrait.value);
+/** v1.3：不再套设备壳；横竖屏一律按视频真实宽高比显示、contain 不裁切。 */
 const pct = computed(() => duration.value > 0 ? Math.min(100, current.value / duration.value * 100) : 0);
 const rateText = computed(() => rate.value === 1 ? '倍速' : rate.value + '×');
+const frameStyle = computed(() => ({ aspectRatio: ratio.value }));
 
 function fmt(s: number): string {
   if (!isFinite(s) || s < 0) s = 0;
@@ -47,11 +50,18 @@ function onMeta() {
   const d = el.value.duration;
   if (isFinite(d) && d > 0) duration.value = d;
   if (el.value.videoWidth && el.value.videoHeight) {
+    ratio.value = `${el.value.videoWidth} / ${el.value.videoHeight}`;
     const p = el.value.videoHeight >= el.value.videoWidth;
     if (p !== detectedPortrait.value) { detectedPortrait.value = p; emit('portrait', p); }
   }
-  ready.value = true;
   failed.value = false;
+  // 没有封面就不叠加任何静态图：直接显示成片第一帧（4.0 videoClip poster/coverPath 归一化口径）。
+  if (!firstFrameDone && props.kind === 'video' && !props.poster && !playing.value
+      && el.value.readyState >= 1) {
+    firstFrameDone = true;
+    // 只认 loadedmetadata，不依赖 duration（部分 mp4 元数据里 duration 滞后）。
+    try { el.value.currentTime = 0.1; } catch { /* 忽略 */ }
+  }
 }
 function onTime() { if (el.value) current.value = el.value.currentTime; }
 function onEnded() { playing.value = false; if (el.value) current.value = el.value.currentTime; }
@@ -110,7 +120,8 @@ function onKey(e: KeyboardEvent) {
 }
 watch(() => props.src, () => {
   playing.value = false; current.value = 0; duration.value = 0;
-  ready.value = false; failed.value = false; detectedPortrait.value = false;
+  failed.value = false; detectedPortrait.value = false;
+  ratio.value = '16 / 9'; firstFrameDone = false;
   if (el.value) { el.value.pause(); el.value.load(); }
 });
 onMounted(() => {
@@ -127,8 +138,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFs));
         <span v-for="i in 28" :key="i" :style="{ height: (14 + ((i * 37) % 46)) + 'px' }" />
       </div>
 
-      <div v-else :class="useDevice ? 'mp-device' : 'mp-plain'">
-        <div v-if="useDevice" class="mp-device-bar" />
+      <div v-else class="mp-frame" :class="detectedPortrait ? 'port' : 'land'" :style="frameStyle">
         <video ref="el" :src="src" :poster="poster || undefined"
                preload="metadata" playsinline :loop="looping"
                @loadedmetadata="onMeta" @durationchange="onMeta" @loadeddata="onMeta"
@@ -140,10 +150,6 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFs));
              @loadedmetadata="onMeta" @durationchange="onMeta" @loadeddata="onMeta"
              @timeupdate="onTime" @ended="onEnded"
              @play="playing = true" @pause="playing = false" @error="onError" class="mp-hidden" />
-
-      <span v-if="label" class="mp-label">{{ label }}</span>
-      <span class="mp-corner tl" /><span class="mp-corner tr" />
-      <span class="mp-corner bl" /><span class="mp-corner br" />
 
       <button v-if="kind === 'video' && !failed && !playing" class="mp-big" @click="toggle" aria-label="播放">
         <svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
@@ -185,30 +191,25 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFs));
   border-radius:4px;overflow:hidden;outline:none;color:var(--stage-tx)}
 .mp:focus-visible{box-shadow:0 0 0 2px var(--seal)}
 .mp-full{border-radius:0}
+/* 全屏：舞台撑满屏幕、画面按真实比例 contain 居中（不可避免的 letterbox 属播放器标准行为） */
+.mp-full .mp-stage{flex:1;min-height:0}
+.mp-full .mp-frame.land{width:100%;height:100%}
+.mp-full .mp-frame.port{height:100%;max-height:100%;width:auto}
 
-/* 影院舞台 */
-.mp-stage{position:relative;flex:1;min-height:200px;background:var(--stage);
-  display:flex;align-items:center;justify-content:center;overflow:hidden;padding:16px}
-.mp-plain{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-.mp-plain video{max-width:100%;max-height:100%;object-fit:contain;display:block}
-
-/* 竖屏取景框（设备壳）：克制的一圈细边 + 顶部取景标记，不做拟物手机 */
-.mp-device{position:relative;width:min(280px,72%);aspect-ratio:9/16;background:#000;
-  border:1px solid #4A4740;border-radius:16px;padding:7px;
-  box-shadow:0 0 0 1px rgba(255,255,255,.04),0 10px 34px rgba(0,0,0,.5);overflow:hidden}
-.mp-device-bar{position:absolute;top:3px;left:50%;transform:translateX(-50%);
-  width:34px;height:2px;border-radius:2px;background:#5A5650;z-index:2}
-.mp-device video{width:100%;height:100%;object-fit:contain;display:block;border-radius:10px}
+/* v1.3 真实比例：不套设备壳、不裁切、不依赖宿主写死高度。
+   .mp-frame 的 aspect-ratio 由 JS 从 videoWidth/videoHeight 探测后内联设置：
+   横屏按宽度撑满、竖屏限高后按真实比例反推宽度，两者都由内容撑开、完整显示。
+   stage 不再 flex:1 拉伸，避免宿主固定高把竖屏压成窄条、四周留假边。 */
+.mp-stage{position:relative;flex:none;background:var(--stage);
+  display:flex;align-items:center;justify-content:center;padding:0}
+.mp-frame{position:relative;display:flex;align-items:center;justify-content:center;background:#000}
+.mp-frame.land{width:100%;height:auto}
+.mp-frame.port{height:min(58vh,560px);width:auto;max-width:100%}
+.mp-frame video{width:100%;height:100%;object-fit:contain;display:block}
 
 .mp-hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .mp-wave{display:flex;align-items:center;gap:4px;height:100px;opacity:.5}
 .mp-wave span{width:3px;background:var(--seal);border-radius:2px}
-.mp-label{position:absolute;left:14px;top:12px;font-size:11px;letter-spacing:.1em;color:rgba(242,238,229,.62);z-index:3}
-.mp-corner{position:absolute;width:11px;height:11px;border-color:rgba(242,238,229,.24);pointer-events:none}
-.mp-corner.tl{left:10px;top:10px;border-left:1px solid;border-top:1px solid}
-.mp-corner.tr{right:10px;top:10px;border-right:1px solid;border-top:1px solid}
-.mp-corner.bl{left:10px;bottom:10px;border-left:1px solid;border-bottom:1px solid}
-.mp-corner.br{right:10px;bottom:10px;border-right:1px solid;border-bottom:1px solid}
 .mp-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:rgba(242,238,229,.94);color:#141311;border:1px solid rgba(255,255,255,.5);
@@ -240,5 +241,5 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFs));
 .mp-vol:hover .mp-range,.mp-range:focus{width:64px;opacity:1}
 .mp-range::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;border-radius:50%;background:#F2EEE5;cursor:pointer}
 .mp-range::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#F2EEE5;cursor:pointer}
-@media (max-width:560px){.mp-stage{min-height:170px;padding:10px}.mp-ctrl{gap:6px;padding:8px}.mp-btn.txt{display:none}}
+@media (max-width:560px){.mp-stage{padding:0}.mp-frame.port{height:min(52vh,440px)}.mp-ctrl{gap:6px;padding:8px}.mp-btn.txt{display:none}}
 </style>

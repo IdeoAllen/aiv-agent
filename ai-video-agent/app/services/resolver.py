@@ -10,7 +10,7 @@ from typing import Any, Dict, Optional
 
 from .. import config
 from adapters.contracts.model import STAGE_ADAPTER
-from adapters.registry import MachineProfile, resolve
+from adapters.registry import MachineProfile, can_cloud, load_capability, resolve
 
 IMPL_VERSION = "1"
 
@@ -45,7 +45,18 @@ def resolve_stage(stage: str, machine: Optional[MachineProfile] = None,
     mode = "title" if stage == "title" else ("cover" if stage == "cover" else "")
     if prefer_real_local:
         manual_override = "local"
-    r = resolve(adapter, machine, manual_override, provider)
+    # ADR-0079: cloud edition switches the three real cloud-inference adapters
+    # to the cloud profile. editor/cover/publisher stay local (contract
+    # cloud:false); avatar stays local by editions definition (no per-second
+    # billed digital human). Offline example mode is untouched.
+    cloud_edition = prefer_real_local and config.MODEL_EDITION == "cloud"
+    if cloud_edition and adapter in ("asr", "rewrite", "tts") \
+            and can_cloud(load_capability(), adapter):
+        manual_override = "cloud"
+    eff_provider = provider
+    if manual_override == "cloud" and not eff_provider:
+        eff_provider = "dashscope"      # editions.cloud.primary_provider
+    r = resolve(adapter, machine, manual_override, eff_provider)
     r.update({"stage": stage, "adapter": adapter, "mode": mode,
               "impl_version": IMPL_VERSION})
     return r
@@ -71,9 +82,14 @@ def preflight(stage: str, decision: Dict[str, Any],
         if cid == "key_configured" and decision.get("profile") == "cloud" and not key_configured:
             return {"code": cid, "zh": chk["zh"],
                     "action": chk.get("action", "guide_to_configure")}
-        if cid == "reference_required" and not params.get("avatar_id"):
+        # ADR-0055：reference_required / ratio_supported 是「云数字人模型」专属检查
+        # （参考图片 / 画面比例）。本机 local 实现自带形象兜底
+        # （app/static_media/avatars 首个 mp4）且固定 1080x1920，零配置即可出片，
+        # 不应被云侧预检误阻断；与 key_configured 同口径，仅 cloud 档生效。
+        if cid == "reference_required" and decision.get("profile") == "cloud" \
+                and not params.get("avatar_id"):
             return {"code": cid, "zh": chk["zh"], "action": "guide_to_configure"}
-        if cid == "ratio_supported":
+        if cid == "ratio_supported" and decision.get("profile") == "cloud":
             ratio = params.get("resolution", "1080x1920")
             if ratio != "1080x1920":
                 return {"code": cid, "zh": chk["zh"], "action": "guide_to_configure"}

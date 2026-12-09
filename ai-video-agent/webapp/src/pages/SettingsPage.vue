@@ -90,11 +90,27 @@ function openClassic() { window.open('/classic/', '_blank'); }
     </div>
     <div class="card">
       <h3>关于</h3>
-      <p class="muted">{{ BRAND.fullName }} · 本地运行 · 服务状态：{{ health.ok ? '正常' : '异常' }}</p>
-      <p class="muted">{{ BRAND.tagline }}。{{ BRAND.latin }} · 独立设计语言「留白叙事」。</p>
+      <div class="abt-head">
+        <img :src="BRAND.logo" alt="一念" class="abt-logo" />
+        <div>
+          <p class="muted">{{ BRAND.fullName }} · 本地运行 · 服务状态：{{ health.ok ? '正常' : '异常' }}</p>
+          <p class="muted">免费好用的口播视频工作台，贴一条链接就能自动出片。更多免费工具，欢迎到官方产品页下载。</p>
+        </div>
+      </div>
+      <div class="abt-kv">
+        <div><span>适用场景</span><b>短视频口播 · 文案改写 · 一键成片</b></div>
+        <div><span>支持内容</span><b>分享链接文案 · 竖屏 1080×1920 成片 · 自动字幕 · 封面</b></div>
+        <div><span>使用方式</span><b>贴链接全自动出片，本地导出，免账号免密钥</b></div>
+      </div>
       <div class="row" style="margin-top:12px;flex-wrap:wrap">
         <button class="btn ghost" @click="runExample">运行离线示例</button>
         <button class="btn ghost" @click="replayGuide">重放新手引导</button>
+      </div>
+      <div class="abt-foot">
+        <a class="abt-link" href="https://product.yczh.tech/" target="_blank"
+           rel="noopener noreferrer"
+           title="前往官方产品宣传页，浏览并下载更多产品">下载更多产品 <span>↗</span></a>
+        <span class="abt-copy">© 2026 元乘智绘 · 保留所有权利</span>
       </div>
     </div>
   </div>
@@ -105,4 +121,18 @@ function openClassic() { window.open('/classic/', '_blank'); }
 .page .card{margin-bottom:16px}
 .tgroup{margin-bottom:12px}
 .tgroup:last-child{margin-bottom:0}
+/* 关于：品牌三要素（徽标 / 版权 / 官方产品页入口），收敛在本页底部一行 */
+.abt-head{display:flex;gap:14px;align-items:flex-start}
+.abt-logo{width:44px;height:44px;flex:none}
+.abt-head p{margin:2px 0 0}
+.abt-kv{margin:14px 0 0;display:grid;gap:6px}
+.abt-kv>div{display:flex;gap:10px;font-size:13px;line-height:1.6}
+.abt-kv span{flex:none;width:64px;color:var(--tx3)}
+.abt-kv b{font-weight:500;color:var(--tx2)}
+.abt-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:16px;padding-top:12px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.abt-link{color:var(--gold);font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap}
+.abt-link:hover{text-decoration:underline;text-underline-offset:3px}
+.abt-link span{font-size:11px}
+.abt-copy{color:var(--tx3);font-size:11px;white-space:nowrap}
 </style>

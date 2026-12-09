@@ -1,0 +1,171 @@
+{
+  "contract": "YCZH-KOUBO-PARAMS-V1",
+  "date": "2026-12-07",
+  "adr": "ADR-0128",
+  "principle": "字段名 / 枚举 / 默认值 / 切分规则逐字对齐 4.0；不自创字段；不生效如实标注；只读取证，未启动 4.0、未连接其服务",
+  "evidence": [
+    "ai-video-agent/_reference/asar_extracted/dist/assets/audio-M5JlDauT.js（generateAudio / miniMaxT2A / metaHumanVideo 三段源码）",
+    "ADR0127 取证产物 facts_4.0实现方式取证.json（L2 参数，具体路径见当日日志）",
+    "ai-video-agent/adapters/contracts/capabilities.json（66 控件真值表：backend_key 与默认值）",
+    "ai-video-agent/app/services/scheduler.py::_stage_params（我方 stage 消费字段真值）"
+  ],
+  "source_4_0_payload": {
+    "audio_local": "{version, emo, tts_type, text, speed, prompt_audio, pause:{pause1,pause2}}",
+    "audio_minimax": "{voiceId, text, speed, vol, pitch, emotion, model, subtitle_enable:true, language_boost, subtitle_type:'word', output_format:'url'}",
+    "digital_human": "{type, audio_file, meta_human_name, use_super_resolution, use_action_generalization, batch_size[, video_file_name]}"
+  },
+  "enums": {
+    "emo_local_6": ["正常", "高兴", "平静", "伤心", "生气", "嫌弃"],
+    "emo_cloud_10_head": ["auto", "happy", "sad", "angry", "fearful", "disgusted", "surprised", "neutral"],
+    "tts_type": ["direct", "pro"],
+    "digital_human_type": ["sync", "pro"],
+    "feelOptions_4_0": "正常/高兴/平静/伤心/生气/嫌弃（url 同 name）",
+    "scfsOptions_4_0": [{"name": "整段生成", "url": "direct"}, {"name": "逐句生成", "url": "pro"}],
+    "miniMaxModel_default": "speech-2.8-hd",
+    "miniMaxLanguageOptions_4_0": [{"name": "普通话", "url": "Chinese"}, {"name": "粤语", "url": "Chinese,Yue"}],
+    "language_boost": ["auto", "Chinese", "Chinese,Yue"],
+    "subtitle_type_4_0": "word",
+    "output_format_4_0": "url",
+    "subtitle_enable_4_0": true,
+    "voiceModelType_4_0": {"2": "2.0", "4": "MiniMax", "other": "1.0"}
+  },
+  "pro_rules_4_0": {
+    "sentence_split": "逗号 0.25 / 句号问号感叹号 0.5",
+    "max_tokens": 120,
+    "max_chars": 60,
+    "ref_audio_max_sec": 40,
+    "pause_when_direct": {"pause1": 0, "pause2": 0},
+    "pause_when_pro": {"pause1": "jzPause（句中停顿）", "pause2": "jjPause（句间停顿）"},
+    "note": "4.0 源码 generateType==='pro' 才把 jzPause/jjPause 写入 pause，direct 恒 0"
+  },
+  "effect_legend": {
+    "true": "参数真实改变输出（音频时长/像素/字幕/封面/发布单）",
+    "partial": "参数透传到引擎，但当前零配置兜底通道只实现等效子集，已如实标注",
+    "none": "4.0 后端接受但实测不产生效果（ADR-0016），或本机通道不支持；如实标注，绝不伪装生效"
+  },
+  "groups": {
+    "audio": {
+      "path_4_0": "generateAudio() -> activateAudioGenerate(a)",
+      "stage": "tts",
+      "params": [
+        {"field4": "version", "default": "2", "maps_to": "tts_model", "stage": "tts", "effect": "none", "note": "4.0 = userApiData.voiceModelType（2=>2.0 / 4=>MiniMax）；我方零配置通道不按该维度分派，capabilities.json 已标 ui_only"},
+        {"field4": "emo", "default": "", "enum": "emo_local_6", "maps_to": "tts_emotion", "stage": "tts", "effect": "partial", "note": "4.0 仅 formattedVoiceModelType==='2.0' 时取 selectEmotions；中性/正常/自动按 scheduler 口径映射为空串。edge-tts/SAPI 兜底 emotion_supported=false，如实回显"},
+        {"field4": "tts_type", "default": "direct", "enum": "tts_type", "maps_to": "tts_generate_type", "stage": "tts", "effect": "true", "note": "4.0 scfsOptions 整段生成 direct / 逐句生成 pro；pro 触发逐句切分"},
+        {"field4": "speed", "default": 1.0, "kind": "ratio", "maps_to": "tts_speed", "stage": "tts", "effect": "true", "note": "4.0 = num；映射 edge-tts rate=(speed-1)*100% 与 SAPI rate，真改变音频时长"},
+        {"field4": "prompt_audio", "default": "", "maps_to": "voice_id", "stage": "tts", "effect": "true", "note": "4.0 = 选中音色 promptAudio 或 timbre；我方经 ADR-0115 统一登记层解析参考音频/音色映射"},
+        {"field4": "pause.pause1", "default": 0.0, "maps_to": "pause_in_sentence", "stage": "tts", "effect": "true", "note": "4.0 仅 pro 时 = jzPause（句中停顿）；direct 恒 0；浮点秒，不截断"},
+        {"field4": "pause.pause2", "default": 0.0, "maps_to": "pause_between_sentences", "stage": "tts", "effect": "true", "note": "4.0 仅 pro 时 = jjPause（句间停顿）；direct 恒 0；浮点秒，不截断"},
+        {"field4": "vol", "default": 1.0, "kind": "ratio", "maps_to": "tts_volume", "stage": "tts", "effect": "true", "note": "4.0 = volumes；scheduler 从 audio.volume 透传，ADR-0061 修复控件空转"},
+        {"field4": "pitch", "default": 0, "maps_to": "tts_pitch", "stage": "tts", "effect": "none", "note": "4.0 MiniMax 云通道 = pitchRates；本机 edge-tts/SAPI 不支持音调，如实标注，不伪造"},
+        {"field4": "model", "default": "", "maps_to": "tts_model", "stage": "tts", "effect": "none", "note": "4.0 MiniMax / 本地声音算法选择；capabilities.json 已标 ui_only 且界面已标注暂不生效"},
+        {"field4": "lang", "default": "普通话", "maps_to": "tts_lang", "stage": "tts", "effect": "none", "note": "4.0 配音语言；capabilities.json 已标 ui_only 且界面已标注暂不生效"}
+      ]
+    },
+    "audio_minimax": {
+      "path_4_0": "miniMaxT2A(apiKey, {...}) —— 云通道，本地零配置包不启用",
+      "stage": "tts",
+      "registered_only": true,
+      "params": [
+        {"field4": "voiceId", "maps_to": "voice_id", "effect": "none"},
+        {"field4": "speed", "maps_to": "tts_speed", "effect": "none"},
+        {"field4": "vol", "maps_to": "tts_volume", "effect": "none"},
+        {"field4": "pitch", "maps_to": "tts_pitch", "effect": "none"},
+        {"field4": "emotion", "default": "", "note": "4.0 miniMaxEmotion==='auto' 时传空串", "effect": "none"},
+        {"field4": "model", "default": "speech-2.8-hd", "effect": "none"},
+        {"field4": "subtitle_enable", "default": true, "effect": "none"},
+        {"field4": "language_boost", "default": "auto", "enum": "language_boost", "effect": "none"},
+        {"field4": "subtitle_type", "default": "word", "effect": "none"},
+        {"field4": "output_format", "default": "url", "effect": "none"}
+      ],
+      "note": "仅登记 4.0 云通道契约，不启用、不联网、不申请 Key；客户自配云 API 属 ADR-0124 第 2 条通道"
+    },
+    "digital_human": {
+      "path_4_0": "metaHumanVideo(a)",
+      "stage": "avatar",
+      "params": [
+        {"field4": "type", "default": "sync", "enum": "digital_human_type", "maps_to": "avatar_type", "stage": "avatar", "effect": "partial", "note": "4.0 sync 免训练 / pro 定制训练；我方零配置 photo+ffmpeg 静态底片如实 degraded=true"},
+        {"field4": "meta_human_name", "default": "", "maps_to": "metahuman_name", "stage": "avatar", "effect": "true", "note": "4.0 必须是形象库模型目录名（ADR-0087）；scheduler 由 avatar_id 解析"},
+        {"field4": "use_super_resolution", "default": false, "maps_to": "use_super_resolution", "stage": "avatar", "effect": "none", "note": "ADR-0016 实测 sync 下后端接受但无效果（像素差 0.4~0.9/255），参数存在 ≠ 生效"},
+        {"field4": "use_action_generalization", "default": false, "maps_to": "use_action_generalization", "stage": "avatar", "effect": "none", "note": "ADR-0016 实测 sync 下无效；L3/L4 靠真人实拍底片自带"},
+        {"field4": "batch_size", "default": 2, "maps_to": "batch_size", "stage": "avatar", "effect": "partial", "note": "4.0 = userApiData.batchSize；facts L2 冻结默认 2；零配置静态底片通道不逐帧推理"},
+        {"field4": "video_file_name", "default": "", "maps_to": "avatar_video", "stage": "avatar", "effect": "true", "note": "4.0 非 pro 时必带（sync 用真人实拍底片）；我方 avatar_video 供 photo 兜底"}
+      ]
+    },
+    "subtitle": {
+      "path_4_0": "4.0 字幕设置 / 字幕动效 / 显示时长(秒)（asar_zh_terms.txt 中文控件标签）",
+      "stage": "editor",
+      "params": [
+        {"field4": "subtitleOn", "default": true, "maps_to": "subtitle_on", "stage": "editor", "effect": "true", "note": "控制是否烧字幕，真改变成片像素"},
+        {"field4": "subtitleText", "default": "", "maps_to": "subtitle_text", "stage": "editor", "effect": "true", "note": "仅编辑过时生效；优先级最高但必须带时间轴（ADR-0123）"},
+        {"field4": "subtitleStyle.font", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true", "note": "共用 style 对象 → m40_style.ass_style_from_ui"},
+        {"field4": "subtitleStyle.size", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true"},
+        {"field4": "subtitleStyle.color", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true"},
+        {"field4": "subtitleStyle.outline", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true"},
+        {"field4": "subtitleStyle.outlineW", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true"},
+        {"field4": "subtitleStyle.shadow", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true"},
+        {"field4": "subtitleStyle.align", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true"},
+        {"field4": "subtitleStyle.margin", "default": "", "maps_to": "subtitle_style", "stage": "editor", "effect": "true"},
+        {"field4": "anim", "default": "", "maps_to": "anim", "stage": "editor", "effect": "partial", "note": "ASS 近似映射（渐入弹出/强烈弹跳/左中右对齐），非 4.0 渲染器逐帧等价"},
+        {"field4": "subtitleTemplate", "default": "", "maps_to": "subtitle_template", "stage": "editor", "effect": "true", "note": "ADR-0014 显式指定 4.0 样式模板才启用"},
+        {"field4": "showDuration", "default": 0, "maps_to": "subtitle_show_duration", "stage": "editor", "effect": "none", "note": "4.0「显示时长(秒)，0 时全程显示」控件；我方字幕由 SRT 时间轴驱动，不单独实现该控件，如实标注"}
+      ]
+    },
+    "clip": {
+      "path_4_0": "4.0 模板剪辑 / 画中画 / 字幕 / BGM / 成片（capabilities.json controls 逐项）",
+      "stage": "editor",
+      "params": [
+        {"field4": "quality", "default": "中档", "maps_to": "quality", "stage": "editor", "effect": "true", "note": "crf / LGPL 码率，真改变文件体积"},
+        {"field4": "bgmOn", "default": true, "maps_to": "bgm_on", "stage": "editor", "effect": "true"},
+        {"field4": "bgmUrl", "default": "", "maps_to": "bgm_url", "stage": "editor", "effect": "true"},
+        {"field4": "bgmVol", "default": 25, "maps_to": "bgm_volume", "stage": "editor", "effect": "true", "note": "editor 混音"},
+        {"field4": "voiceVol", "default": 100, "maps_to": "voice_volume", "stage": "editor", "effect": "true", "note": "人声音量，editor 混音"},
+        {"field4": "mode", "default": "普通剪辑", "maps_to": "clip_mode", "stage": "editor", "effect": "true", "note": "快速剪辑 ultrafast / 普通 medium，真改变 ffmpeg preset"},
+        {"field4": "templateId", "default": "", "maps_to": "templateId", "stage": "editor", "effect": "true", "note": "ADR-0090 成片 payload 如实记录所选模板"},
+        {"field4": "template", "default": "", "maps_to": "templateExtra", "stage": "editor", "effect": "true", "note": "media.templates[].extra → video_fx.template_style 覆盖动效/顶部标题/字幕预设"},
+        {"field4": "showTitle", "default": false, "maps_to": "showTitle", "stage": "editor", "effect": "true", "note": "ffmpeg drawtext 烧录顶部标题"},
+        {"field4": "title1", "default": "", "maps_to": "title1", "stage": "editor", "effect": "true"},
+        {"field4": "title2", "default": "", "maps_to": "title2", "stage": "editor", "effect": "true"},
+        {"field4": "titleCenter", "default": true, "maps_to": "titleCenter", "stage": "editor", "effect": "true"},
+        {"field4": "titleStart", "default": 0, "maps_to": "titleStart", "stage": "editor", "effect": "true"},
+        {"field4": "titleDuration", "default": 0, "maps_to": "titleDuration", "stage": "editor", "effect": "true"},
+        {"field4": "pipUrl", "default": "", "maps_to": "pipUrl", "stage": "editor", "effect": "true", "note": "画中画只能图片或视频（4.0 文案）"},
+        {"field4": "pipX", "default": 60, "maps_to": "pipX", "stage": "editor", "effect": "true"},
+        {"field4": "pipY", "default": 60, "maps_to": "pipY", "stage": "editor", "effect": "true"},
+        {"field4": "pipW", "default": 240, "maps_to": "pipW", "stage": "editor", "effect": "true"},
+        {"field4": "pipH", "default": 135, "maps_to": "pipH", "stage": "editor", "effect": "true"},
+        {"field4": "videoUrl", "default": "", "maps_to": "videoUrl", "stage": "editor", "effect": "true", "note": "uploaded video 替换数字人成片输入"},
+        {"field4": "tab", "default": "模板剪辑", "maps_to": "tab", "stage": "editor", "effect": "true"},
+        {"field4": "fxStyle", "default": {}, "maps_to": "fx_style", "stage": "editor", "effect": "true"}
+      ]
+    },
+    "cover": {
+      "path_4_0": "4.0 封面模板 / drawTextSettings（ADR-0101 档位）",
+      "params": [
+        {"field4": "titleKind", "default": "", "maps_to": "title_kind", "stage": "title", "effect": "true", "note": "二字/四字/短句/长句 → 字号/行数/y 坐标，真改变封面像素；也纳入 title stage 缓存键"},
+        {"field4": "cover.title1", "default": "", "maps_to": "title1", "stage": "cover", "effect": "true", "note": "封面主标题，用户填了才覆盖 titles[0]"},
+        {"field4": "cover.title2", "default": "", "maps_to": "title2", "stage": "cover", "effect": "true"},
+        {"field4": "cover.template", "default": "", "maps_to": "cover_meta", "stage": "cover", "effect": "true", "note": "封面模板底图"},
+        {"field4": "cover.bgSource", "default": "", "maps_to": "cover_meta", "stage": "cover", "effect": "true", "note": "template/customBg 底图选择，回落成片首帧"},
+        {"field4": "cover.customBg", "default": "", "maps_to": "cover_meta", "stage": "cover", "effect": "true"}
+      ]
+    },
+    "publish": {
+      "path_4_0": "4.0 publish(C) 逐平台契约（ADR-0042）",
+      "stage": "publisher",
+      "params": [
+        {"field4": "platforms", "default": [], "maps_to": "platforms", "stage": "publisher", "effect": "true", "note": "抖音/视频号已接通；快手/小红书如实标 not_open"},
+        {"field4": "auto_publish", "default": false, "maps_to": "auto_publish", "stage": "publisher", "effect": "true", "note": "零配置包 publisher 恒 dry_run，不真发"},
+        {"field4": "topics", "default": [], "maps_to": "topics", "stage": "publisher", "effect": "true"},
+        {"field4": "titles", "default": [], "maps_to": "titles", "stage": "publisher", "effect": "true"}
+      ]
+    }
+  },
+  "constraints": {
+    "no_self_invented_field": "所有 field4 取自 4.0 源码或 4.0 中文控件标签；maps_to 取自 capabilities.json / scheduler._stage_params，不自创",
+    "no_ui_change": "参数只经 /api/jobs params 覆盖入口进入后端，界面零改",
+    "no_engine_change": "不换模型、不删权重、不碰 4.0、不改 8-stage 契约",
+    "honest_degraded": "effect=none/partial 的参数在 applied 回显中如实标注，绝不伪装 degraded=false",
+    "cache": "覆盖参数并入 _stage_params 返回值 → 自动进入 _input_hash，参数变化真重跑、不命中旧缓存",
+    "unverified_range": "4.0 源码未取证到 speed/pause/volume 的 min/max，故只做类型与有限数值校验，不硬限、不编造范围"
+  }
+}

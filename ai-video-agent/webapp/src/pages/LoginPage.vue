@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { useSession } from '../stores/session';
 import { BRAND } from '../brand';
 import { playTransition } from '../stores/transition';
+import { humanizeError } from '../api/errors';
 
 const s = useSession();
 const router = useRouter();
@@ -85,7 +86,7 @@ async function submit() {
       }
     }
   } catch (e: any) {
-    msg.value = e.message || '操作失败，请重试';
+    msg.value = humanizeError(e.message) || '操作失败，请重试';
   } finally { busy.value = false; }
 }
 
@@ -102,9 +103,9 @@ async function activate() {
         doneLabel: '授权完成，正在进入…',
       });
       router.push('/');
-    } else msg.value = mapErr(r.message || '授权码无效');
+    } else msg.value = mapErr(humanizeError(r.message) || '授权码无效');
   } catch (e: any) {
-    msg.value = mapErr(e.message || '激活失败');
+    msg.value = mapErr(humanizeError(e.message) || '激活失败');
   } finally { busy.value = false; }
 }
 

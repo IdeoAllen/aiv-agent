@@ -1,0 +1,567 @@
+{
+  "shots": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508",
+  "chapters": [
+    {
+      "chapter": "①文案仿写·提取",
+      "stage": "asr",
+      "params": {
+        "url": "https://weixin.qq.com/sph/AKFFIhQOVN",
+        "source": 0
+      },
+      "job": {
+        "state": "succeeded"
+      },
+      "elapsed_sec": 7.68,
+      "baseline_sec": 6.0,
+      "baseline_src": "ADR-0057 首次链接提取 6.0s（二次 0.0s）",
+      "vs_baseline": "SLOW",
+      "result_head": "#魔幻大东北#让东北再次伟大#欢迎大家来东北#东北文旅#东北搞笑幽默短剧",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\01_文案仿写_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\01_文案仿写_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\01_文案仿写_3_完成.png"
+      ]
+    },
+    {
+      "chapter": "01_文案仿写_改写",
+      "stage": "rewrite",
+      "params": {
+        "source_text_len": 122,
+        "mode": "智能改写"
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 5557,
+        "error_code": null,
+        "error_message": null,
+        "engine": "dashscope.aliyuncs.com/qwen-plus"
+      },
+      "elapsed_sec": 5.56,
+      "baseline_sec": 5.3,
+      "baseline_src": "ADR-0056 单步改写 5.3s",
+      "vs_baseline": "SLOW",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\01_文案仿写_改写_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\01_文案仿写_改写_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\01_文案仿写_改写_3_完成.png"
+      ]
+    },
+    {
+      "chapter": "02_标题话题",
+      "stage": "title",
+      "params": {
+        "titleKind": "爆款标题"
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 3216,
+        "error_code": null,
+        "error_message": null,
+        "engine": "dashscope.aliyuncs.com/qwen-plus"
+      },
+      "elapsed_sec": 3.22,
+      "baseline_sec": 5.3,
+      "baseline_src": "ADR-0056 同源改写链路 5.3s（标题同走该链）",
+      "vs_baseline": "PASS",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\02_标题话题_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\02_标题话题_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\02_标题话题_3_完成.png"
+      ],
+      "output": {
+        "titles": [
+          "拍10条不如1条？小吃店爆款有固定火候",
+          "小吃店主必学：3步打造本地爆款视频"
+        ],
+        "topics": [
+          "小吃店运营",
+          "短视频干货",
+          "本地流量",
+          "爆款视频结构",
+          "餐饮短视频"
+        ]
+      }
+    },
+    {
+      "chapter": "03_音频视频_配音",
+      "stage": "tts",
+      "params": {
+        "voice_id": "voice:voice_samples:成哥音频2.m4a"
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 508,
+        "error_code": null,
+        "error_message": null,
+        "engine": "sapi-local"
+      },
+      "elapsed_sec": 0.51,
+      "baseline_sec": 2.8,
+      "baseline_src": "ADR-0056 单步音频 2.8s → ADR-0058 端到端 0.66s",
+      "vs_baseline": "PASS",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\03_音频视频_配音_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\03_音频视频_配音_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\03_音频视频_配音_3_完成.png"
+      ],
+      "artifact": {
+        "url": "/artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/tts/tts.wav",
+        "path": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体\\data\\artifacts\\655e7046-250f-4312-b7e5-9fe83eaa9301\\tts\\tts.wav",
+        "bytes": 2091384,
+        "exists": true
+      },
+      "media_sec": 43.57,
+      "sec_per_media_sec": 0.012
+    },
+    {
+      "chapter": "03_音频视频_口播视频",
+      "stage": "avatar",
+      "params": {
+        "avatar_id": "avatar:avatars:2026_05_07_02_30_41_599669.png"
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 2879,
+        "error_code": null,
+        "error_message": null,
+        "engine": "photo+ffmpeg"
+      },
+      "elapsed_sec": 2.88,
+      "baseline_sec": null,
+      "baseline_src": "4.0 走云端 GPU 数字人，零配置包无本地对标基线",
+      "vs_baseline": "n/a",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\03_音频视频_口播视频_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\03_音频视频_口播视频_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\03_音频视频_口播视频_3_完成.png"
+      ],
+      "artifact": {
+        "url": "/artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/avatar/avatar.mp4",
+        "path": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体\\data\\artifacts\\655e7046-250f-4312-b7e5-9fe83eaa9301\\avatar\\avatar.mp4",
+        "bytes": 9823858,
+        "exists": true
+      },
+      "media_sec": 43.56,
+      "sec_per_media_sec": 0.066
+    },
+    {
+      "chapter": "04_视频剪辑",
+      "stage": "editor",
+      "params": {
+        "template": "sys-1",
+        "subtitle": true
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 6059,
+        "error_code": null,
+        "error_message": null,
+        "engine": "avatar+ass"
+      },
+      "elapsed_sec": 6.06,
+      "baseline_sec": 2.87,
+      "baseline_src": "ADR-0059 editor 真实生成 2.87s",
+      "vs_baseline": "SLOW",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\04_视频剪辑_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\04_视频剪辑_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\04_视频剪辑_3_完成.png"
+      ],
+      "artifact": {
+        "url": "/artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/editor/final_fx.mp4",
+        "path": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体\\data\\artifacts\\655e7046-250f-4312-b7e5-9fe83eaa9301\\editor\\final_fx.mp4",
+        "bytes": 9264697,
+        "exists": true
+      },
+      "media_sec": 43.53,
+      "sec_per_media_sec": 0.139
+    },
+    {
+      "chapter": "04_视频剪辑_快速剪辑",
+      "stage": "editor",
+      "params": {
+        "template": "sys-1",
+        "clip_mode": "快速剪辑"
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 3789,
+        "error_code": null,
+        "error_message": null,
+        "engine": "avatar+ass"
+      },
+      "elapsed_sec": 3.79,
+      "baseline_sec": 2.87,
+      "baseline_src": "ADR-0059 editor 真实生成 2.87s",
+      "vs_baseline": "SLOW",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\04_视频剪辑_1_参数_快速.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\04_视频剪辑_2_生成中_快速.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\04_视频剪辑_3_完成_快速.png"
+      ]
+    },
+    {
+      "chapter": "05_设置封面",
+      "stage": "cover",
+      "params": {
+        "template": "封面模板1",
+        "title1": "[\"拍10条不如1条？小吃店爆款有固定火候\",\"小吃店主必学：3步打造本地爆款视"
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 445,
+        "error_code": null,
+        "error_message": null,
+        "engine": "pillow+ffmpeg"
+      },
+      "elapsed_sec": 0.45,
+      "baseline_sec": 0.6,
+      "baseline_src": "ADR-0059 cover 真实生成 0.60s",
+      "vs_baseline": "PASS",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\05_设置封面_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\05_设置封面_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\05_设置封面_3_完成.png"
+      ],
+      "artifact": {
+        "url": "/artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/cover/cover.png",
+        "path": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体\\data\\artifacts\\655e7046-250f-4312-b7e5-9fe83eaa9301\\cover\\cover.png",
+        "bytes": 914969,
+        "exists": true
+      }
+    },
+    {
+      "chapter": "06_发布_生成发布包",
+      "stage": "publisher",
+      "params": {
+        "platforms": [
+          "douyin"
+        ]
+      },
+      "job": {
+        "state": "succeeded",
+        "cache_hit": 0,
+        "elapsed_ms": 119,
+        "error_code": null,
+        "error_message": null,
+        "engine": "package"
+      },
+      "elapsed_sec": 0.12,
+      "baseline_sec": null,
+      "baseline_src": "4.0 出发布单未单独计时，无对标基线",
+      "vs_baseline": "n/a",
+      "shots": [
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\06_发布_1_参数.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\06_发布_2_生成中.png",
+        "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\ADR0063_逐页冒烟截图_20261130_173508\\06_发布_3_完成.png"
+      ],
+      "artifact": {
+        "package": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体\\data\\artifacts\\655e7046-250f-4312-b7e5-9fe83eaa9301\\publisher\\package.json",
+        "platforms": [
+          "抖音"
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "登录进入工作台",
+      "ok": true,
+      "detail": "http://127.0.0.1:8765/#/"
+    },
+    {
+      "name": "① 无横向溢出",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "name": "① 内容非空",
+      "ok": true,
+      "detail": "text=526"
+    },
+    {
+      "name": "①视频号链接提取返回内容",
+      "ok": true,
+      "detail": "7.68s len=36 #魔幻大东北#让东北再次伟大#欢迎大家来东北#东北文旅#东北搞笑幽默短剧"
+    },
+    {
+      "name": "①首次提取 ≤ 10s（历史最优 6.0s，冷启动浮动）",
+      "ok": true,
+      "detail": "7.68s"
+    },
+    {
+      "name": "①二次提取秒回（缓存）",
+      "ok": true,
+      "detail": "0.02s"
+    },
+    {
+      "name": "01_文案仿写_改写 链路 succeeded",
+      "ok": true,
+      "detail": "5.56s engine=dashscope.aliyuncs.com/qwen-plus"
+    },
+    {
+      "name": "01_文案仿写_改写 耗时不高于历史最优 1.5 倍（5.3s）",
+      "ok": true,
+      "detail": "5.56s"
+    },
+    {
+      "name": "①改写结果落库",
+      "ok": true,
+      "detail": "len=173"
+    },
+    {
+      "name": "② 无横向溢出",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "name": "② 内容非空",
+      "ok": true,
+      "detail": "text=627"
+    },
+    {
+      "name": "02_标题话题 链路 succeeded",
+      "ok": true,
+      "detail": "3.22s engine=dashscope.aliyuncs.com/qwen-plus"
+    },
+    {
+      "name": "02_标题话题 耗时不高于历史最优 1.5 倍（5.3s）",
+      "ok": true,
+      "detail": "3.22s"
+    },
+    {
+      "name": "②标题落库",
+      "ok": true,
+      "detail": "[\"拍10条不如1条？小吃店爆款有固定火候\", \"小吃店主必学：3步打造本地爆款视频\"]"
+    },
+    {
+      "name": "②话题落库",
+      "ok": true,
+      "detail": "[\"小吃店运营\", \"短视频干货\", \"本地流量\", \"爆款视频结构\", \"餐饮短视频\"]"
+    },
+    {
+      "name": "③ 无横向溢出",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "name": "③ 内容非空",
+      "ok": true,
+      "detail": "text=754"
+    },
+    {
+      "name": "03_音频视频_配音 链路 succeeded",
+      "ok": true,
+      "detail": "0.51s engine=sapi-local"
+    },
+    {
+      "name": "03_音频视频_配音 耗时不高于历史最优 1.5 倍（2.8s）",
+      "ok": true,
+      "detail": "0.51s"
+    },
+    {
+      "name": "③配音文件真实落盘",
+      "ok": true,
+      "detail": "2091384B /artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/tts/tts.wav"
+    },
+    {
+      "name": "03_音频视频_口播视频 链路 succeeded",
+      "ok": true,
+      "detail": "2.88s engine=photo+ffmpeg"
+    },
+    {
+      "name": "③口播视频真实落盘",
+      "ok": true,
+      "detail": "9823858B /artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/avatar/avatar.mp4"
+    },
+    {
+      "name": "④ 无横向溢出",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "name": "④ 内容非空",
+      "ok": true,
+      "detail": "text=758"
+    },
+    {
+      "name": "04_视频剪辑 链路 succeeded",
+      "ok": true,
+      "detail": "6.06s engine=avatar+ass"
+    },
+    {
+      "name": "04_视频剪辑 耗时不高于历史最优 1.5 倍（2.87s）",
+      "ok": false,
+      "detail": "6.06s"
+    },
+    {
+      "name": "④成片真实落盘",
+      "ok": true,
+      "detail": "9264697B /artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/editor/final_fx.mp4"
+    },
+    {
+      "name": "04_视频剪辑_快速剪辑 链路 succeeded",
+      "ok": true,
+      "detail": "3.79s engine=avatar+ass"
+    },
+    {
+      "name": "04_视频剪辑_快速剪辑 耗时不高于历史最优 1.5 倍（2.87s）",
+      "ok": true,
+      "detail": "3.79s"
+    },
+    {
+      "name": "⑤ 无横向溢出",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "name": "⑤ 内容非空",
+      "ok": true,
+      "detail": "text=707"
+    },
+    {
+      "name": "⑤选中模板有 is-active 选中态",
+      "ok": true,
+      "detail": "selected=1"
+    },
+    {
+      "name": "05_设置封面 链路 succeeded",
+      "ok": true,
+      "detail": "0.45s engine=pillow+ffmpeg"
+    },
+    {
+      "name": "05_设置封面 耗时不高于历史最优 1.5 倍（0.6s）",
+      "ok": true,
+      "detail": "0.45s"
+    },
+    {
+      "name": "⑤封面真实落盘",
+      "ok": true,
+      "detail": "914969B /artifacts/655e7046-250f-4312-b7e5-9fe83eaa9301/cover/cover.png"
+    },
+    {
+      "name": "⑥ 无横向溢出",
+      "ok": true,
+      "detail": "1440/1440"
+    },
+    {
+      "name": "⑥ 内容非空",
+      "ok": true,
+      "detail": "text=658"
+    },
+    {
+      "name": "⑥已去掉重复的视频/封面选择",
+      "ok": true,
+      "detail": "select_in_page=1"
+    },
+    {
+      "name": "⑥已去掉重复标题话题编辑",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "⑥保留平台入口",
+      "ok": true,
+      "detail": "pf=4"
+    },
+    {
+      "name": "06_发布_生成发布包 链路 succeeded",
+      "ok": true,
+      "detail": "0.12s engine=package"
+    },
+    {
+      "name": "⑥发布单已生成并落盘",
+      "ok": true,
+      "detail": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体\\data\\artifacts\\655e7046-250f-4312-b7e5-9fe83eaa9301\\publisher\\package.json"
+    },
+    {
+      "name": "全程零 JS 报错",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "8-stage 中 7 个已入库且为 succeeded",
+      "ok": true,
+      "detail": "{\"rewrite\": \"succeeded\", \"title\": \"succeeded\", \"tts\": \"succeeded\", \"avatar\": \"succeeded\", \"editor\": \"succeeded\", \"cover\": \"succeeded\", \"publisher\": \"succeeded\"}"
+    },
+    {
+      "name": "临时项目已删除",
+      "ok": true,
+      "detail": "655e7046-250f-4312-b7e5-9fe83eaa9301"
+    }
+  ],
+  "tmp_project": "655e7046-250f-4312-b7e5-9fe83eaa9301",
+  "cleanup": {
+    "deleted": true,
+    "pid": "655e7046-250f-4312-b7e5-9fe83eaa9301"
+  },
+  "baseline_note": "baseline_sec 均为我方历史实测最优（ADR-0056/0057/0058/0059），用于回归对比；4.0 无可只读取证的秒数基线，不编造对标值。",
+  "db_jobs": [
+    {
+      "stage": "rewrite",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 5557,
+      "error_code": null
+    },
+    {
+      "stage": "title",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 3216,
+      "error_code": null
+    },
+    {
+      "stage": "tts",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 508,
+      "error_code": null
+    },
+    {
+      "stage": "avatar",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 2879,
+      "error_code": null
+    },
+    {
+      "stage": "editor",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 6059,
+      "error_code": null
+    },
+    {
+      "stage": "editor",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 3789,
+      "error_code": null
+    },
+    {
+      "stage": "cover",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 445,
+      "error_code": null
+    },
+    {
+      "stage": "publisher",
+      "state": "succeeded",
+      "cache_hit": 0,
+      "elapsed_ms": 119,
+      "error_code": null
+    }
+  ],
+  "pass": 44,
+  "fail": 1,
+  "all_ok": false
+}

@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一念口播智能体 · 业务交付文档集 V1.0</title>
+<style>
+  :root{
+    --paper:#F6F3EC; --sheet:#FFFDF8; --ink:#211F1C; --seal:#B23A2E;
+    --desk:#E9E3D7; --rule:#DCD6C9; --muted:#6B655C; --side:#F1EDE4;
+    --active:#F8E8E3; --seal-soft:rgba(178,58,46,.09);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+       font-size:14px;line-height:1.75;-webkit-font-smoothing:antialiased}
+  a{color:var(--seal);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* 左侧固定栏 */
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:238px;background:var(--side);
+           border-right:1px solid var(--rule);overflow-y:auto;padding:22px 16px 26px;z-index:10}
+  .side-brand{display:flex;align-items:flex-start;gap:10px;margin-bottom:20px}
+  .side-brand svg{flex:none;margin-top:2px}
+  .side-brand b{display:block;font-family:"Songti SC","SimSun",serif;font-size:14.5px;line-height:1.45}
+  .side-brand span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+  .side-box{background:var(--sheet);border:1px solid var(--rule);border-radius:5px;padding:13px 13px 12px;margin-bottom:18px}
+  .side-box h4{font-size:12px;margin:0 0 9px;font-weight:600;letter-spacing:.04em}
+  .side-box dl{margin:0;font-size:11.5px;line-height:1.8}
+  .side-box dl div{display:flex;gap:6px}
+  .side-box dt{color:var(--muted);white-space:nowrap;min-width:52px}
+  .side-box dd{margin:0;color:var(--ink)}
+  .side-label{font-size:12px;font-weight:600;margin:0 0 8px;letter-spacing:.04em}
+  .side-search{width:100%;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);
+               padding:7px 10px;font-size:11.5px;color:var(--ink);margin-bottom:10px;outline:none}
+  .side-search:focus{border-color:var(--seal)}
+  .side-nav{list-style:none;margin:0;padding:0;font-size:12px}
+  .side-nav li a{display:block;padding:6px 9px;border-left:2px solid transparent;color:var(--ink);
+                 border-radius:0 3px 3px 0;line-height:1.5}
+  .side-nav li a:hover{background:var(--desk);text-decoration:none}
+  .side-nav li a.active{background:var(--active);border-left-color:var(--seal);color:var(--seal);font-weight:600}
+  .side-nav .grp{font-size:11px;color:var(--muted);padding:11px 9px 4px;letter-spacing:.06em}
+  .no-hit{font-size:11.5px;color:var(--muted);padding:8px 9px;display:none}
+  .side-foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule);font-size:11px;color:var(--muted)}
+  .side-foot b{display:inline-block;background:var(--seal);color:#fff;border-radius:2px;
+               padding:1px 6px;margin-right:6px;font-weight:600}
+
+  /* 右侧主区 */
+  .main{margin-left:238px;padding:26px 30px 70px;max-width:1240px}
+  .card{background:var(--sheet);border:1px solid var(--rule);border-radius:7px;padding:26px 30px}
+  .hero h1{font-family:"Songti SC","SimSun",serif;font-size:29px;font-weight:600;margin:0 0 8px;letter-spacing:.01em}
+  .hero .sub{font-size:12.5px;color:var(--muted);margin:0 0 24px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .kpi{background:var(--paper);border:1px solid var(--rule);border-radius:5px;padding:14px 12px;text-align:center}
+  .kpi b{display:block;font-family:Georgia,serif;font-size:25px;color:var(--seal);line-height:1.25}
+  .kpi span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  .kpi small{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+
+  .guide{margin-top:18px}
+  .guide h2,.sec h2{font-family:"Songti SC","SimSun",serif;font-size:20px;font-weight:600;
+        margin:0 0 8px;padding-left:11px;border-left:3px solid var(--seal)}
+  .guide .lead,.sec .lead{color:var(--muted);font-size:12.5px;margin:0 0 20px;line-height:1.8}
+  .docgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .doc{background:var(--sheet);border:1px solid var(--rule);border-radius:5px;padding:15px 16px;display:block;
+       transition:background .15s,border-color .15s}
+  .doc:hover{background:var(--paper);border-color:var(--seal);text-decoration:none}
+  .doc .tag{font-size:10.5px;color:var(--seal);letter-spacing:.06em}
+  .doc b{display:block;font-size:14px;margin:6px 0 4px;color:var(--ink)}
+  .doc span{font-size:11.5px;color:var(--muted);line-height:1.6}
+  .notice{margin-top:18px;background:var(--paper);border:1px solid var(--rule);border-radius:5px;
+          padding:13px 16px;font-size:12px;color:var(--muted);line-height:1.8}
+  .notice b{color:var(--ink)}
+
+  .sec{margin-top:22px;scroll-margin-top:20px}
+  .figcap{font-size:11.5px;color:var(--muted);margin:10px 0 0;text-align:center}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .swatch{border:1px solid var(--rule);border-radius:5px;overflow:hidden;background:var(--sheet)}
+  .swatch .bar{height:42px;display:flex}
+  .swatch .bar i{flex:1}
+  .swatch .txt{padding:10px 12px;font-size:11.5px}
+  .swatch .txt b{display:block;font-size:12.5px;margin-bottom:2px}
+  .swatch code{font-family:Consolas,monospace;font-size:10.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--sheet)}
+  th,td{border:1px solid var(--rule);padding:8px 11px;text-align:left;vertical-align:top}
+  th{background:var(--desk);font-weight:600;white-space:nowrap}
+  .shots{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .shot{background:var(--sheet);border:1px solid var(--rule);border-radius:5px;overflow:hidden;cursor:zoom-in}
+  .shot img{width:100%;display:block;object-fit:contain;background:var(--desk)}
+  .shot div{padding:8px 10px;font-size:11.5px;color:var(--muted);border-top:1px solid var(--rule)}
+  .attach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 20px}
+  .attach{display:flex;align-items:center;gap:9px;border:1px solid var(--rule);border-radius:4px;
+          background:var(--paper);padding:9px 11px;font-size:12px;color:var(--ink);min-width:0}
+  .attach:hover{border-color:var(--seal);background:var(--sheet);text-decoration:none}
+  .attach i{font-style:normal;font-size:10px;color:var(--seal);border:1px solid var(--rule);
+            border-radius:2px;padding:1px 5px;background:var(--sheet);white-space:nowrap}
+  .attach span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .attach em{font-style:normal;color:var(--muted);font-size:10.5px;margin-left:auto;white-space:nowrap}
+  .attach-sub{font-size:12.5px;font-weight:600;margin:4px 0 2px;color:var(--ink)}
+  .attach-note{font-size:11.5px;color:var(--muted);margin:0}
+  .shot div b{color:var(--ink);font-weight:600}
+  .about{display:flex;align-items:center;gap:22px;margin-top:22px}
+  .about .txt{flex:1}
+  .about h3{font-family:"Songti SC","SimSun",serif;font-size:18px;margin:0 0 6px}
+  .about p{margin:3px 0;font-size:12.5px;color:var(--muted)}
+  footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--rule);
+         font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  #lb{position:fixed;inset:0;background:rgba(20,19,17,.9);display:none;
+      align-items:center;justify-content:center;z-index:30;padding:28px;cursor:zoom-out}
+  #lb img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+
+  @media (max-width:1080px){.kpis{grid-template-columns:repeat(3,1fr)}.docgrid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:900px){
+    .sidebar{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--rule)}
+    .main{margin-left:0;padding:20px 18px 50px}
+    .side-nav{display:flex;flex-wrap:wrap;gap:4px}
+    .side-nav li a{border-left:0;border-radius:3px;padding:5px 8px}
+    .side-nav .grp,.side-foot{display:none}
+  }
+  @media (max-width:620px){.kpis,.docgrid,.grid3,.shots,.attach-grid{grid-template-columns:repeat(2,1fr)}.card{padding:20px 16px}.hero h1{font-size:23px}}
+  @media (max-width:420px){.kpis,.docgrid,.grid3,.shots,.attach-grid{grid-template-columns:1fr}}
+  @media print{.sidebar{display:none}.main{margin-left:0}.card,.kpi,.doc,.shot{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="side-brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="5" fill="#B23A2E"/><path d="M8 9h14M8 15h14M8 21h9" stroke="#FFFDF8" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <div><b>一念口播智能体<br>业务交付文档集</b><span>V1.0 · 正式发布版</span></div>
+  </div>
+
+  <div class="side-box">
+    <h4>文档集信息</h4>
+    <dl>
+      <div><dt>版本</dt><dd>V1.0</dd></div>
+      <div><dt>编制日期</dt><dd>2026-12-02</dd></div>
+      <div><dt>适用对象</dt><dd>客户业务 / 产品 / 运营 / 管理人员</dd></div>
+      <div><dt>构成</dt><dd>总览 1 + 配套分册 5</dd></div>
+      <div><dt>图示</dt><dd>17 张业务视图</dd></div>
+      <div><dt>截图</dt><dd>18 张真实运行界面</dd></div>
+      <div><dt>附件</dt><dd>24 项平铺 · 免解压</dd></div>
+    </dl>
+  </div>
+
+  <div class="side-label">章节导航</div>
+  <input class="side-search" id="q" type="text" placeholder="检索章节…" autocomplete="off">
+  <ul class="side-nav" id="nav">
+    <li><a href="#top" class="active">总 · 文档集总览</a></li>
+    <li><a href="#docs">1　文档集与阅读指引</a></li>
+    <li><a href="#arch">2　系统分层架构</a></li>
+    <li><a href="#flow">3　制作流程：六章与八环节</a></li>
+    <li><a href="#func">4　功能结构</a></li>
+    <li><a href="#case">5　用例图</a></li>
+    <li><a href="#er">6　ER 模型图</a></li>
+    <li><a href="#ui">7　界面主题与规范</a></li>
+    <li><a href="#kpi">8　关键指标</a></li>
+    <li><a href="#proto">9　原型界面</a></li>
+    <li><a href="#scope">10　交付范围与边界</a></li>
+    <li class="grp">附录</li>
+    <li><a href="#about">A　关于与品牌信息</a></li>
+    <li><a href="#index">B　五份文档索引</a></li>
+    <li><a href="#attach">C　配套附件清单</a></li>
+  </ul>
+  <div class="no-hit" id="noHit">无匹配章节</div>
+
+  <div class="side-foot"><b>01</b>技术架构设计 · 配套分册</div>
+</aside>
+
+<main class="main" id="top">
+
+  <header class="card hero">
+    <h1>一念口播智能体 · 业务交付文档集</h1>
+    <p class="sub">面向业务人员 · 简洁专业 · 依据产品现行版本功能与运行验证结论编制 · V1.0 / 2026-12-02</p>
+    <div class="kpis">
+      <div class="kpi"><b>5</b><span>份正式文档</span><small>技术 / UI / 功能 / 数据 / 需求</small></div>
+      <div class="kpi"><b>17</b><span>张业务图示</span><small>文档图 12 + 站点图 5</small></div>
+      <div class="kpi"><b>7</b><span>项主导航</span><small>6 章 · 8 个制作环节</small></div>
+      <div class="kpi"><b>8 / 8</b><span>全流程动作</span><small>全自动出片实测通过</small></div>
+      <div class="kpi"><b>18 / 18</b><span>实景截图</span><small>覆盖六章入参与结果界面</small></div>
+      <div class="kpi"><b>本地</b><span>数据存储</span><small>零配置 · 零预置密钥</small></div>
+    </div>
+  </header>
+
+  <section class="card guide">
+    <h2>文档集导读</h2>
+    <p class="lead">本文档用于产品交付与后续沟通，说明产品提供什么能力、如何支撑业务、边界在哪里。全套共六篇：一篇总览给出交付基线，五份配套分册按主题展开，表述面向业务人员，实现层面的细节不在本文档讨论。</p>
+    <div class="docgrid">
+      <a class="doc" href="#top"><span class="tag">总 · 总览</span><b>业务交付文档集</b><span>文档性质、适用对象、阅读顺序与交付基线</span></a>
+      <a class="doc" href="01_技术架构设计.md"><span class="tag">01 · 配套分册</span><b>技术架构设计</b><span>分层架构、两种交付形态、制作流程与输出规格</span></a>
+      <a class="doc" href="02_UI设计规范.md"><span class="tag">02 · 配套分册</span><b>UI 设计规范</b><span>六套主题真实色值、排版、布局与预览规范</span></a>
+      <a class="doc" href="03_功能架构设计.md"><span class="tag">03 · 配套分册</span><b>功能架构设计</b><span>页面导航、六章功能与完整功能清单</span></a>
+      <a class="doc" href="04_数据架构设计.md"><span class="tag">04 · 配套分册</span><b>数据架构设计</b><span>数据实体、ER 模型、数据流转与文件管理</span></a>
+      <a class="doc" href="05_需求说明书.md"><span class="tag">05 · 配套分册</span><b>需求说明书</b><span>背景、痛点、术语、指标、五类图与交付边界</span></a>
+    </div>
+    <div class="notice"><b>文档性质</b>为「依据现有产品反向编制的交付基线」，不是新需求提案；所列功能、界面文案与指标均来自产品现有版本与真实运行验证，未做推测性美化。</div>
+  </section>
+
+  <section class="card sec" id="docs">
+    <h2>1　文档集与阅读指引</h2>
+    <p class="lead">五份文档依据系统当前实际实现反向编制，描述现状而非规划，可直接用于验收、培训与后续维护。</p>
+    <table>
+      <tr><th>阅读者</th><th>建议顺序</th></tr>
+      <tr><td>业务与验收人员</td><td>《05 需求说明书》→《03 功能架构设计》</td></tr>
+      <tr><td>信息化与运维人员</td><td>《01 技术架构设计》→《04 数据架构设计》</td></tr>
+      <tr><td>界面维护人员</td><td>《02 UI 设计规范》+ 第 9 章原型界面</td></tr>
+    </table>
+  </section>
+
+  <section class="card sec" id="arch">
+    <h2>2　系统分层架构</h2>
+    <p class="lead">单一服务进程、单一访问端口；界面、业务服务、制作能力、媒体组件与数据统一随包交付。</p>
+    <svg viewBox="0 0 1000 372" width="100%" role="img" aria-label="系统分层架构图">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#B23A2E" stroke-width="1.4"/></marker></defs>
+      <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="13">
+        <rect x="30" y="12" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <rect x="30" y="12" width="186" height="48" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="52" y="42" font-weight="600" fill="#211F1C">访问层</text>
+        <text x="240" y="42" fill="#211F1C">桌面原生窗口　·　同网络浏览器与手机　·　工程版 / 经典版两套入口</text>
+        <rect x="30" y="72" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <rect x="30" y="72" width="186" height="48" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="52" y="102" font-weight="600" fill="#211F1C">界面层</text>
+        <text x="240" y="102" fill="#211F1C">工作台　·　七项主导航　·　六章流程　·　底部状态条　·　六套主题</text>
+        <rect x="30" y="132" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <rect x="30" y="132" width="186" height="48" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="52" y="162" font-weight="600" fill="#211F1C">服务层</text>
+        <text x="240" y="162" fill="#211F1C">项目管理　·　任务排队与串行执行　·　进度推送　·　结果回填与复用</text>
+        <rect x="30" y="192" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <rect x="30" y="192" width="186" height="48" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="52" y="222" font-weight="600" fill="#211F1C">能力层</text>
+        <text x="240" y="222" fill="#211F1C">文案改写　·　标题话题　·　配音　·　口播视频　·　剪辑　·　封面　·　发布</text>
+        <rect x="30" y="252" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <rect x="30" y="252" width="186" height="48" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="52" y="282" font-weight="600" fill="#211F1C">资源层</text>
+        <text x="240" y="282" fill="#211F1C">文本模型　·　语音合成　·　数字人唇形　·　字幕生成　·　视频合成　·　封面绘制</text>
+        <rect x="30" y="312" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <rect x="30" y="312" width="186" height="48" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="52" y="342" font-weight="600" fill="#211F1C">数据层</text>
+        <text x="240" y="342" fill="#211F1C">项目与任务数据　·　成片/封面/配音/字幕文件　·　界面参数　·　账号与授权</text>
+        <g stroke="#B23A2E" stroke-width="1.4" marker-end="url(#ar)" opacity=".75">
+          <line x1="500" y1="60" x2="500" y2="70"/><line x1="500" y1="120" x2="500" y2="130"/>
+          <line x1="500" y1="180" x2="500" y2="190"/><line x1="500" y1="240" x2="500" y2="250"/>
+          <line x1="500" y1="300" x2="500" y2="310"/>
+        </g>
+      </g>
+    </svg>
+    <p class="figcap">图 2-1　系统分层架构（详见《01 技术架构设计》第 2 章）</p>
+  </section>
+
+  <section class="card sec" id="flow">
+    <h2>3　制作流程：六章与八环节</h2>
+    <p class="lead">用户按六个章节推进，系统内部按八个环节依次生产；既可逐章精修，也可一键全自动出片。</p>
+    <svg viewBox="0 0 1000 320" width="100%" role="img" aria-label="六章与八环节流程图">
+      <defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="5" refY="4.5" orient="auto"><path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#B23A2E" stroke-width="1.5"/></marker></defs>
+      <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5" text-anchor="middle">
+        <text x="500" y="20" font-size="12" fill="#6B655C">界面六章</text>
+        <rect x="18" y="34" width="146" height="74" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="91" y="60" font-weight="600" fill="#B23A2E">01 文案仿写</text><text x="91" y="82" fill="#211F1C">提取 · 改写</text><text x="91" y="99" fill="#6B655C" font-size="11">口播稿</text>
+        <rect x="180" y="34" width="146" height="74" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="253" y="60" font-weight="600" fill="#B23A2E">02 标题话题</text><text x="253" y="82" fill="#211F1C">生成 · 增删</text><text x="253" y="99" fill="#6B655C" font-size="11">标题与话题</text>
+        <rect x="342" y="34" width="146" height="74" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="415" y="60" font-weight="600" fill="#B23A2E">03 音频视频</text><text x="415" y="82" fill="#211F1C">音色 · 形象</text><text x="415" y="99" fill="#6B655C" font-size="11">配音与画面</text>
+        <rect x="504" y="34" width="146" height="74" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="577" y="60" font-weight="600" fill="#B23A2E">04 视频剪辑</text><text x="577" y="82" fill="#211F1C">模板 · 字幕 · 音乐</text><text x="577" y="99" fill="#6B655C" font-size="11">成片</text>
+        <rect x="666" y="34" width="146" height="74" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="739" y="60" font-weight="600" fill="#B23A2E">05 设置封面</text><text x="739" y="82" fill="#211F1C">模板 · 两行文字</text><text x="739" y="99" fill="#6B655C" font-size="11">封面图</text>
+        <rect x="828" y="34" width="146" height="74" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="901" y="60" font-weight="600" fill="#B23A2E">06 发布</text><text x="901" y="82" fill="#211F1C">就绪检查 · 平台</text><text x="901" y="99" fill="#6B655C" font-size="11">发布包</text>
+        <g stroke="#B23A2E" stroke-width="1.5" marker-end="url(#ar2)">
+          <line x1="164" y1="71" x2="178" y2="71"/><line x1="326" y1="71" x2="340" y2="71"/>
+          <line x1="488" y1="71" x2="502" y2="71"/><line x1="650" y1="71" x2="664" y2="71"/>
+          <line x1="812" y1="71" x2="826" y2="71"/>
+        </g>
+        <line x1="30" y1="130" x2="970" y2="130" stroke="#DCD6C9" stroke-dasharray="4 4"/>
+        <text x="500" y="152" font-size="12" fill="#6B655C">系统内部八个制作环节（串行执行）</text>
+        <g font-size="11.5">
+          <rect x="18" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="74" y="188" fill="#211F1C">① 文案与字幕</text><text x="74" y="206" fill="#6B655C" font-size="10.5">原文 · SRT</text>
+          <rect x="140" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="196" y="188" fill="#211F1C">② 文案改写</text><text x="196" y="206" fill="#6B655C" font-size="10.5">口播稿</text>
+          <rect x="262" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="318" y="188" fill="#211F1C">③ 标题话题</text><text x="318" y="206" fill="#6B655C" font-size="10.5">标题 · 话题</text>
+          <rect x="384" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="440" y="188" fill="#211F1C">④ 配音</text><text x="440" y="206" fill="#6B655C" font-size="10.5">音频</text>
+          <rect x="506" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="562" y="188" fill="#211F1C">⑤ 口播视频</text><text x="562" y="206" fill="#6B655C" font-size="10.5">画面</text>
+          <rect x="628" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="684" y="188" fill="#211F1C">⑥ 剪辑合成</text><text x="684" y="206" fill="#6B655C" font-size="10.5">成片</text>
+          <rect x="750" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="806" y="188" fill="#211F1C">⑦ 封面</text><text x="806" y="206" fill="#6B655C" font-size="10.5">封面图</text>
+          <rect x="872" y="166" width="112" height="52" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/><text x="928" y="188" fill="#211F1C">⑧ 发布</text><text x="928" y="206" fill="#6B655C" font-size="10.5">发布包</text>
+        </g>
+        <rect x="18" y="244" width="966" height="54" rx="3" fill="#FFFDF8" stroke="#B23A2E"/>
+        <text x="500" y="267" font-weight="600" fill="#B23A2E" font-size="13">最终交付物</text>
+        <text x="500" y="287" fill="#211F1C" font-size="12">成片 MP4（1080×1920）　·　封面 PNG（1080×1920）　·　配音音频　·　字幕 SRT　·　发布包</text>
+      </g>
+    </svg>
+    <p class="figcap">图 3-1　六章与八环节对应关系（详见《05 需求说明书》第 5 章）</p>
+  </section>
+
+  <section class="card sec" id="func">
+    <h2>4　功能结构</h2>
+    <p class="lead">全局层负责进入与批量执行，六章构成制作主线，支撑页负责资源与配置的日常管理。</p>
+    <svg viewBox="0 0 1000 320" width="100%" role="img" aria-label="功能结构图">
+      <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">
+        <rect x="30" y="14" width="940" height="48" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="50" y="44" font-weight="600" fill="#211F1C">全局层</text>
+        <text x="160" y="44" fill="#211F1C">登录与授权　·　六套主题　·　七项主导航　·　六章导航　·　全自动出片　·　底部状态条</text>
+        <rect x="30" y="86" width="170" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="115" y="110" text-anchor="middle" font-weight="600" fill="#B23A2E">工作台</text>
+        <text x="115" y="130" text-anchor="middle" fill="#6B655C" font-size="11">项目列表 · 新建项目</text>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="224" y="86" width="118" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/><text x="283" y="110" fill="#211F1C">01 文案仿写</text><text x="283" y="130" fill="#6B655C" font-size="10.5">改写口播稿</text>
+          <rect x="350" y="86" width="118" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/><text x="409" y="110" fill="#211F1C">02 标题话题</text><text x="409" y="130" fill="#6B655C" font-size="10.5">标题与话题</text>
+          <rect x="476" y="86" width="118" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/><text x="535" y="110" fill="#211F1C">03 音频视频</text><text x="535" y="130" fill="#6B655C" font-size="10.5">配音与画面</text>
+          <rect x="602" y="86" width="118" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/><text x="661" y="110" fill="#211F1C">04 视频剪辑</text><text x="661" y="130" fill="#6B655C" font-size="10.5">合成成片</text>
+          <rect x="728" y="86" width="118" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/><text x="787" y="110" fill="#211F1C">05 设置封面</text><text x="787" y="130" fill="#6B655C" font-size="10.5">封面图</text>
+          <rect x="854" y="86" width="116" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/><text x="912" y="110" fill="#211F1C">06 发布</text><text x="912" y="130" fill="#6B655C" font-size="10.5">发布包</text>
+        </g>
+        <g stroke="#B23A2E" stroke-width="1.3" opacity=".7">
+          <line x1="200" y1="115" x2="224" y2="115"/><line x1="342" y1="115" x2="350" y2="115"/>
+          <line x1="468" y1="115" x2="476" y2="115"/><line x1="594" y1="115" x2="602" y2="115"/>
+          <line x1="720" y1="115" x2="728" y2="115"/><line x1="846" y1="115" x2="854" y2="115"/>
+        </g>
+        <rect x="30" y="172" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="50" y="202" font-weight="600" fill="#211F1C">支撑页</text>
+        <text x="160" y="202" fill="#211F1C">素材　·　声音（本地 / 云端复刻）　·　形象　·　模型　·　记录（全部/已完成/失败/缓存）　·　设置</text>
+        <rect x="30" y="248" width="940" height="48" rx="3" fill="#FFFDF8" stroke="#B23A2E"/>
+        <text x="50" y="278" font-weight="600" fill="#B23A2E">交付物</text>
+        <text x="160" y="278" fill="#211F1C">成片 · 封面 · 配音 · 字幕 · 发布包　（每章均有可见结果界面）</text>
+      </g>
+    </svg>
+    <p class="figcap">图 4-1　功能结构（详见《03 功能架构设计》第 1、4 章）</p>
+  </section>
+
+  <section class="card sec" id="case">
+    <h2>5　用例图</h2>
+    <p class="lead">三类角色：内容创作者完成日常出片，系统管理员负责账号与配置，系统负责调度与结果可信。</p>
+    <svg viewBox="0 0 1000 400" width="100%" role="img" aria-label="系统用例图">
+      <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="12">
+        <rect x="228" y="16" width="544" height="366" rx="4" fill="#FFFDF8" stroke="#B23A2E" stroke-dasharray="6 4"/>
+        <text x="500" y="40" text-anchor="middle" font-weight="600" fill="#B23A2E" font-size="13">一念口播智能体</text>
+        <line x1="248" y1="50" x2="752" y2="50" stroke="#DCD6C9"/>
+        <g fill="#211F1C">
+          <text x="262" y="78">UC01　登录与本机授权</text><text x="262" y="106">UC02　新建与查看项目</text>
+          <text x="262" y="134">UC03　提取文案并改写</text><text x="262" y="162">UC04　生成标题与话题</text>
+          <text x="262" y="190">UC05　选择音色生成配音</text><text x="262" y="218">UC06　选择形象生成口播视频</text>
+          <text x="262" y="246">UC07　剪辑成片</text><text x="262" y="274">UC08　设置并生成封面</text>
+          <text x="262" y="302">UC09　全自动出片</text><text x="262" y="330">UC10　生成发布包与发布</text>
+          <text x="262" y="358">UC11　管理素材、声音与形象</text>
+          <text x="530" y="78">UC12　配置服务与查看运行记录</text>
+          <text x="530" y="106">UC13　任务调度与进度反馈</text>
+          <text x="530" y="134">UC14　交付前一致性检查</text>
+        </g>
+        <rect x="516" y="164" width="240" height="188" rx="3" fill="#E9E3D7" stroke="#DCD6C9"/>
+        <text x="532" y="188" font-size="11.5" fill="#6B655C">关系说明</text>
+        <text x="532" y="214" font-size="11.5" fill="#211F1C">· 全自动出片包含 UC03～UC08</text>
+        <text x="532" y="240" font-size="11.5" fill="#211F1C">· 真实发布需先完成平台登录</text>
+        <text x="532" y="266" font-size="11.5" fill="#211F1C">· 默认只生成发布包，不虚报</text>
+        <text x="532" y="292" font-size="11.5" fill="#211F1C">· 采用备选方案时明确提示</text>
+        <text x="532" y="318" font-size="11.5" fill="#211F1C">· 相同输入直接复用已有结果</text>
+        <text x="532" y="344" font-size="11.5" fill="#6B655C">详见《05 需求说明书》第 7 章</text>
+        <g fill="#E9E3D7" stroke="#B23A2E" stroke-width="1.4">
+          <ellipse cx="100" cy="118" rx="76" ry="34"/><ellipse cx="100" cy="268" rx="76" ry="34"/><ellipse cx="900" cy="196" rx="72" ry="34"/>
+        </g>
+        <g text-anchor="middle" fill="#211F1C" font-weight="600">
+          <text x="100" y="114">内容创作者</text><text x="100" y="132" font-size="10.5" font-weight="400" fill="#6B655C">主要使用者</text>
+          <text x="100" y="264">系统管理员</text><text x="100" y="282" font-size="10.5" font-weight="400" fill="#6B655C">账号与配置</text>
+          <text x="900" y="192">系统</text><text x="900" y="210" font-size="10.5" font-weight="400" fill="#6B655C">调度与保障</text>
+        </g>
+        <g stroke="#B23A2E" stroke-width="1.2" opacity=".65">
+          <line x1="176" y1="118" x2="228" y2="118"/><line x1="176" y1="268" x2="228" y2="268"/>
+          <line x1="828" y1="196" x2="772" y2="196"/><line x1="100" y1="152" x2="100" y2="234" stroke-dasharray="4 4"/>
+        </g>
+      </g>
+    </svg>
+    <p class="figcap">图 5-1　系统用例图</p>
+  </section>
+
+  <section class="card sec" id="er">
+    <h2>6　ER 模型图</h2>
+    <p class="lead">项目是主线实体，制作任务、发布记录、音色与形象围绕项目组织；关系由业务规则维护。</p>
+    <svg viewBox="0 0 1000 380" width="100%" role="img" aria-label="ER 模型图">
+      <g font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="12.5">
+        <rect x="390" y="18" width="220" height="62" rx="3" fill="#FFFDF8" stroke="#B23A2E" stroke-width="1.6"/>
+        <text x="500" y="44" text-anchor="middle" font-weight="600" fill="#B23A2E" font-size="14">项目</text>
+        <text x="500" y="64" text-anchor="middle" fill="#6B655C" font-size="11">标题 · 文稿 · 标题话题 · 产物地址 · 时长</text>
+        <rect x="130" y="146" width="200" height="62" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="230" y="172" text-anchor="middle" font-weight="600" fill="#211F1C">制作任务</text>
+        <text x="230" y="192" text-anchor="middle" fill="#6B655C" font-size="11">环节 · 状态 · 进度 · 耗时 · 结果</text>
+        <rect x="670" y="146" width="200" height="62" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="770" y="172" text-anchor="middle" font-weight="600" fill="#211F1C">发布记录</text>
+        <text x="770" y="192" text-anchor="middle" fill="#6B655C" font-size="11">平台 · 状态 · 链接 · 失败原因</text>
+        <rect x="50" y="278" width="170" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="135" y="302" text-anchor="middle" fill="#211F1C">音色</text><text x="135" y="320" text-anchor="middle" fill="#6B655C" font-size="11">名称 · 音频 · 是否默认</text>
+        <rect x="250" y="278" width="170" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="335" y="302" text-anchor="middle" fill="#211F1C">形象</text><text x="335" y="320" text-anchor="middle" fill="#6B655C" font-size="11">名称 · 来源 · 封面</text>
+        <rect x="620" y="278" width="170" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="705" y="302" text-anchor="middle" fill="#211F1C">账号</text><text x="705" y="320" text-anchor="middle" fill="#6B655C" font-size="11">账号 · 密码摘要</text>
+        <rect x="820" y="278" width="150" height="58" rx="3" fill="#FFFDF8" stroke="#DCD6C9"/>
+        <text x="895" y="302" text-anchor="middle" fill="#211F1C">本机授权</text><text x="895" y="320" text-anchor="middle" fill="#6B655C" font-size="11">设备 · 状态 · 有效期</text>
+        <g stroke="#B23A2E" stroke-width="1.4" fill="none">
+          <path d="M440 80 L300 146"/><path d="M560 80 L700 146"/>
+          <path d="M420 80 L200 278" stroke-dasharray="5 4" opacity=".7"/>
+          <path d="M470 80 L340 278" stroke-dasharray="5 4" opacity=".7"/>
+          <path d="M330 177 L670 177" stroke-dasharray="5 4" opacity=".7"/>
+          <path d="M790 278 L820 278"/>
+        </g>
+        <g fill="#6B655C" font-size="11">
+          <text x="340" y="112">一对多</text><text x="616" y="112">一对多</text>
+          <text x="176" y="196">选用</text><text x="396" y="196">选用</text>
+          <text x="462" y="168">引用成片</text><text x="790" y="268">对应</text>
+        </g>
+        <text x="500" y="366" text-anchor="middle" fill="#6B655C" font-size="11">关系由业务规则维护；删除项目清理其任务与发布记录，成片文件按目录保留便于归档</text>
+      </g>
+    </svg>
+    <p class="figcap">图 6-1　实体关系简图（完整属性见《04 数据架构设计》第 2、3 章）</p>
+  </section>
+
+  <section class="card sec" id="ui">
+    <h2>7　界面主题与规范</h2>
+    <p class="lead">六套主题一键切换，工程版与经典版共用；以下为真实取色，可直接用于品牌物料与界面维护。</p>
+    <div class="grid3" id="swatches"></div>
+    <div class="notice">统一约定：正文 13 px / 行高 1.7，标题 27 px，卡片内距 18 px；封面预览与出图同为 9:16 竖屏（1080×1920），文字位置同比例换算。完整规范见《02 UI 设计规范》。</div>
+  </section>
+
+  <section class="card sec" id="kpi">
+    <h2>8　关键指标</h2>
+    <p class="lead">系统现行规格与一次完整流程验证的实测样例。</p>
+    <table>
+      <tr><th>类别</th><th>指标</th><th>数值</th></tr>
+      <tr><td>结构</td><td>界面章节 / 制作环节 / 主题 / 主导航</td><td>6 / 8 / 6 / 7</td></tr>
+      <tr><td>规格</td><td>成片与封面</td><td>1080 × 1920 竖屏，MP4（H.264 + AAC）/ PNG</td></tr>
+      <tr><td>交付物</td><td>成片、封面、配音、字幕、发布包</td><td>5 类</td></tr>
+      <tr><td>费用</td><td>单条算力费用</td><td>本地离线版 0；在线服务版约 0.11～0.24 元</td></tr>
+      <tr><td>安装包</td><td>本地离线版 / 在线服务版</td><td>约 2.5 GB / 约 1.2 GB</td></tr>
+      <tr><td>实测样例</td><td>全自动流程 / 成片 / 封面</td><td>8 个动作全部成功；7.900 秒约 2.48 MB；封面约 931 KB</td></tr>
+    </table>
+    <div class="notice">成片时长随口播稿长度自然变化，实测数值为单次样例，不作为固定时长指标。</div>
+  </section>
+
+  <section class="card sec" id="proto">
+    <h2>9　原型界面（真实运行截图）</h2>
+    <p class="lead">共 18 张，覆盖六个章节的入参界面与点击按钮后的结果界面；按原图比例完整平铺，无需解压或二次打开即可查看，点击可放大。</p>
+    <div class="shots" id="shots"></div>
+  </section>
+
+  <section class="card sec" id="scope">
+    <h2>10　交付范围与边界</h2>
+    <p class="lead">明确本次交付包含与不包含的内容，便于双方对齐验收口径。</p>
+    <table>
+      <tr><th>类别</th><th>内容</th></tr>
+      <tr><td>本次包含</td><td>两种交付形态安装包、六章完整制作能力、全自动出片、封面与字幕、发布包生成、六套界面主题、18 张真实界面截图、本套设计文档</td></tr>
+      <tr><td>不包含</td><td>代替客户完成平台登录、扫码或风控处理；快手与小红书发布能力（界面标注暂未开放）；可选增强服务随包提供；代客户保管在线服务密钥或代付算力费用；统一的成片时长指标</td></tr>
+      <tr><td>前置条件</td><td>真实发布需客户自行完成平台登录；在线服务版由客户自备账号</td></tr>
+    </table>
+  </section>
+
+  <section class="card sec about" id="about">
+    <svg width="58" height="58" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="8" fill="#B23A2E"/><path d="M16 20h32M16 31h32M16 42h20" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round"/></svg>
+    <div class="txt">
+      <h2 style="border:0;padding:0;font-size:19px;margin:0 0 6px">附录 A　关于与品牌信息</h2>
+      <p>一念口播智能体是一套面向短视频内容生产的制作系统，支持逐章精修与全自动出片，交付成片、封面、配音、字幕与发布包。</p>
+      <p>© 2026 元乘智绘 · 保留所有权利</p>
+      <p><a href="https://product.yczh.tech/" target="_blank" rel="noopener">下载更多产品 ↗</a></p>
+    </div>
+  </section>
+
+  <section class="card sec" id="index">
+    <h2>附录 B　五份文档索引</h2>
+    <table>
+      <tr><th>编号</th><th>文档</th><th>主要用途</th></tr>
+      <tr><td>01</td><td><a href="01_技术架构设计.md">技术架构设计</a></td><td>评估部署方式、集成方式与输出规格</td></tr>
+      <tr><td>02</td><td><a href="02_UI设计规范.md">UI 设计规范</a></td><td>界面维护、品牌物料制作与视觉一致性核对</td></tr>
+      <tr><td>03</td><td><a href="03_功能架构设计.md">功能架构设计</a></td><td>功能验收、用户培训与操作手册编写</td></tr>
+      <tr><td>04</td><td><a href="04_数据架构设计.md">数据架构设计</a></td><td>数据归属、备份归档与迁移评估</td></tr>
+      <tr><td>05</td><td><a href="05_需求说明书.md">需求说明书</a></td><td>项目验收、业务对齐与交付范围确认</td></tr>
+    </table>
+  </section>
+
+  <section class="card sec" id="attach">
+    <h2>附录 C　配套附件清单（直接查看）</h2>
+    <p class="lead">全部附件已平铺在交付目录中，不打包、不压缩；下列每一项均可直接打开。总览页与分册为同一套文件，界面截图即第 9 章所展示的原图。</p>
+    <p class="attach-sub">五份配套分册（5 项）</p>
+    <div class="attach-grid" id="attachDocs"></div>
+    <p class="attach-sub">真实运行界面截图（18 项）</p>
+    <div class="attach-grid" id="attachPics"></div>
+    <p class="attach-note">目录内另含本页 index.html；附件之间互不依赖，单独复制任一文件亦可使用。</p>
+  </section>
+
+  <footer>
+    <span>一念口播智能体 · 业务交付文档集 V1.0 · 2026-12-02</span>
+    <span>© 2026 元乘智绘 · 保留所有权利　|　<a href="https://product.yczh.tech/" target="_blank" rel="noopener">下载更多产品 ↗</a></span>
+  </footer>
+</main>
+
+<div id="lb"><img src="" alt="放大查看"></div>
+
+<script>
+  var themes=[
+    ["纸白（默认）",["#F6F3EC","#FFFDF8","#211F1C","#B23A2E","#E9E3D7"]],
+    ["墨夜",["#161513","#1E1C19","#F2EEE5","#D9694F","#0A0908"]],
+    ["竹青",["#EDF1EC","#FBFDFA","#22302A","#3E6356","#DBE4DC"]],
+    ["深空蓝",["#0D1424","#111C31","#E9F1FF","#3B9EFF","#070B14"]],
+    ["浅色专业工具",["#F4F7FB","#FFFFFF","#16233B","#2563EB","#E4EBF5"]],
+    ["品牌化商务",["#0E1317","#182128","#F2EEE5","#C8A45C","#0B1014"]]
+  ];
+  var names=["页面底色","卡片面","主文字","强调色","下沉面"];
+  document.getElementById("swatches").innerHTML=themes.map(function(t){
+    return '<div class="swatch"><div class="bar">'+t[1].map(function(c){return '<i style="background:'+c+'"></i>'}).join('')+'</div>'+
+      '<div class="txt"><b>'+t[0]+'</b>'+t[1].map(function(c,i){return names[i]+' <code>'+c+'</code>'}).join('　')+'</div></div>';
+  }).join('');
+
+  var shots=[
+    ["00_入参_抖音链接.png","01 章 · 链接录入"],["01_提取文案_结果界面.png","01 章 · 提取文案结果"],
+    ["02_开始改写_结果界面.png","01 章 · 改写结果"],["03_生成标题话题_结果界面.png","02 章 · 标题话题结果"],
+    ["04_入参_选择音色.png","03 章 · 选择音色"],["05_生成音频_结果界面.png","03 章 · 配音结果"],
+    ["06_生成口播视频_结果界面.png","03 章 · 口播画面结果"],["07_入参_剪辑模板2.png","04 章 · 剪辑模板选择"],
+    ["08_生成字幕_结果界面.png","04 章 · 字幕生成结果"],["09_开始剪辑_结果界面.png","04 章 · 剪辑结果"],
+    ["09b_成品预览_播放器.png","04 章 · 成片预览"],["10_入参_封面模板与文字.png","05 章 · 封面模板与文字"],
+    ["10b_入参_封面自定义四字.png","05 章 · 自定义四字标题"],["10c_入参_封面自定义四字.png","05 章 · 换模板再次入参"],
+    ["11_生成封面_结果界面.png","05 章 · 封面结果"],["11b_生成封面_自定义四字_结果界面.png","05 章 · 自定义四字封面"],
+    ["11c_生成封面_自定义四字_结果界面.png","05 章 · 换模板重新出图"],["12_最终总览.png","全链路最终总览"]
+  ];
+  document.getElementById("shots").innerHTML=shots.map(function(s,i){
+    return '<div class="shot" data-src="screens/'+s[0]+'"><img src="screens/'+s[0]+'" alt="'+s[1]+'" loading="lazy"><div><b>'+String(i+1).padStart(2,"0")+'</b>　'+s[1]+'</div></div>';
+  }).join('');
+
+  // 配套附件：全部平铺，点击直达，不依赖压缩包
+  var attachDocs=[
+    ["01_技术架构设计.md","01　技术架构设计"],
+    ["02_UI设计规范.md","02　UI 设计规范"],
+    ["03_功能架构设计.md","03　功能架构设计"],
+    ["04_数据架构设计.md","04　数据架构设计"],
+    ["05_需求说明书.md","05　需求说明书"]
+  ];
+  document.getElementById("attachDocs").innerHTML=attachDocs.map(function(d){
+    return '<a class="attach" href="'+d[0]+'" target="_blank"><i>MD</i><span>'+d[1]+'</span><em>直接打开</em></a>';
+  }).join('');
+  document.getElementById("attachPics").innerHTML=shots.map(function(s,i){
+    return '<a class="attach" href="screens/'+s[0]+'" target="_blank"><i>PNG</i><span>'+String(i+1).padStart(2,"0")+'　'+s[1]+'</span><em>直接查看</em></a>';
+  }).join('');
+
+  var lb=document.getElementById("lb"),lbImg=lb.querySelector("img");
+  document.querySelectorAll(".shot").forEach(function(el){
+    el.addEventListener("click",function(){lbImg.src=el.getAttribute("data-src");lb.style.display="flex";});
+  });
+  lb.addEventListener("click",function(){lb.style.display="none";lbImg.src="";});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"){lb.style.display="none";lbImg.src="";}});
+
+  // 章节检索
+  var q=document.getElementById("q"),items=Array.prototype.slice.call(document.querySelectorAll("#nav li:not(.grp) a")),noHit=document.getElementById("noHit");
+  q.addEventListener("input",function(){
+    var k=q.value.trim().toLowerCase(),n=0;
+    items.forEach(function(a){
+      var hit=!k||a.textContent.toLowerCase().indexOf(k)>=0;
+      a.parentNode.style.display=hit?"":"none";
+      if(hit)n++;
+    });
+    noHit.style.display=n?"none":"block";
+  });
+
+  // 章节高亮
+  var links=Array.prototype.slice.call(document.querySelectorAll("#nav a[href^='#']"));
+  var map={};links.forEach(function(a){map[a.getAttribute("href").slice(1)]=a;});
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){
+          links.forEach(function(a){a.classList.remove("active");});
+          if(map[e.target.id])map[e.target.id].classList.add("active");
+        }
+      });
+    },{rootMargin:"-10% 0px -75% 0px"});
+    document.querySelectorAll("section[id],main[id]").forEach(function(s){io.observe(s);});
+  }
+  links.forEach(function(a){a.addEventListener("click",function(){
+    links.forEach(function(x){x.classList.remove("active");});a.classList.add("active");
+  });});
+</script>
+</body>
+</html>

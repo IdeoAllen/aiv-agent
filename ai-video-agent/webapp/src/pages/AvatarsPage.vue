@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * 数字人形象库 · 留白叙事 v1.2（ADR-0021）
- * 库内是 3 段竖屏口播视频：改为「主舞台 + 片段条」的专业资产页，
- * 左侧大播放器（取景框设备壳）+ 形象信息，右侧 3 张片段卡可切换，
- * 取代原来「9:16 缩略图平铺 + 表格」的无主次呈现。
- * 导入 / 重命名 / 删除 / 刷新能力全部保留。
+ * 数字人形象库 · 留白叙事 v1.3（ADR-0045）
+ * 库内是竖屏口播视频：主舞台 + 片段条，导入 / 重命名 / 删除 / 刷新能力全部保留。
+ * v1.3：数字人没有封面（口播片段本身即素材），一律显示视频第一帧：
+ *   片段条优先 <video> 首帧、主舞台不叠加 poster、导入时不再自动塞静态封面。
+ *   已有数据里的 cover 字段保持原样不动（不覆盖用户数据），只是前端不再读取。
  */
 import { computed, ref, watch } from 'vue';
 import { useMedia } from '../stores/media';
@@ -21,7 +21,6 @@ const preview = ref<any>(null);
 const form = ref({ name: '', videoUrl: '', kind: '免训练数字人' });
 const edit = ref({ id: '', name: '' });
 const avatars = computed(() => m.state.avatars || []);
-const covers = computed(() => m.of('avatars').filter(a => a.ext !== 'mp4'));
 const selectedId = ref('');
 watch(avatars, (list) => {
   if (!list.find(a => a.id === selectedId.value)) selectedId.value = list[0]?.id || '';
@@ -43,7 +42,7 @@ async function saveAvatar() {
   const f = form.value;
   if (!/^[\u4e00-\u9fa5A-Za-z0-9]+$/.test(f.name)) { s.say('数字人名称只能包含中文、英文和数字'); return; }
   if (!f.videoUrl) { s.say('请先选择本地视频文件'); return; }
-  await m.addAvatar(f.name, { video: f.videoUrl, cover: covers.value[avatars.value.length % Math.max(1, covers.value.length)]?.url || '' });
+  await m.addAvatar(f.name, { video: f.videoUrl, kind: f.kind });
   s.say('保存数字人成功');
   importOpen.value = false;
   form.value = { name: '', videoUrl: '', kind: '免训练数字人' };
@@ -59,7 +58,7 @@ async function del(a: any) { await m.delAvatar(a.id); s.say('删除成功'); }
 function openPreview(a: any) {
   preview.value = {
     name: a.name, url: a.video || '', ext: 'mp4', size: 0,
-    orientation: 'portrait', cover: a.cover, license: 'unverified',
+    orientation: 'portrait', cover: '', license: 'unverified',
     rel: a.video || '',
   };
 }
@@ -80,7 +79,7 @@ function onFrame(e: Event) {
       </div>
       <span class="spacer" />
       <div class="pg-acts">
-        <button class="btn primary" @click="importOpen = true">+ 导入数字人</button>
+        <button class="btn primary" data-guide="human-import" @click="importOpen = true">+ 导入数字人</button>
         <button class="btn" @click="refresh">刷新</button>
       </div>
     </header>
@@ -93,14 +92,12 @@ function onFrame(e: Event) {
         <div class="av-cap"><span class="own-bar" /><b>主舞台</b>
           <span class="spacer" /><span class="av-cap-n">片段 {{ String(curIndex + 1).padStart(2, '0') }} / {{ String(avatars.length).padStart(2, '0') }}</span></div>
         <div class="av-stage">
-          <MediaPlayer v-if="cur?.video" :key="cur.video" :src="cur.video" :poster="cur.cover || undefined"
-                       device :label="cur.name" />
+          <MediaPlayer v-if="cur?.video" :key="cur.video" :src="cur.video" />
           <div v-else class="av-novideo">这段形象还没有关联视频</div>
         </div>
         <div v-if="cur" class="av-info">
           <div class="av-info-row"><span>名称</span><b>{{ cur.name }}</b></div>
           <div class="av-info-row"><span>类型</span><b>{{ cur.kind || '免训练数字人' }}</b></div>
-          <div class="av-info-row"><span>封面</span><b>{{ cur.cover ? '已设置' : '暂无' }}</b></div>
           <div class="av-info-row"><span>视频</span><b :class="cur.video ? 'ok' : 'bad'">{{ cur.video ? '已关联 · 可预览' : '未关联' }}</b></div>
           <div class="av-info-ops">
             <button class="btn sm" :disabled="!cur.video" @click="openPreview(cur)">独立预览</button>
@@ -118,8 +115,8 @@ function onFrame(e: Event) {
           <div v-for="(a, i) in avatars" :key="a.id" class="av-seg" :class="{ on: a.id === selectedId }"
                @click="selectedId = a.id">
             <div class="av-seg-shot">
-              <img v-if="a.cover" :src="a.cover" :alt="a.name" loading="lazy" />
-              <video v-else-if="frameUrl(a)" :src="frameUrl(a)" preload="metadata" muted playsinline @loadedmetadata="onFrame" />
+              <video v-if="frameUrl(a)" :src="frameUrl(a)" preload="metadata" muted playsinline
+                     @loadedmetadata="onFrame" @loadeddata="onFrame" />
               <div v-else class="av-seg-ph">🧑</div>
               <span class="av-seg-num">{{ String(i + 1).padStart(2, '0') }}</span>
               <span class="av-seg-play" title="独立预览" @click.stop="openPreview(a)">
@@ -136,7 +133,7 @@ function onFrame(e: Event) {
             </div>
           </div>
         </div>
-        <p class="av-tip">竖屏 9:16 口播素材；主舞台使用取景框预览，空格播放 / 暂停，f 全屏。</p>
+        <p class="av-tip">竖屏 9:16 口播素材；片段与主舞台一律显示视频第一帧，按真实比例预览，空格播放 / 暂停，f 全屏。</p>
       </aside>
     </div>
 
@@ -146,7 +143,7 @@ function onFrame(e: Event) {
     <div v-if="importOpen" class="u-mask" @click.self="importOpen = false">
       <div class="u-modal">
         <div class="u-modal-h"><h3>数字人导入</h3><button @click="importOpen = false">×</button></div>
-        <div class="u-modal-b">
+        <div class="u-modal-b" data-guide="human-form">
           <div class="u-field"><label>数字人名称</label><input v-model="form.name" class="u-inp" type="text" placeholder="中文、英文和数字" /></div>
           <div class="u-field"><label>形象类型</label><select v-model="form.kind" class="u-inp"><option>免训练数字人</option><option>训练数字人</option></select></div>
           <div class="u-sec">上传视频</div>
@@ -156,10 +153,10 @@ function onFrame(e: Event) {
             <span class="u-badge" :class="form.videoUrl ? 'ok' : ''">{{ form.videoUrl ? '已导入' : '未选择' }}</span>
           </div>
           <div v-if="form.videoUrl" class="av-import-preview">
-            <MediaPlayer :src="form.videoUrl" device label="导入预览" />
+            <MediaPlayer :src="form.videoUrl" />
           </div>
         </div>
-        <div class="u-modal-f"><button class="btn" @click="importOpen = false">取消</button><button class="btn primary" @click="saveAvatar">保存数字人</button></div>
+        <div class="u-modal-f"><button class="btn" @click="importOpen = false">取消</button><button class="btn primary" data-guide="human-save" @click="saveAvatar">保存数字人</button></div>
       </div>
     </div>
 
@@ -210,7 +207,7 @@ function onFrame(e: Event) {
 .av-seg:hover{border-color:var(--rule2);background:var(--panel2)}
 .av-seg.on{border-color:var(--seal);box-shadow:inset 0 0 0 1px var(--seal)}
 .av-seg-shot{position:relative;aspect-ratio:9/16;background:var(--stage);border-radius:2px;overflow:hidden}
-.av-seg-shot img,.av-seg-shot video{width:100%;height:100%;object-fit:cover;display:block}
+.av-seg-shot video{width:100%;height:100%;object-fit:contain;display:block}
 .av-seg-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:22px}
 .av-seg-num{position:absolute;left:4px;top:4px;font-family:var(--num);font-size:10px;color:#F2EEE5;
   background:rgba(20,19,17,.75);padding:1px 5px;border-radius:1px}

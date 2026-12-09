@@ -7,6 +7,7 @@ example profile 短路：调度器在 mode=example 时跳过预检与缓存。
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import Any, Callable, Dict
 
@@ -72,6 +73,22 @@ def execute(*, ctx: Dict[str, Any], stage: str, project_id: str,
         emit(state="generating", percent=round(i / steps * 100, 1))
 
     files, payload = placeholder_artifacts(stage)
+    # ADR-0084：示意素材原在 data/examples/ 下，scheduler::_artifact_url() 判定
+    # 不在 ARTIFACTS_DIR → video_url/audio_url/cover_url 恒为空串 → 前端
+    # 「口播视频预览」回落显示素材库参考视频，观感即「数字人没动、还是参考视频」。
+    # 把示意素材复制进本项目 artifacts/{project_id}/{stage}/ 后走既有 /artifacts
+    # 静态链路：零新增路由/接口，产物仍标注「本地示意素材、非模型生成结果」。
+    art = Path(ctx.get("artifacts_dir") or "")
+    if str(art):
+        art.mkdir(parents=True, exist_ok=True)
+        copied: Dict[str, Any] = {}
+        for k, v in files.items():
+            src = Path(v)
+            if src.is_file():
+                dst = art / src.name
+                shutil.copy2(src, dst)
+                copied[k] = str(dst)
+        files = copied
     return {"files": files, "metadata": {"stage": stage, "disclaimer": DISCLAIMER,
                                          "example": True}, "payload": payload}
 

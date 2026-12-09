@@ -25,7 +25,9 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PKG = ROOT / "工程底座" / "发行包" / "爆款口播智能体"
+PKG = ROOT / "工程底座" / "发行包" / "一念口播智能体"
+if not PKG.exists():
+    PKG = ROOT / "工程底座" / "发行包" / "爆款口播智能体"  # ADR-0085 兼容存量旧名包
 SERVER = PKG / "server"
 ARK = "https://ark.cn-beijing.volces.com/api/v3"
 MODEL = "doubao-seed-2-0-mini-260428"
@@ -146,7 +148,7 @@ def main() -> int:
     print("明文 Key 未落盘、未入库；百炼 Key 保留作兜底。")
     print()
     print("注意：若 8765 服务是本改动前启动的旧进程，仍加载旧模块（百炼在前），")
-    print("      光写入 Key 不会自动切过去。请关闭窗口后重新双击 叙影.exe，")
+    print("      光写入 Key 不会自动切过去。请关闭窗口后重新双击 一念口播智能体.exe（存量旧名包为 叙影.exe），")
     print("      或重启后端，新进程才会按「火山优先」解析。重启后用 --status 复核。")
     return 0
 

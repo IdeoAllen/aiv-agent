@@ -3,14 +3,14 @@
  * 应用骨架 · ADR-0019 / ADR-0020 / ADR-0022。
  *
  * 信息架构：保留竖向五步流程树 + 顶部品牌条 + 底部状态栏的密度，
- * 让五章推进、当前位置、真实阶段状态一眼可见。
+ * 让六章推进、当前位置、真实阶段状态一眼可见。
  * 视觉语言由 data-theme 决定：留白叙事系（纸白 / 墨夜 / 竹青）为纸墨朱砂、
  * 细线、衬线编号、近直角；经典工具台系（深空蓝 / 浅色专业工具 / 品牌化商务）
  * 为渐变、大圆角与无衬线。
  * 两套界面语言共 6 主题，由 session 切换，换肤不动接口。
  * 路由语义、8-stage 分组、调度器、控件链路一律不变；章节名集中在 brand.ts。
  */
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSession } from '../stores/session';
 import { useJobs } from '../stores/jobs';
@@ -23,11 +23,12 @@ const router = useRouter();
 const s = useSession();
 const jobs = useJobs();
 
-const NAV = [
+/** ADR-0113：引导锚点挂在真实导航控件上，位置由 getBoundingClientRect 实时跟踪。 */
+const NAV: { path: string; title: string; guide?: string }[] = [
   { path: '/', title: '工作台' },
   { path: '/assets', title: '素材' },
-  { path: '/voices', title: '声音' },
-  { path: '/avatars', title: '形象' },
+  { path: '/voices', title: '声音', guide: 'voice-menu' },
+  { path: '/avatars', title: '形象', guide: 'human-menu' },
   { path: '/models', title: '模型' },
   { path: '/history', title: '记录' },
   { path: '/settings', title: '设置' },
@@ -56,8 +57,9 @@ function chapterState(i: number): string {
   const stages = CHAPTERS[i].stages as readonly string[];
   const st = stages.map(x => jobs.stateOf(x));
   if (st.some(x => x === 'failed')) return '需检查';
-  if (st.some(x => x === 'generating' || x === 'queued')) return '进行中';
   if (st.every(x => x === 'succeeded')) return '已完成';
+  // ADR-0064：已有产物但未全部完成 → 4.0 status.current「进行中」，不再误报「待处理」
+  if (st.some(x => x === 'succeeded' || x === 'generating' || x === 'queued')) return '进行中';
   return '待处理';
 }
 function stepClass(i: number) {
@@ -70,6 +72,24 @@ function goStep(i: number) {
   if (id) router.push(`/project/${id}/step/${i}`);
   else { router.push('/'); s.say('请先新建项目，再进入制作流程'); }
 }
+/** ADR-0104「多个地方跳出去回不来」：进入项目时记住最近的项目路径，
+ *  从项目跳到「声音克隆 / 形象管理 / 服务配置 / 素材 / 记录 / 设置」后，
+ *  顶栏出现「← 返回项目」，一键回到原来的章节。跳转入口全部保留不删，
+ *  不新增后端字段 / 表，仅用会话级缓存记住来路。 */
+const LAST_PROJECT_KEY = 'aiv-last-project';
+const lastProject = ref<string>((() => {
+  try { return sessionStorage.getItem(LAST_PROJECT_KEY) || ''; } catch { return ''; }
+})());
+watch(() => route.fullPath, (p) => {
+  if (/^\/project\/[^/]+\/step\/\d+/.test(p)) {
+    lastProject.value = p;
+    try { sessionStorage.setItem(LAST_PROJECT_KEY, p); } catch { /* 隐私模式忽略 */ }
+  }
+}, { immediate: true });
+const backProject = computed(() =>
+  (!inProject.value && lastProject.value) ? lastProject.value : '');
+function goBackProject() { if (backProject.value) router.push(backProject.value); }
+
 const themeName = computed(() => THEMES.find(t => t.id === s.theme)?.name ?? '纸白');
 </script>
 
@@ -82,11 +102,13 @@ const themeName = computed(() => THEMES.find(t => t.id === s.theme)?.name ?? '�
           <span class="brand-name">{{ BRAND.name }}</span>
           <span class="brand-latin">{{ BRAND.latin }}</span>
         </a>
+        <!-- ADR-0104：从项目跳去管理页后一键回到原来的章节（跳转入口全部保留） -->
+        <button v-if="backProject" class="back-btn" @click="goBackProject">← 返回项目</button>
         <span class="shell-tag"><i />本地工作台</span>
 
         <nav class="mainnav">
           <a v-for="it in NAV" :key="it.path" :class="{ on: isOn(it) }"
-             @click="router.push(it.path)">{{ it.title }}</a>
+             :data-guide="it.guide || null" @click="router.push(it.path)">{{ it.title }}</a>
         </nav>
         <select class="nav-select" :value="navValue" @change="navSelect">
           <option v-for="it in NAV" :key="it.path" :value="it.path">{{ it.title }}</option>
@@ -166,6 +188,10 @@ const themeName = computed(() => THEMES.find(t => t.id === s.theme)?.name ?? '�
   border:1px solid var(--rule2);border-radius:2px;font-size:10.5px;letter-spacing:.08em;color:var(--ink3);
 }
 .shell-tag i{width:5px;height:5px;background:var(--seal);border-radius:1px}
+/* ADR-0104：跳去管理页后回到原项目章节的闭环按钮 */
+.back-btn{flex:none;font-size:11.5px;color:var(--seal);border:1px solid var(--seal-line);
+  background:var(--seal-soft);padding:4px 10px;border-radius:2px;white-space:nowrap;transition:.18s ease}
+.back-btn:hover{background:var(--seal);color:var(--solid-tx)}
 .mainnav{display:flex;gap:20px;margin-left:12px}
 .mainnav a{font-size:13px;color:var(--ink3);cursor:pointer;padding:6px 0;border-bottom:2px solid transparent;transition:color .18s ease}
 .mainnav a:hover{color:var(--tx)}
@@ -220,7 +246,12 @@ const themeName = computed(() => THEMES.find(t => t.id === s.theme)?.name ?? '�
   padding:28px 30px 40px;display:flex;flex-direction:column;gap:var(--gap);
   animation:canvas-in .18s ease both;
 }
-@keyframes canvas-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+/* ADR-0096：入场动画只用透明度。此前 keyframes 结尾 transform:translateY(0)
+   配合 fill-mode:both 会常驻一个「单位矩阵 transform」，使 .canvas 成为
+   position:fixed 的包含块——所有 .u-mask 弹层相对画布定位，画布一滚动
+   弹窗就跑到视口上方/被裁（成哥反馈图③「弹窗显示不全或在上部遮挡」）。
+   去掉 transform 后 fixed 重新相对视口，交互不再错位。 */
+@keyframes canvas-in{from{opacity:0}to{opacity:1}}
 
 /* 底部状态栏 */
 .footline{
@@ -247,7 +278,7 @@ const themeName = computed(() => THEMES.find(t => t.id === s.theme)?.name ?? '�
   .footline{padding:8px 18px}
 }
 @media (max-width:620px){
-  .wb{padding:5px}
+  .wb{padding:5px 5px max(5px, env(safe-area-inset-bottom))}
   .app-shell{border-radius:5px}
   .topbar{gap:10px;padding:0 12px}
   .status,.account{display:none}

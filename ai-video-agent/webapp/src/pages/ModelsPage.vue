@@ -1,13 +1,88 @@
 <script setup lang="ts">
-/** 服务与模型配置 · 双列条目：每卡标题 + 一行说明 + 控件 + 状态，自动保存 */
-import { ref } from 'vue';
+/** 服务与模型配置 · 按「云端版 / 本地版」两大版本方向分层
+ *  一级 = 版本方向（只读真值，取自 /api/models/capability 的 editions）
+ *  二级 = 服务分组（复刻 4.0 三段网格 config-grid--top / --services / --bottom）
+ *  三级 = 6 张配置卡（4.0 原文、控件、文案逐字不动）
+ *  四级 = 卡内「系统自带(本地) / 云 API」选择（4.0 原生设计）
+ *  ADR-0045 条件渲染、ADR-0056 单一下拉、自动保存逻辑均保持不变。 */
+import { computed, onMounted, ref } from 'vue';
 import { useMedia } from '../stores/media';
 import { useSession } from '../stores/session';
+import { get } from '../api/http';
 
 const m = useMedia();
 const s = useSession();
 const c = m.state.config;
 const saving = ref(false);
+
+/** 只读模型真值：仅 GET，不发写请求、不落明文 Key。拿不到就不渲染方向层数值。 */
+const cap = ref<any>(null);
+const llm = ref<any>(null);
+onMounted(async () => {
+  try { cap.value = await get<any>('/api/models/capability'); } catch { /* 服务未连接时留空 */ }
+  try { llm.value = await get<any>('/api/models/llm-status'); } catch { /* 同上 */ }
+});
+
+/** 方向层 = editions 真值的摘要展示，每个字段都能在 capability.json 找到出处。 */
+const dirs = computed(() => {
+  const e = cap.value?.editions || {};
+  const cloud = e.cloud, local = e.local;
+  if (!cloud || !local) return null;
+  const vendor = cap.value?.providers?.[cloud.primary_provider]?.name || cloud.primary_provider;
+  return {
+    cloud: {
+      name: cloud.name,
+      rows: [
+        ['算力来源', vendor + '（一家）'],
+        ['改写模型', cloud.models?.rewrite],
+        ['支持终端', (cloud.terminals || []).join(' · ')],
+        ['单条成本', '¥' + cloud.cost_per_clip_cny + ' / 条'],
+      ],
+    },
+    local: {
+      name: local.name,
+      rows: [
+        ['算力来源', '本地大模型（零联网）'],
+        ['改写模型', local.models?.rewrite],
+        ['支持终端', (local.terminals || []).join(' · ')],
+        ['单条成本', '¥' + local.cost_per_clip_cny + ' / 条'],
+      ],
+    },
+    localOnly: cloud.local_only || [],
+  };
+});
+
+/** 当前发行态：优先读后端 edition；未指定时如实回落到 profile.default（本地优先）。 */
+const editionLabel = computed(() => {
+  const ed = llm.value?.edition;
+  if (ed === 'cloud') return '当前发行态：云端版';
+  if (ed === 'local') return '当前发行态：本地版';
+  const d = cap.value?.profile?.default;
+  return d ? `当前发行态：默认（${d === 'local' ? '本地优先' : d}）· 版本由发行包注入`
+           : '当前发行态：默认 · 版本由发行包注入';
+});
+
+/** 云端链路状态：只在真的解析出 active 配置时才说「已接通」。 */
+const cloudLink = computed(() => {
+  const a = llm.value?.active;
+  if (!a?.provider) return '';
+  const name = cap.value?.providers?.[a.provider]?.name || a.provider;
+  return `云端链路已接通：${name}${a.model ? ' · ' + a.model : ''}`;
+});
+
+const localOnlyLabel = computed(() => {
+  const d = dirs.value;
+  return d && d.localOnly.length ? `剪辑 / 封面 / 发布恒本地（${d.localOnly.join(' / ')}）` : '';
+});
+
+/** 凭证按所选服务分组：系统自带不需任何 Key；阿里云 4 项；ElevenLabs 只 1 项。 */
+const showElevenLabs = computed(() => c.copy_service === 'ElevenLabs');
+const showAliyun = computed(() => c.copy_service === '阿里云');
+/** 云音色只需云 Key；本地算法才显示本地 TTS 开关。
+ *  ADR-0056：4.0 仅 voiceModelType 一个声音模型下拉（1.0/2.0/MiniMax 三档），
+ *  local_algo 后端零消费 —— 删除重复的「本地算法」下拉，字段与数据零删除。 */
+const showMiniMaxKey = computed(() => c.audio_model === 'MiniMax');
+const showLocalAudio = computed(() => c.audio_model !== 'MiniMax');
 
 async function save() {
   saving.value = true;
@@ -33,75 +108,139 @@ async function toggleVideo(kind: 'free' | 'trained') {
     <div class="u-h pg-head"><span class="bar" /><h2>服务与模型配置</h2>
       <span class="state" :class="saving ? 'run' : 'ok'">{{ saving ? '保存中…' : '配置会自动保存' }}</span></div>
 
-    <div class="cfg-grid">
-      <section class="card u-card">
-        <h3>文案生成与改写</h3>
-        <p class="u-hint">选择文案提取与改写所用的云服务。</p>
-        <div class="u-kv"><label>云服务选择</label><select v-model="c.copy_service" class="u-inp" @change="save"><option>系统自带</option><option>阿里云</option><option>ElevenLabs</option></select></div>
-        <div class="u-row2">
-          <div class="u-kv"><label>ElevenLabs Key</label><input v-model="c.elevenlabs_key" class="u-inp" type="text" @change="save" /></div>
-          <div class="u-kv"><label>APP_ID</label><input v-model="c.aliyun_app_id" class="u-inp" type="text" @change="save" /></div>
+    <!-- 一级：版本方向（只读，来自 editions 真值；无自创控件） -->
+    <section v-if="dirs" class="dir-layer">
+      <div class="dir-head"><span class="dir-cap">版本方向</span>
+        <span class="dir-sub">同一套界面与流程，打包时由发行包选择算力来源</span></div>
+      <div class="dir-grid">
+        <div class="dir-card">
+          <div class="dir-name"><span class="dir-dot cloud" />{{ dirs.cloud.name }}</div>
+          <div v-for="r in dirs.cloud.rows" :key="r[0]" class="dir-row"><label>{{ r[0] }}</label><span>{{ r[1] }}</span></div>
         </div>
-        <div class="u-row2">
-          <div class="u-kv"><label>APP_KEY</label><input v-model="c.aliyun_app_key" class="u-inp" type="text" @change="save" /></div>
-          <div class="u-kv"><label>业务空间 ID</label><input v-model="c.aliyun_workspace" class="u-inp" type="text" @change="save" /></div>
+        <div class="dir-card">
+          <div class="dir-name"><span class="dir-dot local" />{{ dirs.local.name }}</div>
+          <div v-for="r in dirs.local.rows" :key="r[0]" class="dir-row"><label>{{ r[0] }}</label><span>{{ r[1] }}</span></div>
         </div>
-        <div class="u-kv"><label>API Host</label><input v-model="c.aliyun_host" class="u-inp" type="text" @change="save" /></div>
-      </section>
+      </div>
+      <div class="dir-foot">
+        <span>{{ editionLabel }}</span>
+        <span v-if="cloudLink">{{ cloudLink }}</span>
+        <span v-if="localOnlyLabel">{{ localOnlyLabel }}</span>
+      </div>
+    </section>
 
-      <section class="card u-card">
-        <h3>标题话题生成</h3>
-        <p class="u-hint">配置标题、话题生成的服务来源。</p>
-        <div class="u-kv"><label>服务来源</label><select v-model="c.title_service" class="u-inp" @change="save"><option>系统自带</option><option>阿里云</option></select></div>
-      </section>
+    <!-- 二级：服务与模型明细（4.0 三段网格显式化） -->
+    <div class="sec-head"><span class="bar" /><h3>服务与模型明细</h3>
+      <span class="sec-sub">逐项在「系统自带（本地）」与「云 API」之间选择</span></div>
 
-      <section class="card u-card">
-        <h3>音频服务配置</h3>
-        <p class="u-hint">选择声音模型并管理本地音频服务。</p>
-        <div class="u-kv"><label>声音模型</label><select v-model="c.audio_model" class="u-inp" @change="save"><option>MiniMax</option><option>本地声音算法 V1</option><option>本地声音算法 V2</option></select></div>
-        <div class="u-kv"><label>MiniMax API_KEY</label><input v-model="c.minimax_key" class="u-inp" type="text" @change="save" /></div>
-        <div class="u-kv"><label>本地算法</label><select v-model="c.local_algo" class="u-inp" @change="save"><option>本地声音算法 V1</option><option>本地声音算法 V2</option></select></div>
-        <div class="u-kv svc">
-          <label>本地 TTS 服务</label>
-          <span class="u-badge" :class="c.tts_started ? 'ok' : 'warn'">{{ c.tts_started ? '已启动' : '未启动' }}</span>
-          <button class="btn sm" @click="c.tts_started = !c.tts_started; save()">{{ c.tts_started ? '关闭' : '启动' }}</button>
-        </div>
-      </section>
+    <div class="cfg-group">
+      <div class="cfg-cap">文案与标题服务</div>
+      <div class="cfg-grid">
+        <section class="card u-card">
+          <h3>文案生成与改写</h3>
+          <p class="u-hint">选择文案提取与改写所用的云服务。</p>
+          <div class="u-kv"><label>云服务选择</label><select v-model="c.copy_service" class="u-inp" @change="save"><option>系统自带</option><option>阿里云</option><option>ElevenLabs</option></select></div>
+          <div v-if="showElevenLabs || showAliyun" class="u-row2">
+            <div v-if="showElevenLabs" class="u-kv"><label>ElevenLabs Key</label><input v-model="c.elevenlabs_key" class="u-inp" type="text" @change="save" /></div>
+            <div v-if="showAliyun" class="u-kv"><label>APP_ID</label><input v-model="c.aliyun_app_id" class="u-inp" type="text" @change="save" /></div>
+          </div>
+          <div v-if="showAliyun" class="u-row2">
+            <div class="u-kv"><label>APP_KEY</label><input v-model="c.aliyun_app_key" class="u-inp" type="text" @change="save" /></div>
+            <div class="u-kv"><label>业务空间 ID</label><input v-model="c.aliyun_workspace" class="u-inp" type="text" @change="save" /></div>
+          </div>
+          <div v-if="showAliyun" class="u-kv"><label>API Host</label><input v-model="c.aliyun_host" class="u-inp" type="text" @change="save" /></div>
+        </section>
 
-      <section class="card u-card">
-        <h3>视频服务配置</h3>
-        <p class="u-hint">免训练与训练服务互斥启动。</p>
-        <div class="u-kv svc">
-          <label>免训练数字人</label>
-          <span class="u-badge" :class="c.video_started ? 'ok' : ''">{{ c.video_started ? '已启动' : '未启动' }}</span>
-          <button class="btn sm" @click="toggleVideo('free')">{{ c.video_started ? '关闭' : '启动' }}</button>
-        </div>
-        <div class="u-kv svc">
-          <label>训练数字人</label>
-          <span class="u-badge" :class="c.video_trained_started ? 'ok' : ''">{{ c.video_trained_started ? '已启动' : '未启动' }}</span>
-          <button class="btn sm" @click="toggleVideo('trained')">{{ c.video_trained_started ? '关闭' : '启动' }}</button>
-        </div>
-      </section>
+        <section class="card u-card">
+          <h3>标题话题生成</h3>
+          <p class="u-hint">配置标题、话题生成的服务来源。</p>
+          <div class="u-kv"><label>服务来源</label><select v-model="c.title_service" class="u-inp" @change="save"><option>系统自带</option><option>阿里云</option></select></div>
+        </section>
+      </div>
+    </div>
 
-      <section class="card u-card">
-        <h3>数字人视频服务</h3>
-        <p class="u-hint">根据显存大小调整批处理数。</p>
-        <div class="u-kv"><label>批处理数</label><input v-model.number="c.gpu_batch" class="u-inp" type="number" min="1" max="16" @change="save" /></div>
-        <div class="u-kv"><label class="u-check"><input v-model="c.quality_repair" type="checkbox" @change="save" />启用画质修复</label></div>
-      </section>
+    <div class="cfg-group">
+      <div class="cfg-cap">音视频服务</div>
+      <div class="cfg-grid">
+        <section class="card u-card">
+          <h3>音频服务配置</h3>
+          <p class="u-hint">选择声音模型并管理本地音频服务。</p>
+          <div class="u-kv"><label>声音模型</label><select v-model="c.audio_model" class="u-inp" @change="save"><option>MiniMax</option><option>本地声音算法 V1</option><option>本地声音算法 V2</option></select></div>
+          <div v-if="showMiniMaxKey" class="u-kv"><label>MiniMax API_KEY</label><input v-model="c.minimax_key" class="u-inp" type="text" @change="save" /></div>
+          <template v-if="showLocalAudio">
+            <div class="u-kv svc">
+              <label>本地 TTS 服务</label>
+              <span class="u-badge" :class="c.tts_started ? 'ok' : 'warn'">{{ c.tts_started ? '已启动' : '未启动' }}</span>
+              <button class="btn sm" @click="c.tts_started = !c.tts_started; save()">{{ c.tts_started ? '关闭' : '启动' }}</button>
+            </div>
+          </template>
+        </section>
 
-      <section class="card u-card">
-        <h3>视频剪辑配置</h3>
-        <p class="u-hint">选择 CPU 普通剪辑或 GPU 快速剪辑。</p>
-        <div class="u-kv"><label>剪辑方式</label><select v-model="c.clip_mode" class="u-inp" @change="save"><option>普通剪辑</option><option>快速剪辑</option></select></div>
-        <div class="u-kv"><label>视频质量</label><select v-model="c.clip_quality" class="u-inp" @change="save"><option>低档</option><option>中档</option><option>高档</option></select></div>
-      </section>
+        <section class="card u-card">
+          <h3>视频服务配置</h3>
+          <p class="u-hint">免训练与训练服务互斥启动。</p>
+          <div class="u-kv svc">
+            <label>免训练数字人</label>
+            <span class="u-badge" :class="c.video_started ? 'ok' : ''">{{ c.video_started ? '已启动' : '未启动' }}</span>
+            <button class="btn sm" @click="toggleVideo('free')">{{ c.video_started ? '关闭' : '启动' }}</button>
+          </div>
+          <div class="u-kv svc">
+            <label>训练数字人</label>
+            <span class="u-badge" :class="c.video_trained_started ? 'ok' : ''">{{ c.video_trained_started ? '已启动' : '未启动' }}</span>
+            <button class="btn sm" @click="toggleVideo('trained')">{{ c.video_trained_started ? '关闭' : '启动' }}</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="cfg-group">
+      <div class="cfg-cap">本地渲染与剪辑</div>
+      <div class="cfg-grid">
+        <section class="card u-card">
+          <h3>数字人视频服务</h3>
+          <p class="u-hint">根据显存大小调整批处理数。</p>
+          <div class="u-kv"><label>批处理数</label><input v-model.number="c.gpu_batch" class="u-inp" type="number" min="1" max="16" @change="save" /></div>
+          <div class="u-kv"><label class="u-check"><input v-model="c.quality_repair" type="checkbox" @change="save" />启用画质修复</label></div>
+        </section>
+
+        <section class="card u-card">
+          <h3>视频剪辑配置</h3>
+          <p class="u-hint">选择 CPU 普通剪辑或 GPU 快速剪辑。</p>
+          <div class="u-kv"><label>剪辑方式</label><select v-model="c.clip_mode" class="u-inp" @change="save"><option>普通剪辑</option><option>快速剪辑</option></select></div>
+          <div class="u-kv"><label>视频质量</label><select v-model="c.clip_quality" class="u-inp" @change="save"><option>低档</option><option>中档</option><option>高档</option></select></div>
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
 .pg-head h2{font-size:19px}
+
+/* 一级：版本方向 */
+.dir-layer{margin:0 0 20px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.dir-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dir-cap{font-size:13px;font-weight:600;color:var(--tx)}
+.dir-sub{font-size:12px;color:var(--tx2)}
+.dir-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.dir-card{border:1px solid var(--line);border-radius:var(--radius2);background:var(--sheet);padding:11px 14px;min-width:0}
+.dir-name{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--tx);margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.dir-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dir-dot.cloud{background:var(--seal)}
+.dir-dot.local{background:var(--ok)}
+.dir-row{display:flex;align-items:baseline;gap:10px;font-size:12.5px;line-height:1.9;min-width:0}
+.dir-row label{width:64px;flex:none;color:var(--tx2)}
+.dir-row span{color:var(--tx);min-width:0;word-break:break-word}
+.dir-foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--tx2)}
+.dir-foot span:first-child{color:var(--tx)}
+
+/* 二级：服务明细 */
+.sec-head{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.sec-head h3{font-size:14px;font-weight:600;margin:0;color:var(--tx)}
+.sec-head .bar{width:14px;height:2px;background:var(--seal);flex:none}
+.sec-sub{font-size:12px;color:var(--tx2)}
+.cfg-group{margin-bottom:18px}
+.cfg-cap{font-size:12px;color:var(--tx2);margin:0 0 9px;padding-left:9px;border-left:2px solid var(--line2)}
 .cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:start}
 .cfg-grid .u-card h3{font-size:14px;font-weight:500;margin:0 0 4px}
 .cfg-grid .u-card .u-hint{margin:0 0 14px}
@@ -109,4 +248,5 @@ async function toggleVideo(kind: 'free' | 'trained') {
 .cfg-grid .u-kv.svc{display:flex;flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}
 .cfg-grid .u-kv.svc>label:first-child{min-width:100px}
 @media (max-width:1000px){.cfg-grid{grid-template-columns:1fr}}
+@media (max-width:720px){.dir-grid{grid-template-columns:1fr}.dir-row label{width:60px}}
 </style>

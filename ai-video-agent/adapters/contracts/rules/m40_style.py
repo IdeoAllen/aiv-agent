@@ -72,7 +72,12 @@ def ass_style_from_ui(ui: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         "shadow": max(_num(ui.get("shadowX"), 0, 0, 20),
                       _num(ui.get("shadowY"), 0, 0, 20)),
         "alignment": UI_ALIGN.get(str(ui.get("align") or "居中"), 2),
-        "margin_v": _num(ui.get("margin"), 180, 0, 600),
+        # ADR-0096：界面「字幕左右边距」此前误映射为 margin_v（垂直），
+        # 导致「左右边距 40」把字幕顶到距底 40px、与所见设定不一致。
+        # 改为 MarginL/MarginR；垂直 MarginV 固定 180（与 DEFAULT_STYLE_LINE
+        # 同口径，成片字幕默认仍距底 180px）。
+        "margin_lr": _num(ui.get("margin"), 60, 0, 600),
+        "margin_v": 180,
         "source": "ui/style",
     }
 
@@ -125,6 +130,7 @@ def ass_style(rel: str) -> Optional[Dict[str, Any]]:
         "outline": max(0, round(bord)),
         "shadow": int(info.get("Shadow") or 0),
         "alignment": ALIGN.get(str(info.get("Alignment") or "BottomCenter"), 2),
+        "margin_lr": 60,
         "margin_v": 180,
         "source": "compat/" + (rel or "subtitle.json"),
     }
@@ -134,5 +140,6 @@ def style_line(s: Dict[str, Any]) -> str:
     return (
         "Style: Default,{fontname},{fontsize},{primary},&H000000FF,"
         "{outline_colour},{back},{bold},0,0,0,100,100,0,0,"
-        "{border_style},{outline},{shadow},{alignment},60,60,{margin_v},1"
+        "{border_style},{outline},{shadow},{alignment},"
+        "{margin_lr},{margin_lr},{margin_v},1"
     ).format(**s)

@@ -1,0 +1,123 @@
+{
+  "worker": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\发行包\\爆款口播智能体\\server\\adapters\\local\\workers\\cover_worker.py",
+  "kinds": [
+    "二字标题",
+    "四字标题",
+    "短句短标题",
+    "长句长标题"
+  ],
+  "title1": "街边糯米饭团让白领排队半小时",
+  "title2": "咸甜双拼饭团+酸梅汤赠饮",
+  "runs": [
+    {
+      "title_kind": "二字标题",
+      "ok": true,
+      "wall_sec": 0.35,
+      "worker_elapsed_sec": 0.2,
+      "title_kind_layout": {
+        "size": 250,
+        "lines": 1,
+        "y": [
+          800
+        ],
+        "x": [
+          0
+        ]
+      },
+      "reported_title_kind": "二字标题",
+      "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\_probe_0066\\out\\cover_二字标题.png",
+      "size_bytes": 877247,
+      "md5": "c929abee7ba60138",
+      "stderr_tail": ""
+    },
+    {
+      "title_kind": "四字标题",
+      "ok": true,
+      "wall_sec": 0.35,
+      "worker_elapsed_sec": 0.2,
+      "title_kind_layout": {
+        "size": 250,
+        "lines": 2,
+        "y": [
+          645,
+          944
+        ],
+        "x": [
+          -14,
+          0
+        ]
+      },
+      "reported_title_kind": "四字标题",
+      "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\_probe_0066\\out\\cover_四字标题.png",
+      "size_bytes": 864379,
+      "md5": "29888b3fc08a06c4",
+      "stderr_tail": ""
+    },
+    {
+      "title_kind": "短句短标题",
+      "ok": true,
+      "wall_sec": 0.359,
+      "worker_elapsed_sec": 0.2,
+      "title_kind_layout": {
+        "size": 130,
+        "lines": 2,
+        "y": [
+          748,
+          920
+        ],
+        "x": [
+          -14,
+          0
+        ]
+      },
+      "reported_title_kind": "短句短标题",
+      "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\_probe_0066\\out\\cover_短句短标题.png",
+      "size_bytes": 905763,
+      "md5": "320528c2ffd5d05c",
+      "stderr_tail": ""
+    },
+    {
+      "title_kind": "长句长标题",
+      "ok": true,
+      "wall_sec": 0.354,
+      "worker_elapsed_sec": 0.2,
+      "title_kind_layout": {
+        "size": 115,
+        "lines": 2,
+        "y": [
+          748,
+          896
+        ],
+        "x": [
+          -14,
+          0
+        ]
+      },
+      "reported_title_kind": "长句长标题",
+      "png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\_probe_0066\\out\\cover_长句长标题.png",
+      "size_bytes": 911798,
+      "md5": "fe94a8cdcf68425a",
+      "stderr_tail": ""
+    }
+  ],
+  "checks": {
+    "all_4_generated": true,
+    "all_4_md5_distinct": true,
+    "all_4_layouts_distinct": true,
+    "reported_kinds_match": true,
+    "min_pairwise_rms_gt_3": true,
+    "max_wall_le_1s": true,
+    "PASS_ALL": true
+  },
+  "pixel_rms": {
+    "二字标题_vs_四字标题": 46.25,
+    "二字标题_vs_短句短标题": 36.78,
+    "二字标题_vs_长句长标题": 37.25,
+    "四字标题_vs_短句短标题": 46.58,
+    "四字标题_vs_长句长标题": 48.85,
+    "短句短标题_vs_长句长标题": 34.86
+  },
+  "compare_png": "C:\\Users\\43594\\Desktop\\5.产品\\5.8爆款口播智能体\\工程底座\\_probe_0066\\out\\four_covers_compare.png",
+  "internal_baseline_sec": 0.36,
+  "max_wall_sec": 0.359
+}

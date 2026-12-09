@@ -73,6 +73,31 @@ def run(ctx: dict) -> Artifacts:
     srt, txt = out / "asr.srt", out / "asr.txt"
     params = ctx.get("params") or {}
 
+    # ⓪ ADR-0090：Step4「生成字幕」= 4.0 getSrt(audio_file)，用的是本项目
+    # 配音 wav。零配置客户包不随 4.0 兼容引擎 / faster-whisper 权重，
+    # 用「TTS 同一份配音文本 + 音频真实时长」规则对齐产出 SRT。
+    # 如实标注 degraded，不冒充语音识别结果；不回写 source_text，
+    # 避免把配音文本当成 Step1 提取的原文案。
+    if params.get("subtitle_mode") == "generate":
+        from .editor import align_srt, audio_duration
+        spoken = str(params.get("spoken_text") or "").strip()
+        dur = audio_duration(audio)
+        if spoken and dur > 0 and align_srt(spoken, dur, str(srt)):
+            txt.write_text(spoken, encoding="utf-8")
+            return Artifacts(
+                job_id=job_id, profile_source="local", provider=None,
+                files=Files(srt=str(srt)),
+                metadata=Metadata(stage=stage, duration=dur,
+                                  sample_rate=16000, created_at=_now()),
+                payload={
+                    "language": params.get("language", "zh"),
+                    "engine": "local/rule-aligned（配音文本+音频时长对齐）",
+                    "engine_source": "local", "network": False,
+                    "degraded": True,
+                    "degraded_reason": "零配置客户包无 ASR 引擎，按配音文本规则对齐生成字幕",
+                    "srt_status": "ok", "real": True,
+                    "text_file": str(txt), "duration": dur})
+
     # ① 兼容引擎增强（ADR-0009 首选）：兼容引擎 本地服务的 ASR + 带时间轴字幕。
     #    与 tts/avatar 一致：参考实现后端不在时自动拉起（need_engines=False，
     #    ASR 不需要等 TTS/数字人引擎加载）。

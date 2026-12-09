@@ -1,8 +1,13 @@
 <script setup lang="ts">
 /**
- * 专业媒体预览弹窗 · 留白叙事 v1.2
+ * 专业媒体预览弹窗 · 留白叙事 v1.4
  * 左：影院播放舞台（复用 MediaPlayer）；右：文件信息面板（含授权状态）。
  * 取代原来「黑块 + 原生 controls」的粗放预览，统一素材页 / 形象页 / 成片预览口径。
+ * v1.4（ADR-0077）：预览舞台也按素材本身真实宽高比显示、不裁切、不留假黑框。
+ * 图片 @load 读 naturalWidth/naturalHeight 设 aspect-ratio（复刻 4.0
+ * handleImageLoad / updatePreviewOrientation），竖屏素材收窄弹窗让画面贴合舞台，
+ * 横屏按宽度撑满；视频沿用 MediaPlayer 由 videoWidth/videoHeight 探测的真实比例；
+ * 文件信息里的「方向」改为素材真值，不再写死 16:9 / 9:16 或标「待检测」。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import MediaPlayer from './MediaPlayer.vue';
@@ -26,10 +31,31 @@ const sizeText = computed(() => {
 });
 const realPortrait = ref<boolean | null>(null);
 function onPortrait(v: boolean) { realPortrait.value = v; }
-const portrait = computed(() => realPortrait.value ?? props.asset?.orientation === 'portrait');
-const orientText = computed(() => realPortrait.value === null
-  ? (props.asset?.orientation === 'portrait' ? '竖屏 9:16' : '横屏 16:9（待检测）')
-  : (realPortrait.value ? '竖屏 9:16' : '横屏 16:9'));
+
+/** 4.0 handleImageLoad：图片真实宽高 → 画面比例 + 方向真值。 */
+const imgW = ref(0);
+const imgH = ref(0);
+function onImgLoad(e: Event) {
+  const im = e.target as HTMLImageElement;
+  imgW.value = im.naturalWidth;
+  imgH.value = im.naturalHeight;
+}
+const imgStyle = computed(() => imgW.value && imgH.value
+  ? { aspectRatio: `${imgW.value} / ${imgH.value}` } : {});
+/** 竖屏时收窄弹窗，让舞台宽度贴合竖画面，避免宽舞台两侧留大片黑边。 */
+const stagePortrait = computed(() => {
+  if (isImg.value) return imgW.value > 0 && imgH.value > imgW.value;
+  if (isVid.value) return realPortrait.value === true;
+  return false;
+});
+const orientText = computed(() => {
+  if (isAud.value) return '音频 · 无画面比例';
+  if (isImg.value && imgW.value && imgH.value)
+    return `${stagePortrait.value ? '竖屏' : '横屏'} · ${imgW.value} × ${imgH.value}`;
+  if (isVid.value && realPortrait.value !== null)
+    return `${realPortrait.value ? '竖屏' : '横屏'} · 按视频真实比例`;
+  return props.asset?.orientation === 'portrait' ? '竖屏 9:16' : '横屏 16:9';
+});
 const licenseText = computed(() => {
   const l = props.asset?.license;
   if (l === 'self-owned') return '自有素材 · 可随包';
@@ -46,7 +72,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
 <template>
   <div class="pv-mask" @click.self="close">
-    <div class="pv" role="dialog" aria-modal="true">
+    <div class="pv" :class="{ 'pv-port': stagePortrait }" role="dialog" aria-modal="true">
       <header class="pv-h">
         <span class="pv-kind">{{ kindText }}</span>
         <h3>{{ name }}</h3>
@@ -56,9 +82,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
       <div class="pv-b">
         <div class="pv-stage">
           <MediaPlayer v-if="isVid" :src="url" :poster="asset.cover || undefined"
-                       :device="portrait" :label="name" @portrait="onPortrait" />
+                       @portrait="onPortrait" />
           <MediaPlayer v-else-if="isAud" kind="audio" :src="url" :label="name" />
-          <img v-else-if="isImg" :src="url" :alt="name" />
+          <img v-else-if="isImg" :src="url" :alt="name" :style="imgStyle" @load="onImgLoad" />
           <div v-else class="pv-file">
             <span class="pv-file-ext">{{ ext.toUpperCase() }}</span>
             <span>{{ sizeText }}</span>
@@ -98,6 +124,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .pv{width:min(1060px,100%);max-height:88vh;display:flex;flex-direction:column;
   background:var(--sheet);border:1px solid var(--shell-line);border-radius:6px;
   box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;animation:pv-rise .2s ease both}
+/* ADR-0077：竖屏素材收窄弹窗，画面按真实比例贴合舞台，不留两侧假黑边 */
+.pv-port{width:min(640px,100%)}
 @keyframes pv-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .pv-h{flex:none;display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--rule)}
 .pv-kind{flex:none;font-size:10.5px;letter-spacing:.1em;padding:2px 9px;
@@ -107,9 +135,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .pv-x:hover{color:var(--seal)}
 
 .pv-b{flex:1;min-height:0;display:grid;grid-template-columns:1fr 248px}
-.pv-stage{min-width:0;min-height:340px;background:var(--stage);display:flex;align-items:stretch;justify-content:center;padding:0}
-.pv-stage :deep(.mp){flex:1;border:0;border-radius:0}
-.pv-stage>img{width:100%;height:100%;max-height:66vh;object-fit:contain;display:block}
+/* v1.3：舞台由画面真实比例撑开，不再 min-height:340px 固定高框 */
+.pv-stage{min-width:0;min-height:0;background:var(--stage);display:flex;align-items:center;justify-content:center;padding:0;overflow:auto}
+.pv-stage :deep(.mp){flex:none;border:0;border-radius:0;max-width:100%}
+/* v1.4：图片按 naturalWidth/naturalHeight 的真实比例撑满舞台宽度，
+   aspect-ratio 由 JS 内联设置；不裁切、不拉伸、四周不留假边。 */
+.pv-stage>img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
 .pv-file{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--stage-tx);opacity:.8}
 .pv-file-ext{font-family:var(--num);font-size:34px;letter-spacing:.1em}
 
@@ -134,7 +165,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 @media (max-width:820px){
   .pv-b{grid-template-columns:1fr}
   .pv-meta{border-left:0;border-top:1px solid var(--rule)}
-  .pv-stage{min-height:260px}
   .pv-hint{display:none}
 }
 </style>

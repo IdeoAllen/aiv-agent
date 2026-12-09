@@ -1,0 +1,20 @@
+{
+  "id": "sys-4",
+  "kind": "clip",
+  "name": "剪辑模板4",
+  "label": "模板3",
+  "desc": "字幕 + 顶部标题 + 背景音乐 · 居中",
+  "enabled": true,
+  "visible": true,
+  "order": 4,
+  "preset": true,
+  "previewUrl": "/media/clip_template_previews/sys-4.mp4",
+  "params": {
+    "anim": "居中",
+    "quality": "中档",
+    "subtitleOn": true,
+    "showTitle": true,
+    "pip": false,
+    "bgm": true
+  }
+}

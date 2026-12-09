@@ -7,22 +7,23 @@
  * ADR-0022：外观扩展为「两套界面语言 / 6 个主题 / 1 个底座」。
  * 经典工具台系（deep/light/brand）与留白叙事系（paper/ink/sage）并列，
  * 只切换 data-theme，不改任何组件、路由、调度器与接口。
+ * ADR-0053：五章顺序按复刻对象逐帧对齐，只改分组不改 8-stage 契约。
  */
 export const BRAND = {
   /** 产品名（中文） */
-  name: '叙影',
+  name: '一念',
   /** 拉丁标识，用于极窄场景与文档 */
-  latin: 'XUYING',
+  latin: 'YINIAN',
   /** 一句话主张 */
   tagline: '把想法，讲成一条片子',
   /** 关于页 / 设置页的产品全称 */
-  fullName: '叙影 · 本地视频工作台',
+  fullName: '一念口播智能体 · 本地视频工作台',
   /** 浏览器标题 */
-  documentTitle: '叙影 · 视频工作台',
+  documentTitle: '一念口播智能体 · 视频工作台',
   /** 登录页主视觉标题（两行） */
   heroLines: ['从一段想法', '到一条成片'],
   /** 登录页副说明 */
-  heroNote: '立意 · 命题 · 成声 · 成片 · 发布\n五章推进，本机优先，离线可出片',
+  heroNote: '文案仿写 · 标题话题 · 音频视频 · 剪辑 · 封面 · 发布\n六步推进，本机优先，离线可出片',
   /** 登录页页脚 */
   heroFoot: '留白，是为了让内容成为主角',
   /** logo 资源（相对站点根） */
@@ -30,20 +31,22 @@ export const BRAND = {
   favicon: '/brand/favicon.svg',
 } as const;
 
-/** 五章（原参考软件菜单名已全部替换；8-stage 分组不变）。 */
+/** 六章（ADR-0062 按产品定义拆章；4.0 的「文案仿写」含标题话题，此处拆为独立第②章；
+ *  8-stage 契约与顺序不变，此处仅 UI 分组，一处改动即全站生效）。 */
 export const CHAPTERS = [
-  { name: '立意', hint: '把素材讲成文案', stages: ['asr', 'rewrite'] },
-  { name: '命题', hint: '为片子起个名字', stages: ['title'] },
-  { name: '成声', hint: '配音与形象', stages: ['tts', 'avatar'] },
-  { name: '成片', hint: '剪辑、字幕与封面', stages: ['editor', 'cover'] },
-  { name: '发布', hint: '导出与归档', stages: ['publisher'] },
+  { name: '文案仿写', hint: '提取与改写', stages: ['asr', 'rewrite'] },
+  { name: '标题话题', hint: '标题与话题', stages: ['title'] },
+  { name: '音频视频', hint: '音色与形象', stages: ['tts', 'avatar'] },
+  { name: '视频剪辑', hint: '字幕与音乐', stages: ['editor'] },
+  { name: '设置封面', hint: '模板与文字', stages: ['cover'] },
+  { name: '发布', hint: '平台发布', stages: ['publisher'] },
 ] as const;
 
 /** 两套界面语言；每个主题归属一组，设置页据此分组渲染。 */
 export type ThemeGroup = 'classic' | 'narrative';
 export const THEME_GROUPS: { id: ThemeGroup; name: string; note: string }[] = [
   { id: 'classic', name: '4.0 经典', note: '深空蓝渐变与工具质感' },
-  { id: 'narrative', name: '叙影 · 留白叙事', note: '纸墨朱砂，默认' },
+  { id: 'narrative', name: '一念 · 留白叙事', note: '纸墨朱砂，默认' },
 ];
 
 /** 6 个主题：经典工具台 3 个 + 留白叙事 3 个。 */
