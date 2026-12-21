@@ -253,6 +253,20 @@ def detect(force: bool = False, need: str = "asr") -> EngineInfo:
         "已尝试：\n  - " + "\n  - ".join(tried))
 
 
+def _vendor_abi_matches(vendor: Path) -> bool:
+    """vendor 内的编译扩展必须与当前解释器 ABI 一致才可注入。
+
+    发行包曾把 cp313 的 pydantic_core 打进 vendor，而运行时是 3.11：
+    注入后子进程 import openai 会报 `ArgsKwargs ... (unknown location)`。
+    这里按 pydantic_core 的扩展文件名判断，不匹配就退回解释器自带依赖。
+    """
+    core = vendor / "pydantic_core"
+    if not core.is_dir():
+        return True
+    tag = f"cp{sys.version_info.major}{sys.version_info.minor}"
+    return any(core.glob(f"_pydantic_core.{tag}-*"))
+
+
 def _call(worker: str, payload: Dict[str, Any], timeout: int,
           need: str = "asr") -> Dict[str, Any]:
     eng = detect(need=need)
@@ -261,6 +275,16 @@ def _call(worker: str, payload: Dict[str, Any], timeout: int,
     env = os.environ.copy()
     env["HF_HUB_OFFLINE"] = "1"          # 模型必须已在本机缓存
     env["PYTHONIOENCODING"] = "utf-8"
+    # 交付态兜底：以服务方式启动时主解释器的 user site 可能不可见，
+    # 子进程 import openai 会失败。把包内 vendor/pylibs 显式注入子进程
+    # PYTHONPATH，与启动方式无关（worker 内也有同一份兜底）。
+    _vendor = Path(__file__).resolve().parents[2] / "vendor" / "pylibs"
+    # 只有与当前解释器 ABI 匹配的 vendor 才能注入：跨版本（例如包内是 cp313、
+    # 运行时是 3.11）会把不兼容的 pydantic/pydantic_core 顶到 sys.path 前面，
+    # 导致子进程 import openai 直接失败（ArgsKwargs / unknown location）。
+    if _vendor.is_dir() and _vendor_abi_matches(_vendor):
+        _old = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = str(_vendor) + (os.pathsep + _old if _old else "")
     try:
         p = subprocess.run(cmd, capture_output=True, text=True,
                            encoding="utf-8", errors="replace",

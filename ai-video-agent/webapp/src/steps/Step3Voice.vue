@@ -18,6 +18,12 @@ import {
 } from '../api/m40';
 
 const f = useFlow();
+/** 移动端只留核心动作：选音色 → 生成音频；选形象 → 生成口播视频。
+ *  搜索、刷新、服务切换、下载/上传、声音参数等辅助项在窄屏不展示。 */
+const narrow = ref(typeof window !== 'undefined' && window.innerWidth <= 900);
+function onResize() { narrow.value = window.innerWidth <= 900; }
+onMounted(() => window.addEventListener('resize', onResize));
+onUnmounted(() => window.removeEventListener('resize', onResize));
 
 /** 4.0 home_service 页服务状态 + audio 页真实进度（ADR-0033）。 */
 const svcAudio = ref(SVC_STOPPED);
@@ -57,7 +63,6 @@ const voices = computed(() => m.state.voices || []);
 const selectedVoice = computed(() => voices.value.find(v => v.id === f.voiceId) || voices.value[0]);
 /** 4.0 selectedVoicePreviewSrc：所选音色的本地样本，选中即可试听。 */
 const voicePreviewSrc = computed(() => selectedVoice.value?.url || '');
-const previewName = computed(() => selectedVoice.value?.name || '');
 /** ADR-0106：生成结果 wav 是固定路径 …/tts/tts.wav，后端重生成只覆盖磁盘
  *  文件、URL 不变，浏览器会一直播缓存里的旧音（表现为「重新生成了还是旧
  *  声音」）。按 ADR-0096 封面「同 URL 显旧图」的同款口径给播放源加版本
@@ -69,7 +74,27 @@ const audioPlaySrc = computed(() => {
 });
 const avatars = computed(() => (m.state.avatars || []).filter(a =>
   !f.avatarQuery || a.name.includes(f.avatarQuery)));
-const PAGE = 4;
+
+/** 当前形象（没选就用库里第一个，与后端默认形象同口径）及其性别。
+ *  男脸配女声是实测投诉的核心问题：这里只做「同性别优先 + 不匹配标注」，
+ *  真正的拦截在后端生成前（VOICE_AVATAR_GENDER_MISMATCH），两边不各说各话。 */
+const currentAvatar = computed(() => {
+  const all = m.state.avatars || [];
+  return all.find((a: any) => a.id === f.avatarId) || all[0] || null;
+});
+const avatarGender = computed(() => String(currentAvatar.value?.gender || 'unknown'));
+const avatarGenderWord = computed(() =>
+  ({ male: '男性', female: '女性' } as Record<string, string>)[avatarGender.value] || '未确定');
+function voiceMismatch(v: any): boolean {
+  const g = avatarGender.value;
+  return (g === 'male' || g === 'female')
+    && (v.gender === 'male' || v.gender === 'female') && v.gender !== g;
+}
+/** 音色按「与当前形象同性别优先」排序（sort 稳定，其余顺序不变）。 */
+const orderedVoices = computed(() =>
+  [...voices.value].sort((a, b) => Number(voiceMismatch(a)) - Number(voiceMismatch(b))));
+
+const PAGE = 9;
 const paged = computed(() => avatars.value.slice(f.avatarPage * PAGE, f.avatarPage * PAGE + PAGE));
 const maxPage = computed(() => Math.max(0, Math.ceil(avatars.value.length / PAGE) - 1));
 
@@ -105,7 +130,10 @@ async function onAudioFile(e: Event) {
   if (!file) return;
   if (!/\.(wav|mp3|m4a)$/i.test(file.name)) { f.say('仅支持 wav / mp3 / m4a 格式的音频文件'); return; }
   const it = await m.importFile(file);
-  f.audioUrl = it.url; f.say('音频已选择');
+  f.audioUrl = it.url;
+  // 记下来源：口播视频会直接用这段音频驱动唇形，跳过「生成配音」。
+  f.audioUpload = it.url;
+  f.say('音频已选择，可直接生成口播视频');
 }
 async function onVideoFile(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0];
@@ -146,8 +174,8 @@ function onAvatarFrame(e: Event) {
           <i :style="{ width: genPct + '%' }" />
         </div>
         <div v-if="f.audioBusy" class="u-meta">
-          <span>音频生成中 · 正在处理素材并合成结果，请保持当前页面打开</span>
-          <span>当前进度 {{ genPct }}%</span>
+          <span>生成中</span>
+          <span>{{ genPct }}%</span>
         </div>
 
         <!-- ADR-0104：与 ③ 背景音乐「直接选用」同口径——选中即试听、选中即
@@ -156,9 +184,12 @@ function onAvatarFrame(e: Event) {
           <div class="u-row tight">
             <select v-model="f.voiceId" class="u-inp voice-select" style="flex:1" @change="onVoiceChange">
               <option value="" disabled>选择音色</option>
-              <option v-for="v in voices" :key="v.id" :value="v.id">{{ v.name }}（{{ v.kind || v.source }}）</option>
+              <option v-for="v in orderedVoices" :key="v.id" :value="v.id">{{ v.name }}（{{ v.kind || v.source }}）{{ voiceMismatch(v) ? ` · 与当前${avatarGenderWord}形象不匹配` : '' }}</option>
             </select>
-            <button class="btn ghost sm" @click="router.push('/voices')">声音克隆 →</button>
+            <button v-if="!narrow" class="btn ghost sm" @click="router.push('/voices')">声音克隆 →</button>
+          </div>
+          <div v-if="avatarGender === 'male' || avatarGender === 'female'" class="u-mini" style="margin-top:6px">
+            当前形象为{{ avatarGenderWord }}，已优先展示同性别音色；性别冲突时无法生成。
           </div>
         </div>
 
@@ -166,29 +197,31 @@ function onAvatarFrame(e: Event) {
         <audio v-if="voicePreviewSrc" ref="previewPlayer" class="u-audio" controls
                preload="metadata" :src="voicePreviewSrc" />
         <div v-else class="u-mini">选择音色后可试听</div>
-        <div v-if="voicePreviewSrc" class="u-mini" style="margin-top:2px">试听样本：{{ previewName }}</div>
 
         <!-- 4.0 generated-audio：audioAddress 存在才出现，生成中显示文字占位 -->
         <div class="u-sec" style="margin-top:12px">生成结果</div>
-        <div v-if="f.audioBusy" class="u-mini">正在准备音频，请稍候...</div>
-        <template v-else-if="f.audioUrl">
-          <div class="u-row tight">
-            <strong>已生成口播音频</strong>
-            <button class="act" @click="fileInput?.click()">点击可替换音频</button>
+        <template v-if="f.audioUrl">
+          <div v-if="!narrow" class="u-row tight">
+            <button class="act" @click="fileInput?.click()">替换音频</button>
           </div>
           <audio class="u-audio" controls preload="metadata"
                  :key="audioPlaySrc" :src="audioPlaySrc" />
+          <!-- 如实标注：本机未启用克隆时，实际发音人是兜底 TTS，与试听样本不同 -->
+          <div v-if="f.audioInfo.applied" class="u-mini" style="margin-top:6px">
+            实际发音人：{{ f.audioInfo.applied }}<template v-if="f.audioInfo.engine">（{{ f.audioInfo.engine }}）</template>
+            <template v-if="!f.audioInfo.clone"> · 未启用声音克隆，与试听样本存在差异</template>
+          </div>
         </template>
-        <div v-else class="u-mini">尚未生成口播音频，点「生成音频」后此处出现可播放音频</div>
+        <div v-else-if="!f.audioBusy" class="u-mini">尚未生成</div>
 
-        <div class="u-mini" style="margin:10px 0">本地声音 {{ voices.filter(v => v.source === '本地声音').length }} 个 · 复刻音色 {{ voices.filter(v => v.source !== '本地声音').length }} 个<br/>选中音色即自动试听样本、并随项目保存；「生成音频」按所选音色与「声音参数」合成，联网时用中文多音色、断网回落本机语音，实际发音人随产物落库可查。</div>
+        <div v-if="!narrow" class="u-mini" style="margin:10px 0">本地声音 {{ voices.filter(v => v.source === '本地声音').length }} · 复刻音色 {{ voices.filter(v => v.source !== '本地声音').length }}</div>
 
         <div class="u-btns">
           <button class="btn primary" :disabled="!f.voiceId" @click="onGenAudio">生成音频</button>
-          <button class="btn" @click="downloadAudio">下载音频</button>
-          <button class="btn" @click="fileInput?.click()">点击上传音频</button>
+          <button v-if="!narrow" class="btn" @click="downloadAudio">下载音频</button>
+          <button v-if="!narrow" class="btn" @click="fileInput?.click()">上传音频</button>
           <input ref="fileInput" type="file" accept=".wav,.mp3,.m4a" hidden @change="onAudioFile" />
-          <button class="btn" @click="f.audioAdvancedOpen = true">声音参数</button>
+          <button v-if="!narrow" class="btn" @click="f.audioAdvancedOpen = true">声音参数</button>
           <button v-if="f.busy" class="btn ghost sm" @click="f.cancelRun()">取消任务</button>
         </div>
       </section>
@@ -197,9 +230,9 @@ function onAvatarFrame(e: Event) {
     <div class="u-col">
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>数字人形象</h2>
-          <button class="act" @click="router.push('/avatars')">管理 →</button></div>
-        <div class="u-row tight" style="margin-bottom:12px">
-          <input v-model="f.avatarQuery" class="u-inp" type="text" style="flex:1" placeholder="搜索数字人形象" />
+          <button v-if="!narrow" class="act" @click="router.push('/avatars')">管理 →</button></div>
+        <div v-if="!narrow" class="u-row tight" style="margin-bottom:12px">
+          <input v-model="f.avatarQuery" class="u-inp" type="text" style="flex:1" placeholder="搜索形象" />
           <button class="btn sm" @click="refreshAvatars">刷新形象</button>
         </div>
         <div class="u-thumbs c3">
@@ -211,26 +244,27 @@ function onAvatarFrame(e: Event) {
           </div>
           <div v-if="!paged.length" class="u-empty" style="grid-column:1/-1">无匹配形象</div>
         </div>
-        <div class="u-pager">
+        <div v-if="!narrow && maxPage > 0" class="u-pager">
           <button class="btn ghost sm" :disabled="f.avatarPage <= 0" @click="f.avatarPage--">上一页</button>
           第 {{ f.avatarPage + 1 }} / {{ maxPage + 1 }} 页
           <button class="btn ghost sm" :disabled="f.avatarPage >= maxPage" @click="f.avatarPage++">下一页</button>
         </div>
 
-        <div class="u-row tight" style="margin:12px 0">
+        <div v-if="!narrow" class="u-row tight" style="margin:12px 0">
           <span class="u-badge ok">{{ m.state.config.video_service || '免训练数字人视频服务' }}</span>
           <button class="btn ghost sm" @click="toggleVideoService">切换服务</button>
           <button class="btn ghost sm" @click="router.push('/models')">服务配置</button>
         </div>
         <div class="u-btns">
           <button class="btn primary" :disabled="!f.avatarId" @click="f.genVideo('avatar')">生成口播视频</button>
+          <button class="btn" :disabled="!f.avatarId || f.busy" @click="f.oneShot('avatar')">直接出成片</button>
           <button class="btn" @click="videoInput?.click()">上传视频</button>
           <input ref="videoInput" type="file" accept=".mp4,.mov,.mkv" hidden @change="onVideoFile" />
-          <button class="btn ghost sm" @click="f.clip.videoUrl = ''">清除当前视频</button>
+          <button v-if="!narrow" class="btn ghost sm" @click="f.clip.videoUrl = ''">清除当前视频</button>
         </div>
         <div class="step-player">
           <MediaPlayer v-if="f.clip.videoUrl" :src="f.clip.videoUrl" label="口播视频预览" />
-          <div v-else class="u-empty" style="min-height:120px">暂无口播视频预览</div>
+          <div v-else class="u-empty" style="min-height:120px">暂无视频</div>
         </div>
       </section>
     </div>
@@ -242,9 +276,9 @@ function onAvatarFrame(e: Event) {
       <div class="u-modal-h"><h3>声音参数</h3><button @click="f.audioAdvancedOpen = false">×</button></div>
       <div class="u-modal-b">
         <div class="u-row2">
-          <div class="u-kv"><label>大模型</label><select v-model="f.audio.model" class="u-inp" @change="f.persist()"><option>MiniMax</option><option>本地声音算法 V1</option><option>本地声音算法 V2</option></select></div>
+          <div class="u-kv"><label>大模型 <span class="u-mini">暂不生效</span></label><select v-model="f.audio.model" class="u-inp" disabled @change="f.persist()"><option>MiniMax</option><option>本地声音算法 V1</option><option>本地声音算法 V2</option></select></div>
           <div class="u-kv"><label>情感</label><select v-model="f.audio.emotion" class="u-inp" @change="f.persist()"><option v-for="e in EMOTIONS" :key="e">{{ e }}</option></select></div>
-          <div class="u-kv"><label>语言</label><select v-model="f.audio.lang" class="u-inp" @change="f.persist()"><option>普通话</option><option>粤语</option><option>English</option></select></div>
+          <div class="u-kv"><label>语言 <span class="u-mini">暂不生效</span></label><select v-model="f.audio.lang" class="u-inp" disabled @change="f.persist()"><option>普通话</option><option>粤语</option><option>English</option></select></div>
           <div class="u-kv"><label>生成方式</label><select v-model="f.audio.mode" class="u-inp" @change="f.persist()"><option>自动</option><option>整段生成</option><option>逐句生成</option></select></div>
         </div>
         <div class="u-kv"><label>语速</label><input v-model.number="f.audio.speed" class="u-range" type="range" min="0.5" max="2" step="0.1" @change="f.persist()" /><span class="val">{{ f.audio.speed.toFixed(1) }}×</span></div>
@@ -254,9 +288,8 @@ function onAvatarFrame(e: Event) {
           <div class="u-kv"><label>句间停顿</label><input v-model.number="f.audio.pauseBetween" class="u-inp" type="number" step="0.1" min="0" @change="f.persist()" /></div>
         </div>
         <div style="font-size:11px;opacity:.6;line-height:1.6;margin-top:8px">
-          真实生效：语速、音量、句中/句间停顿、逐句生成（对应 4.0 speed / vol / pause / tts_type，参数随本次配音写入产物）。
-          所选音色：联网时映射到对应中文发音人在线合成；断网回落本机 SAPI（本机仅 1 个中文语音，无法复刻所选音色，实际发音人如实回报），不做声音克隆。
-          界面保留项（暂不生效）：大模型、语言、情感——选择已写入产物参数，本机语音不按该维度分派（4.0 IndexTTS2 在线时才有情感）。
+          语速、音量、停顿、逐句生成全部生效；情感在云配音（MiniMax 复刻）通道生效，
+          本机合成通道会忽略；大模型、语言仅记录。
         </div>
       </div>
       <div class="u-modal-f"><button class="btn" @click="router.push('/models')">去服务配置</button><button class="btn primary" @click="f.audioAdvancedOpen = false; f.persist()">完成</button></div>

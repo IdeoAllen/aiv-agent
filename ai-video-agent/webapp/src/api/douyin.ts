@@ -135,6 +135,6 @@ export function getLinkParams(linkInput: string): Record<string, unknown> {
 
 /** 对标 4.0 getLoadingMessage('extract')。 */
 export const LOADING_EXTRACT = '提取视频文案';
-/** 对标 4.0 getLink() 空输入校验 / catch 兜底文案。 */
-export const ERR_EMPTY_LINK = '请输入抖音视频链接';
+/** 对标 4.0 getLink() 空输入校验 / catch 兜底文案（本产品支持抖音与视频号两种链接）。 */
+export const ERR_EMPTY_LINK = '请粘贴抖音 / 视频号链接，或直接在「文案内容」里手动输入';
 export const ERR_OPERATION = '操作失败，请稍后重试';

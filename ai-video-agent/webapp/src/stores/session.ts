@@ -12,6 +12,9 @@ export const useSession = defineStore('session', {
     logged_in: false,
     token: localStorage.getItem(STORAGE_KEYS.token) || '',
     account: '',
+    role: 'user',
+    /** 本机头像文件名（data/avatars/<uid>.<ext>）；为空时顶栏回退到首字母 */
+    avatar: '',
     // ADR-0022：两套界面语言共 6 个主题，localStorage 里的有效值原样保留。
     theme: migrateTheme(localStorage.getItem(STORAGE_KEYS.theme)
       || localStorage.getItem('aiv-theme-v2')),
@@ -75,9 +78,26 @@ export const useSession = defineStore('session', {
         const r = await get<any>(`/api/auth/me?token=${this.token}`);
         this.logged_in = !!r?.user;
         this.account = r?.user?.account ?? '';
+        this.role = r?.user?.role ?? 'user';
+        this.avatar = r?.user?.avatar ?? '';
       } catch {
         this.logged_in = false;
       }
+    },
+    /** 上传头像：图片落本机 data/avatars，成功后立刻刷新顶栏，不需要重启。 */
+    async uploadAvatar(file: File) {
+      const fd = new FormData();
+      fd.append('file', file);
+      let tok = '';
+      try { tok = localStorage.getItem(STORAGE_KEYS.token) || ''; } catch { /* ignore */ }
+      const res = await fetch('/api/auth/avatar', {
+        method: 'POST', body: fd,
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.detail || '头像上传失败');
+      this.avatar = data?.avatar || '';
+      return data;
     },
     async activate(code: string) {
       const r = await post<any>('/api/license/activate', { code });
@@ -89,8 +109,8 @@ export const useSession = defineStore('session', {
     },
     // 身份归位（ADR-0003）：产品唯一入口 = 账号密码 → 本机离线授权。
     // 验证码 /auth/send-code + /auth/login 保留为后端兼容接口，前端不再暴露。
-    async registerAccount(username: string, password: string, confirm: string) {
-      return post<any>('/api/auth/register-account', { username, password, confirm });
+    async registerAccount(username: string, password: string, confirm: string, invite = '') {
+      return post<any>('/api/auth/register-account', { username, password, confirm, invite });
     },
     async loginAccount(username: string, password: string) {
       const r = await post<any>('/api/auth/login-account', { username, password });
@@ -98,6 +118,7 @@ export const useSession = defineStore('session', {
       localStorage.setItem(STORAGE_KEYS.token, r.token);
       this.logged_in = true;
       this.account = username;
+      await this.whoami();
       return r;
     },
     logout() {

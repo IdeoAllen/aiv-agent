@@ -249,6 +249,12 @@ def font_path_for(params: Dict[str, Any]) -> Optional[str]:
         fonts_dir / "AlimamaShuHeiTi-Bold.ttf",
         fonts_dir / "得意黑.otf",
         Path("C:/Windows/Fonts/msyhbd.ttc"),
+        # Linux 服务器（线上 Web 版）没有 Windows 字体，用发行版自带中文字体兜底
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc"),
+        Path("/usr/share/fonts/google-noto-cjk/NotoSansCJK-Bold.ttc"),
+        Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"),
+        Path("/usr/share/fonts/wqy-zenhei/wqy-zenhei.ttc"),
     ]
     for c in candidates:
         if c.is_file():

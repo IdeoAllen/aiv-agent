@@ -1,1 +1,0 @@
-import{i as e,o as a,a as n,_ as o}from"./index-D6FiXhm3.js";const s={class:"base-container"},t=e({__name:"index",setup(c){return(_,r)=>(a(),n("div",s,"index1.vue"))}}),d=o(t,[["__scopeId","data-v-24f2cb0a"]]);export{d as default};

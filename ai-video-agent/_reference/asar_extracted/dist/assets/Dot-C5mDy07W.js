@@ -1,1 +1,0 @@
-import{i as o,cC as s,Z as a,o as n,a as c,$ as r,L as p,m as u,_}from"./index-D6FiXhm3.js";const d={class:"loading-dot pointer-events-none absolute right-6px top-6px z-999"},i=o({__name:"Dot",setup(l){const e=s(),t=u(()=>e.getRequestCount>0);return(m,h)=>a((n(),c("div",d,null,512)),[[r,p(t)]])}}),C=_(i,[["__scopeId","data-v-7eecd85a"]]);export{C as default};

@@ -1,0 +1,21 @@
+[Unit]
+Description=爆款口播智能体 Web 版（FastAPI + SQLite）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aiv
+Group=aiv
+WorkingDirectory=/opt/aiv
+EnvironmentFile=/opt/aiv/.env
+ExecStart=/opt/aiv/.venv/bin/python -m app.main
+Restart=always
+RestartSec=3
+# 云端出片是长任务（单条 6–10 分钟），停机时给足收尾时间，避免半成品文件
+TimeoutStopSec=60
+StandardOutput=append:/opt/aiv/logs/aiv.log
+StandardError=append:/opt/aiv/logs/aiv.err.log
+
+[Install]
+WantedBy=multi-user.target

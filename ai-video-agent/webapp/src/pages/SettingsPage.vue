@@ -36,7 +36,7 @@ function openClassic() { window.open('/classic/', '_blank'); }
     <h2>设置</h2>
     <div class="card" style="margin-bottom:14px">
       <h3>外观</h3>
-      <p class="muted" style="margin:0 0 10px">两套界面语言、6 个主题；换肤不改变任何流程或数据。</p>
+      <p class="muted" style="margin:0 0 10px">{{ THEMES.length }} 套配色按组切换；换肤不改变任何流程或数据。</p>
       <div v-for="g in THEME_GROUPS" :key="g.id" class="tgroup">
         <div class="muted" style="margin:0 0 6px">{{ g.name }} · {{ g.note }}</div>
         <div class="seg" style="display:inline-flex">
@@ -46,7 +46,7 @@ function openClassic() { window.open('/classic/', '_blank'); }
         </div>
       </div>
       <div class="row" style="margin-top:12px;flex-wrap:wrap;align-items:center">
-        <span class="muted">统一底座：单进程 · 单端口 · 双界面 · 6 主题</span>
+        <span class="muted">统一底座：单进程 · 单端口 · 双界面 · {{ THEMES.length }} 主题</span>
         <span class="spacer" />
         <button class="btn ghost sm" @click="openClassic">打开 4.0 经典界面 ↗</button>
       </div>

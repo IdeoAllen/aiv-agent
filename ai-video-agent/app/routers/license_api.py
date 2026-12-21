@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import json
+import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from .. import db
+from .. import config, db
 from ..schemas.license_api import (MachineIdOut, ActivateIn, ActivateOut,
                                    LicenseStatusOut)
 from license import machine_id, verify, keyring
@@ -23,10 +24,65 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _expired(expire_at: str) -> bool:
+    """授权是否已过期：支持 `2027-12-31`（当天有效）与带时间的 ISO 串。"""
+    text = (expire_at or "").strip()
+    if not text:
+        return False
+    try:
+        if len(text) == 10:
+            return date.fromisoformat(text) < date.today()
+        moment = datetime.fromisoformat(text)
+        if moment.tzinfo is None:
+            return moment < datetime.now()
+        return moment < datetime.now(timezone.utc)
+    except (ValueError, TypeError):
+        return False
+
+
+def _active_license(conn):
+    return conn.execute(
+        "SELECT * FROM licenses WHERE status='active' "
+        "ORDER BY activated_at DESC LIMIT 1").fetchone()
+
+
+def is_activated(conn) -> bool:
+    """本机是否已激活且未过期（授权门禁的唯一判定）。"""
+    row = _active_license(conn)
+    return bool(row) and not _expired(row["expire_at"])
+
+
+_cache = {"at": 0.0, "ok": False}
+
+
+def activated() -> bool:
+    """带 5 秒缓存的门禁查询：每个请求都开库太浪费，授权状态也不会秒变。"""
+    if config.is_saas():
+        return True
+    now = time.time()
+    if now - _cache["at"] < 5:
+        return _cache["ok"]
+    try:
+        conn = db.init()
+        ok = is_activated(conn)
+        conn.close()
+    except Exception:
+        ok = False
+    _cache.update(at=now, ok=ok)
+    return ok
+
+
 @router.get("/machine-id", response_model=MachineIdOut)
 def get_machine_id():
     detail = machine_id.machine_fp_detail()
     return MachineIdOut(machine_fp=detail["fp"], source=detail["source"])
+
+
+@router.get("/product")
+def get_license_product():
+    """买断授权商品行情（价格/显存/有效期），供激活页展示；未上架时前端不展示。"""
+    from ..services import sale_tiers
+    return sale_tiers.get_license_product(db.init())
 
 
 @router.post("/activate", response_model=ActivateOut)
@@ -64,13 +120,19 @@ def activate(body: ActivateIn):
 
 @router.get("/status", response_model=LicenseStatusOut)
 def status():
+    # Web 版（saas）走账号 + 积分，不做本机机器码激活，直接放行。
+    if config.is_saas():
+        return LicenseStatusOut(activated=True, role="user", tier="saas",
+                                expire_at=None, machine_fp="cloud")
     conn = db.init()
-    row = conn.execute(
-        """SELECT * FROM licenses WHERE status='active'
-           ORDER BY activated_at DESC LIMIT 1""").fetchone()
+    row = _active_license(conn)
     if not row:
         return LicenseStatusOut(activated=False,
                                 machine_fp=machine_id.machine_fingerprint())
+    if _expired(row["expire_at"]):
+        return LicenseStatusOut(activated=False, role=row["role"], tier=row["tier"],
+                                expire_at=row["expire_at"],
+                                machine_fp=row["machine_fp"])
     return LicenseStatusOut(activated=True, role=row["role"], tier=row["tier"],
                             expire_at=row["expire_at"],
                             machine_fp=row["machine_fp"])

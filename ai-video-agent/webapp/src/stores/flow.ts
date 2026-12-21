@@ -13,6 +13,7 @@ import { useJobs } from './jobs';
 import { useMedia } from './media';
 import { useSession } from './session';
 import { useLoading } from './loading';
+import { useTiers } from './tiers';
 
 /** 4.0 全局遮罩文案（app.asar 只读取证 16 处 this.open({message}) ... finally this.close()）。
  *  ADR-0054：此前仅 extractText 接入全局遮罩，其余生成动作点击后无任何反馈；
@@ -22,7 +23,7 @@ const LOADING_MSG: Record<string, string> = {
   rewrite: '文案改写',
   title: '生成标题话题',
   tts: '生成音频',
-  avatar: '生成口播视频',
+  avatar: '生成口播视频（本地唇形合成，约 6–8 分钟）',
   editor: '视频剪辑中',
   cover: '生成封面',
   publisher: '正在发布，请稍后...',
@@ -30,7 +31,7 @@ const LOADING_MSG: Record<string, string> = {
 
 const PERSONA_DEFAULT = '身份：【女】，【小吃店老板兼主厨】，【擅长制作地方特色美食】，性格【开朗热情】，喜欢【分享烹饪技巧和食材故事】。\n类型：【个人IP】型商家，【团购型】业务，主要经营【小吃、甜点和地方菜肴】。\n标签：【地方美食达人】【美食创业者】【手艺人】。\n目标：通过短视频【吸引本地食客及线上团购用户，展示菜品制作过程与口味特色，提升门店知名度和销量】。';
 
-export const EMOTIONS = ['中性', '正常', '高兴', '平静', '伤心', '生气'];
+export const EMOTIONS = ['中性', '正常', '高兴', '平静', '伤心', '生气', '惊讶', '恐惧', '厌恶'];
 export const ANIMS = ['渐入弹出', '强烈弹跳', '左对齐', '居中', '右对齐'];
 export const TITLE_KINDS = ['二字标题', '四字标题', '短句短标题', '长句长标题'];
 
@@ -126,22 +127,29 @@ export const useFlow = defineStore('flow', {
     // 真实 ASR 输入（ADR-0007）：本地口播音频，存相对 uploads 的路径
     sourceAudio: '', audioName: '', srtUrl: '',
     // ADR-0008：真实成片/封面/发布状态（8 环节全真实闭环）
-    videoUrl: '', coverUrl: '', publishInfo: null as any,
+    videoUrl: '', previewUrl: '', coverUrl: '', publishInfo: null as any,
     // Step2
     titles: [] as string[], topics: [] as string[], newTopic: '', titleKind: '四字标题',
     // Step3
     voiceId: '', avatarId: '', avatarQuery: '', avatarPage: 0,
-    // 默认值与兼容引擎调用保持一致（speed=1 / 无额外停顿 / 不超分），
-    // 保证「默认行为完全不变」；只有用户显式调整才透传生效。
-    audio: { speed: 1.0, volume: 1.0, emotion: '中性', lang: '普通话', mode: '自动',
+    // 默认语速 0.9×（≈4 字/秒）：1.0× 出片约 4.6 字/秒，唇形跟随跟不上，
+    // 观感就是「嘴在动但咬不上字」。降一档后口型咬合明显更准，用户仍可在
+    // 「声音参数」里自行调整（0.5~2.0）。
+    audio: { speed: 0.9, volume: 1.0, emotion: '中性', lang: '普通话', mode: '自动',
              model: 'MiniMax', pauseIn: 0, pauseBetween: 0, repair: false },
     audioUrl: '', subtitleText: '', subtitleOriginal: '', subtitleOn: true,
+    /** 用户自己上传的配音（mp3/wav）。非空时口播视频直接用这段音频驱动唇形，
+     *  不再依赖「生成配音」环节，实现「传图/视频 + MP3 直接出片」。 */
+    audioUpload: '',
     // ADR-0106：生成结果 wav 固定路径 …/tts/tts.wav，重生成后 URL 不变，
     // 浏览器会一直播缓存里的旧音（封面同类问题 ADR-0096 已用 ?v= 修过）。
     // 此值只用于播放器 src 的防缓存版本参数，不进 persist、不提交后端、
     // 不污染 audioUrl（下载/落库/剪辑仍用原始 URL）。
     audioRev: 0,
     audioBusy: false,   // ADR-0069: 4.0 generatingAudioRequest, this chapter only
+    /** 本次配音的真实落地信息（后端 payload）：选中的音色不等于实际发音人时，
+     *  Step3 如实标注，避免「选了 A 听起来是 B」却无从解释。 */
+    audioInfo: { applied: '', engine: '', clone: true, note: '' },
     audioSampleUrl: '',  // ADR-0069: preview sample, NOT a generated artifact
     audioAdvancedOpen: false,
     // 字幕 / 顶部标题 / 封面共用一套文字样式（唯一写入点）
@@ -230,7 +238,20 @@ export const useFlow = defineStore('flow', {
           || this.media.of('cover_templates')[0]?.url || '';
       }
     },
-    async load(pid: string) {
+    /** 有未结清费用时，播放地址切到预览版；结清后自动回到成片。 */
+  async applyPreviewGate() {
+    const final = this.videoUrl;
+    try {
+      const r: any = await get('/api/tiers/unpaid', 5000);
+      if (r?.count > 0 && this.previewUrl) {
+        if (this.videoUrl !== this.previewUrl) this.videoUrl = this.previewUrl;
+        return;
+      }
+    } catch { /* 查询失败按已结清处理，避免误锁 */ }
+    if (final && this.videoUrl === this.previewUrl) this.videoUrl = final;
+  },
+
+  async load(pid: string) {
       // ADR-0097：区分「打开/切换项目」与「同会话内刷新状态」。
       const opening = this.pid !== pid;
       this.pid = pid;
@@ -247,7 +268,10 @@ export const useFlow = defineStore('flow', {
       this.audioUrl = p.audio_url || '';   // 真实配音优先；示意兜底在 media.boot() 之后
       // ADR-0008：真实成片/封面/发布状态回填
       this.videoUrl = p.video_url || '';
+      this.previewUrl = p.preview_url || '';
       this.coverUrl = p.cover_url || '';
+      // 未付费只播 720p 预览版（成片 final.mp4 直链后端 403）
+      void this.applyPreviewGate();
       try { this.publishInfo = p.publish_json ? JSON.parse(p.publish_json) : null; }
       catch { this.publishInfo = null; }
       this.videoType = p.video_type || '老板口播';
@@ -385,6 +409,8 @@ export const useFlow = defineStore('flow', {
           if (dg) {
             this.say('本次口播视频为形象底片合成：嘴型未与配音对齐、画面循环播放');
           }
+          // 终态即收口：成功类终态把遮罩百分比推到 100，避免停在最后心跳值。
+          if (!items.some((j: any) => j.state === 'failed')) L.setPercent(100);
           return;
         }
         await new Promise(res => window.setTimeout(res, 500));
@@ -402,7 +428,9 @@ export const useFlow = defineStore('flow', {
           const pre = await get<any>(`/api/jobs?project_id=${encodeURIComponent(this.pid)}&limit=50`);
           (pre.items || []).forEach((j: any) => baseline.add(String(j.id)));
         } catch { baseline = new Set<string>(); }
-        await useJobs().run(this.pid, mode, stage, single);
+        const tier = useTiers();
+        if (mode === 'normal' && !single) await tier.load();
+        await useJobs().run(this.pid, mode, stage, single, tier.selected?.code || 'ordinary');
         this.say(mode === 'example' ? '离线示例运行中…' : '任务已提交');
         // 真实链路耗时按起点估：LLM 改写/全链最久；发布含登录等待最长
         const budget: Record<string, number> = {
@@ -417,6 +445,15 @@ export const useFlow = defineStore('flow', {
      *  只跑该环节，不连跑下游；此前单步被放大成全链（改写文案要 18 秒）。 */
     async runOne(stage: string) {
       await this.runTo(stage, 'normal', undefined, true);
+    },
+    /** 「传图/视频 + MP3 直接出片」：从口播视频起一路跑到出成片，
+     *  上游（asr/rewrite/title/tts）全部命中缓存，零额外开销。 */
+    async oneShot(stage = 'avatar') {
+      const meta = { ...this.metaObj(), audio: { ...this.audio,
+                     uploadUrl: this.audioUpload || '' } };
+      await this.save({ voice_id: this.voiceId, avatar_id: this.avatarId,
+                        rewritten_text: this.rewritten, meta: JSON.stringify(meta) });
+      await this.runTo(stage, 'normal', '正在出成片…');
     },
     async cancelRun() {
       const r = await get<any>(`/api/jobs?project_id=${this.pid}`);
@@ -501,16 +538,21 @@ export const useFlow = defineStore('flow', {
       // 4.0 audio-M5JlDauT.js: generatingAudioRequest guards duplicate clicks,
       // open()/close() bracket the request, and success/failure both give feedback.
       if (this.busy) { this.say('音频生成中，请勿重复点击'); return; }
-      if (stage === 'tts') this.audioBusy = true;
+      if (stage === 'tts') {
+        this.audioBusy = true;
+        this.audioInfo = { applied: '', engine: '', clone: true, note: '' };
+      }
       try {
         // ADR-0015: Step3 voice params travel with meta so scheduler passes them
         // through to the engine; off-line-only dimensions are reported honestly.
-        const meta = { ...this.metaObj(), audio: { ...this.audio } };
+        const meta = { ...this.metaObj(), audio: { ...this.audio,
+                       uploadUrl: this.audioUpload || '' } };
         await this.save({ voice_id: this.voiceId, avatar_id: this.avatarId,
                           rewritten_text: this.rewritten,
                           meta: JSON.stringify(meta) });
         await this.runOne(stage);
         if (stage === 'tts') {
+          await this.loadAudioInfo();
           // 4.0 done 分支：this.audioAddress = s.url —— 有音频地址即显示音频条，
           // 不比较新旧 URL。ADR-0075：同音色同文案再生成会命中后端缓存
           // （job 仍 succeeded、产物 URL 不变），此前用「URL 是否变化」判成功
@@ -540,6 +582,25 @@ export const useFlow = defineStore('flow', {
         const j = (r.items || []).find((x: any) => x.stage === stage);
         return String(j?.state || '');
       } catch { return ''; }
+    },
+    /** 读取最近一次配音的真实落地信息（实际发音人 / 引擎 / 是否克隆）。
+     *  后端 payload 已给出 voice_applied、engine、voice_clone_supported；
+     *  前端只做如实展示，不猜测、不改产物。 */
+    async loadAudioInfo() {
+      try {
+        const r = await get<any>(`/api/jobs?project_id=${encodeURIComponent(this.pid)}&limit=20`);
+        const j = (r.items || []).find((x: any) => x.stage === 'tts');
+        if (!j) return;
+        const d = typeof j.result_json === 'string'
+          ? JSON.parse(j.result_json || '{}') : (j.result_json || {});
+        const p = d?.payload || {};
+        this.audioInfo = {
+          applied: String(p.voice_applied || ''),
+          engine: String(p.engine || ''),
+          clone: p.voice_clone_supported !== false,
+          note: String(p.degraded_reason || p.fallback_note || ''),
+        };
+      } catch { /* 信息读取失败不影响出片 */ }
     },
     /** 4.0 getGenerationTaskErrorMessage(e,t): never hardcode a guessed cause. */
     async latestJobError(stage: string): Promise<string> {

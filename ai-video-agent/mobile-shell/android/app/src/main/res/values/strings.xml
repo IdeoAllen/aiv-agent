@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">爆款口播</string>
+    <string name="title_activity_main">爆款口播</string>
+    <string name="package_name">tech.yczh.ynkb</string>
+    <string name="custom_url_scheme">tech.yczh.ynkb</string>
+</resources>

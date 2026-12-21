@@ -1,0 +1,18 @@
+# Web 版（saas）后端运行依赖 —— 只装「云端出片」链路需要的包。
+# 本机模型（faster-whisper / llama-cpp-python / opencv / torch）一律不装：
+# 云版由阿里云百炼唇形 + MiniMax 配音出片，服务器不需要 GPU。
+fastapi>=0.110
+uvicorn[standard]>=0.27
+# 表单/文件上传（形象视频、音色样本、素材导入）必需，缺了 FastAPI 启动即报错
+python-multipart>=0.0.9
+pydantic>=2.5
+Pillow>=10.0
+numpy>=1.24
+# 牙齿时域稳定（teeth_stab_worker）用；缺了会跳过稳定步骤、成片画质变差
+opencv-python-headless>=4.8
+cryptography>=41.0
+openai>=1.10
+edge-tts>=6.1
+# 链接/关键词提炼文案时可选：装上后「粘贴抖音链接」可直接取正文。
+# 装完需执行 /opt/aiv/.venv/bin/playwright install chromium
+playwright>=1.40

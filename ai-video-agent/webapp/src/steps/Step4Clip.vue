@@ -12,7 +12,7 @@
  *  - 选模板卡时把插件 params（anim/quality/subtitleOn/showTitle）同步
  *    进界面设定，后端不再覆盖，所见即所得。
  *  SRT 恒 LF；章号随六章重排（ADR-0062），能力与参数链不变。 */
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { ANIMS, useFlow, pipLayoutHint, pipEffectiveLayout } from '../stores/flow';
 import { WORD_RUNNING, WORD_PROGRESS, WORD_DONE } from '../api/m40';
 import { useMedia } from '../stores/media';
@@ -54,10 +54,22 @@ const bgms = computed(() => {
 const templates = computed(() => (m.state.templates || [])
   .filter((t: any) => !t.preset || m.clipVisibleIds.includes(t.id)));
 const clipGridCols = computed(() => Math.min(Math.max(templates.value.length, 1), 3));
-const activeTemplate = computed(() => templates.value.find(t => t.id === f.clip.template));
 /** 高级参数折叠区开合：接管原 advancedOpen（弹窗→页内 details）。
  *  @toggle 双向同步，用户手点 summary 也会写回状态。 */
-const advOpen = ref(!!f.clip.advancedOpen);
+const advOpen = ref(false);
+// 高级参数默认收起：不读取上次的展开状态，避免刷新后自动摊开一大片参数。
+/** 移动端只保留核心动作（选模板 → 开始剪辑 → 下一章）：
+ *  自定义剪辑页签与高级参数（字体/字号/颜色/画中画等）一律不展示。 */
+const narrow = ref(typeof window !== 'undefined' && window.innerWidth <= 900);
+function onResize() {
+  narrow.value = window.innerWidth <= 900;
+  if (narrow.value && f.clip.tab === '自定义剪辑') setTab('模板剪辑');
+}
+onMounted(() => {
+  window.addEventListener('resize', onResize);
+  if (narrow.value && f.clip.tab === '自定义剪辑') setTab('模板剪辑');
+});
+onUnmounted(() => window.removeEventListener('resize', onResize));
 function onAdvToggle(e: Event) {
   advOpen.value = (e.target as HTMLDetailsElement).open;
   f.clip.advancedOpen = advOpen.value;
@@ -73,6 +85,11 @@ const previewVideo = computed(() => {
 });
 
 function tplLabel(t: any, i: number) { return t.preset ? `模板${i + 1}` : t.name; }
+/** 样片默认静帧：只定位到 0.4s 显示标题，不自动、不随鼠标播放。 */
+function onTplMeta(e: Event) {
+  const v = e.currentTarget as HTMLVideoElement;
+  if (Number.isFinite(v.duration) && v.duration > 0.5) v.currentTime = Math.min(0.4, v.duration - 0.1);
+}
 /** 「这个模板代表做什么」——全部取自 SYSTEM_TEMPLATES 真实参数，不编造。 */
 function tplDesc(t: any) {
   if (!t.preset) return '自定义模板 · 按你保存的参数出片';
@@ -191,14 +208,13 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>① 选剪辑模板</h2>
           <span class="state" :class="f.clip.clipping ? 'run' : (f.videoUrl ? 'ok' : '')">{{ f.clip.clipping ? WORD_RUNNING : (f.videoUrl ? WORD_DONE : '待剪辑') }}</span></div>
-        <div class="u-mini" style="margin-bottom:10px">前置：第③章「音频视频」先生成配音与口播画面；本步依次完成模板、字幕、背景音乐，合成成片后进入第⑤章「设置封面」。</div>
-        <div class="u-tabs">
+        <div class="u-tabs" v-if="!narrow">
           <button :class="{ on: f.clip.tab === '模板剪辑' }" @click="setTab('模板剪辑')">模板剪辑</button>
           <button :class="{ on: f.clip.tab === '自定义剪辑' }" @click="setTab('自定义剪辑')">自定义剪辑</button>
         </div>
 
-        <template v-if="f.clip.tab === '模板剪辑'">
-          <div class="u-sec">剪辑模板 <span class="mini">{{ templates.length }} 套 · 预览样片</span></div>
+        <template v-if="f.clip.tab === '模板剪辑' || narrow">
+          <div class="u-sec">剪辑模板 <span class="mini">{{ templates.length }} 套</span></div>
           <div class="tpl-grid" :style="{ '--tpl-cols': clipGridCols }">
             <div v-for="(t, i) in templates" :key="t.id" class="tpl-card"
                  :class="{ on: f.clip.template === t.id }"
@@ -209,9 +225,12 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
                    且去掉原生 controls 后点击不再被媒体控件吞掉，
                    .tpl-shot 捕获阶段监听保证点样片任意位置都必选中。 -->
               <div class="tpl-shot" @click.capture="pickTpl(t)">
+                <!-- 静态静帧：悬停播放会让样片在鼠标进出时反复启停，看起来像矩形闪缩，
+                     因此样片不再自动/悬停播放，仅点选模板。 -->
                 <video v-if="t.previewUrl" :src="t.previewUrl"
-                       class="clip-template-video-player" autoplay loop muted
-                       preload="auto" playsinline></video>
+                       class="clip-template-video-player" muted
+                       preload="metadata" playsinline
+                       @loadedmetadata="onTplMeta"></video>
                 <div v-else class="u-empty" style="min-height:0;height:100%;border:0">暂无预览</div>
               </div>
               <div class="tpl-name">{{ tplLabel(t, i) }}</div>
@@ -219,23 +238,17 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
               <span v-if="!t.preset" class="del" @click.stop="delTemplate(t.id)">×</span>
             </div>
           </div>
-          <div class="u-mini" style="margin:8px 0 12px">当前：{{ activeTemplate ? tplLabel(activeTemplate, templates.indexOf(activeTemplate)) : '未选择模板' }}</div>
         </template>
-        <div v-else class="u-sub" style="margin-bottom:12px">
-          自定义剪辑：不套模板预设，直接按下方字幕样式、顶部标题、画中画与音量参数出片；也可「点击上传视频」替换主视频。
-        </div>
-
         <div class="u-btns">
           <button class="btn primary" :disabled="f.clip.clipping" @click="f.startClip()">开始剪辑</button>
-          <button class="btn" @click="f.clip.previewOpen = true">预览成片</button>
-          <button class="btn ghost" @click="toggleAdv()">{{ advOpen ? '收起高级参数' : '高级参数' }}</button>
+          <button v-if="!narrow" class="btn ghost" @click="toggleAdv()">{{ advOpen ? '收起高级参数' : '高级参数' }}</button>
         </div>
         <div class="u-progress" v-if="f.clip.clipping || f.clip.percent > 0"><i :style="{ width: f.clip.percent + '%' }" /></div>
         <div v-if="f.clip.clipping" class="u-meta"><span>{{ WORD_PROGRESS }}</span><span>{{ f.clip.percent }}%</span></div>
 
         <!-- 高级参数（ADR-0096：原大弹窗整块下沉页内折叠区，控件/字段零删除） -->
-        <details class="u-fold" :open="advOpen" @toggle="onAdvToggle">
-          <summary>高级参数 · 剪辑 / 文字样式 / 顶部标题 / 画中画 / 模板与视频</summary>
+        <details v-if="!narrow" class="u-fold" :open="advOpen" @toggle="onAdvToggle">
+          <summary>高级参数</summary>
           <div class="fold-body">
             <div class="u-sec">剪辑参数</div>
             <div class="u-row3">
@@ -252,7 +265,7 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
               <label class="u-check"><input v-model="f.subtitleOn" type="checkbox" @change="f.persist()" />字幕</label>
               <label class="u-check"><input v-model="f.clip.bgmOn" type="checkbox" @change="f.persist()" />背景音乐</label>
             </div>
-            <div class="u-mini" style="margin-top:8px">视频质量、字幕、字幕样式、背景音乐与音量、顶部标题参与出片；剪辑方式、字幕动效、画中画、模板剪辑、上传视频均真实进入成片。</div>
+            <div class="u-mini" style="margin-top:8px">语速、字幕、音量、顶部标题、剪辑方式、画中画与上传视频均会进入成片。</div>
 
             <div class="u-sec" style="margin-top:14px">文字样式</div>
             <div class="u-row3">
@@ -285,9 +298,9 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
             </div>
 
             <div class="u-sec" style="margin-top:14px">画中画</div>
-            <div class="u-mini" style="margin-bottom:8px">逐句画中画请在②「编辑字幕及画中画」里为每句配素材；此处是整段叠加单张素材的兼容入口，二者同时存在时以逐句为准。</div>
+            <div class="u-mini" style="margin-bottom:8px">逐句画中画优先于此处。</div>
             <div class="u-btns" style="margin-bottom:10px">
-              <button class="btn sm" @click="activePipRow = -1; f.pipPickerOpen = true">素材库选择画中画</button>
+              <button class="btn sm" @click="activePipRow = -1; f.pipPickerOpen = true">素材库</button>
               <button class="btn sm" @click="activePipRow = -1; pipInput?.click()">从此电脑</button>
               <input ref="pipInput" type="file" accept="image/*,video/*" hidden @change="uploadPip($event)" />
               <button class="btn ghost sm" @click="f.clip.pipUrl = ''; f.clip.pipName = ''; f.persist()">清除</button>
@@ -322,8 +335,7 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
           <label class="u-check"><input v-model="f.subtitleOn" type="checkbox" @change="f.persist()" />显示字幕</label>
         </div>
         <div v-if="f.subtitleText" class="u-mini u-scroll" style="margin-top:8px;white-space:pre-line;max-height:150px">{{ f.subtitleText.slice(0, 600) }}</div>
-        <div v-else class="u-empty" style="min-height:60px">暂无字幕，点「生成字幕」载入识别结果</div>
-        <div class="u-mini" style="margin-top:6px">画中画：在「编辑字幕及画中画」里逐句配图片或视频；未配素材的句子不显示画中画，不会拿主画面冒充素材。</div>
+        <div v-else class="u-empty" style="min-height:60px">暂无字幕</div>
       </section>
 
       <!-- ③ 选择背景音乐：选完直接能听见 -->
@@ -340,7 +352,6 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
         <audio v-if="f.clip.bgmUrl" :key="f.clip.bgmUrl" ref="bgmPlayer"
                class="u-audio bgm-player" controls preload="metadata"
                :src="f.clip.bgmUrl"></audio>
-        <div v-else class="u-mini">选择背景音乐后可在此直接试听</div>
         <button class="act" style="margin-top:6px" @click="router.push('/assets?bgm=1')">背景音乐管理 →</button>
       </section>
 
@@ -354,8 +365,7 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
         <div v-if="previewVideo" class="final-player">
           <MediaPlayer :src="previewVideo" />
         </div>
-        <div v-else class="u-empty">完成剪辑后，成片会在此直接预览</div>
-        <div class="u-mini" style="margin-top:8px">优先显示真实成片（含烧录字幕、标题与背景音乐）；未成片时回落口播原片。</div>
+        <div v-else class="u-empty">暂无成片</div>
       </section>
     </div>
   </div>
@@ -364,7 +374,7 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
   <div v-if="f.templateSaveOpen" class="u-mask" @click.self="f.templateSaveOpen = false">
     <div class="u-modal">
       <div class="u-modal-h"><h3>保存模板</h3><button @click="f.templateSaveOpen = false">×</button></div>
-      <div class="u-modal-b"><div class="u-field"><label>请输入模板名称</label><input v-model="f.templateName" class="u-inp" type="text" placeholder="例如：我的获客模板" /></div></div>
+      <div class="u-modal-b"><div class="u-field"><label>模板名称</label><input v-model="f.templateName" class="u-inp" type="text" /></div></div>
       <div class="u-modal-f"><button class="btn" @click="f.templateSaveOpen = false">取消</button><button class="btn primary" @click="f.saveTemplate()">保存</button></div>
     </div>
   </div>
@@ -387,20 +397,6 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
     </div>
   </div>
 
-  <!-- 预览成片（既有弹层，字段零删除） -->
-  <div v-if="f.clip.previewOpen" class="u-mask" @click.self="f.clip.previewOpen = false">
-    <div class="u-modal wide">
-      <div class="u-modal-h"><h3>预览成片</h3><button @click="f.clip.previewOpen = false">×</button></div>
-      <div class="u-modal-b">
-        <div v-if="f.clip.videoUrl" class="step-player" style="margin-top:0">
-          <MediaPlayer :src="f.clip.videoUrl" />
-        </div>
-        <div v-else class="u-empty">暂无预览</div>
-      </div>
-      <div class="u-modal-f"><button class="btn" @click="f.clip.previewOpen = false">关闭</button></div>
-    </div>
-  </div>
-
   <!-- ADR-0103：4.0 同名「编辑字幕及画中画」——逐句字幕各配一份用户素材，
        按该句 start/end 叠加；不用主画面冒充当素材，模板不带 pip 预设。 -->
   <div v-if="f.subPickerOpen" class="u-mask" @click.self="f.subPickerOpen = false">
@@ -409,8 +405,8 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
       <input ref="rowPipInput" type="file" :accept="'image/*,video/*'" hidden
              @change="uploadPip($event, activePipRow)" />
       <div class="u-modal-b">
-        <div class="u-mini" style="margin-bottom:10px">每句字幕可单独配一份图片或视频素材，按该句起止时间显示；大屏始终是同一个数字人在讲，小窗是这句配的补充画面，逐句切换。默认按素材原始比例生成「右下浮层小窗」，不挡人脸、不压字幕和顶部标题；可改下方 X/Y/W/H，或点「全屏 / 重置」。</div>
-        <div v-if="!f.clip.pipRows.length" class="u-empty" style="min-height:70px">还没有逐句字幕，请先点「生成字幕」，再回来为每句添加画中画素材</div>
+        <div class="u-mini" style="margin-bottom:10px">每句可配一份图片或视频，默认右下浮层小窗；可改 X/Y/W/H 或点「全屏 / 重置」。</div>
+        <div v-if="!f.clip.pipRows.length" class="u-empty" style="min-height:70px">还没有字幕，先生成字幕</div>
         <div v-else class="pip-tbl">
           <div v-for="r in f.clip.pipRows" :key="r.index" class="pip-row">
             <div class="pip-no">#{{ r.index }}<br /><span class="u-mini">{{ fmtSec(r.start) }}<br />→ {{ fmtSec(r.end) }}</span></div>
@@ -450,7 +446,7 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
                     @change="f.syncPipRows()" />
         </details>
       </div>
-      <div class="u-modal-f"><button class="btn" @click="f.subPickerOpen = false">关闭</button><button class="btn primary" @click="f.subPickerOpen = false; f.persist(); f.say('字幕与画中画已保存，点「开始剪辑」出片')">确定</button></div>
+      <div class="u-modal-f"><button class="btn" @click="f.subPickerOpen = false">关闭</button><button class="btn primary" @click="f.subPickerOpen = false; f.persist(); f.say('已保存')">确定</button></div>
     </div>
   </div>
 </template>

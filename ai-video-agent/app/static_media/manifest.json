@@ -13,10 +13,10 @@
     "voice_samples",
     "voices"
   ],
-  "count": 29,
+  "count": 33,
   "license_summary": {
     "unverified": 21,
-    "self-owned": 5,
+    "self-owned": 7,
     "free-commercial": 3
   },
   "license_note": {
@@ -29,67 +29,73 @@
       "id": "avatars:2026_05_07_02_28_22_036855.png",
       "group": "avatars",
       "name": "成哥坐姿",
-      "file": "2026_05_07_02_28_22_036855.png",
-      "ext": "png",
-      "size": 278635,
-      "url": "/media/avatars/2026_05_07_02_28_22_036855.png",
+      "file": "成哥坐姿.mp4/cover.jpg",
+      "ext": "jpg",
+      "size": 75624,
+      "url": "/media/avatars/成哥坐姿.mp4/cover.jpg",
       "orientation": "landscape",
-      "license": "unverified"
+      "license": "unverified",
+      "dir": "成哥坐姿.mp4"
     },
     {
       "id": "avatars:2026_05_07_02_28_27_790196.png",
       "group": "avatars",
       "name": "成哥坐姿2",
-      "file": "2026_05_07_02_28_27_790196.png",
-      "ext": "png",
-      "size": 278635,
-      "url": "/media/avatars/2026_05_07_02_28_27_790196.png",
+      "file": "成哥坐姿2.mp4/cover.jpg",
+      "ext": "jpg",
+      "size": 75624,
+      "url": "/media/avatars/成哥坐姿2.mp4/cover.jpg",
       "orientation": "landscape",
-      "license": "unverified"
+      "license": "unverified",
+      "dir": "成哥坐姿2.mp4"
     },
     {
       "id": "avatars:2026_05_07_02_30_41_599669.png",
       "group": "avatars",
       "name": "商务园区人物",
-      "file": "2026_05_07_02_30_41_599669.png",
-      "ext": "png",
-      "size": 294740,
-      "url": "/media/avatars/2026_05_07_02_30_41_599669.png",
+      "file": "商务园区人物.mp4/cover.jpg",
+      "ext": "jpg",
+      "size": 75528,
+      "url": "/media/avatars/商务园区人物.mp4/cover.jpg",
       "orientation": "landscape",
-      "license": "unverified"
+      "license": "unverified",
+      "dir": "商务园区人物.mp4"
     },
     {
       "id": "avatars:成哥坐姿.mp4",
       "group": "avatars",
       "name": "成哥坐姿",
-      "file": "成哥坐姿.mp4",
+      "file": "成哥坐姿.mp4/成哥坐姿.mp4",
       "ext": "mp4",
       "size": 846626,
-      "url": "/media/avatars/成哥坐姿.mp4",
+      "url": "/media/avatars/成哥坐姿.mp4/成哥坐姿.mp4",
       "orientation": "landscape",
-      "license": "self-owned"
+      "license": "self-owned",
+      "dir": "成哥坐姿.mp4"
     },
     {
       "id": "avatars:成哥坐姿2.mp4",
       "group": "avatars",
       "name": "成哥坐姿2",
-      "file": "成哥坐姿2.mp4",
+      "file": "成哥坐姿2.mp4/成哥坐姿2.mp4",
       "ext": "mp4",
       "size": 1310472,
-      "url": "/media/avatars/成哥坐姿2.mp4",
+      "url": "/media/avatars/成哥坐姿2.mp4/成哥坐姿2.mp4",
       "orientation": "landscape",
-      "license": "self-owned"
+      "license": "self-owned",
+      "dir": "成哥坐姿2.mp4"
     },
     {
       "id": "avatars:商务园区人物.mp4",
       "group": "avatars",
       "name": "商务园区人物",
-      "file": "商务园区人物.mp4",
+      "file": "商务园区人物.mp4/商务园区人物.mp4",
       "ext": "mp4",
       "size": 2042254,
-      "url": "/media/avatars/商务园区人物.mp4",
+      "url": "/media/avatars/商务园区人物.mp4/商务园区人物.mp4",
       "orientation": "portrait",
-      "license": "self-owned"
+      "license": "self-owned",
+      "dir": "商务园区人物.mp4"
     },
     {
       "id": "bgm:培训欢快BGM.mp3",
@@ -343,6 +349,54 @@
       "url": "/media/voices/音乐电台1.mp3",
       "orientation": "landscape",
       "license": "unverified"
+    },
+    {
+      "id": "avatars:2026_12_10_09_20_00_000000.png",
+      "group": "avatars",
+      "name": "正面女性口播",
+      "file": "正面女性口播.mp4/cover.jpg",
+      "ext": "jpg",
+      "size": 101714,
+      "url": "/media/avatars/正面女性口播.mp4/cover.jpg",
+      "orientation": "portrait",
+      "license": "unverified",
+      "dir": "正面女性口播.mp4"
+    },
+    {
+      "id": "avatars:正面女性口播.mp4",
+      "group": "avatars",
+      "name": "正面女性口播",
+      "file": "正面女性口播.mp4/正面女性口播.mp4",
+      "ext": "mp4",
+      "size": 1180009,
+      "url": "/media/avatars/正面女性口播.mp4/正面女性口播.mp4",
+      "orientation": "portrait",
+      "license": "self-owned",
+      "dir": "正面女性口播.mp4"
+    },
+    {
+      "id": "avatars:2026_12_15_10_00_00_000000.png",
+      "group": "avatars",
+      "name": "成哥坐姿HD",
+      "file": "成哥坐姿HD.mp4/cover.jpg",
+      "ext": "jpg",
+      "size": 154531,
+      "url": "/media/avatars/成哥坐姿HD.mp4/cover.jpg",
+      "orientation": "portrait",
+      "license": "self-owned",
+      "dir": "成哥坐姿HD.mp4"
+    },
+    {
+      "id": "avatars:成哥坐姿HD.mp4",
+      "group": "avatars",
+      "name": "成哥坐姿HD",
+      "file": "成哥坐姿HD.mp4/成哥坐姿HD.mp4",
+      "ext": "mp4",
+      "size": 8212765,
+      "url": "/media/avatars/成哥坐姿HD.mp4/成哥坐姿HD.mp4",
+      "orientation": "portrait",
+      "license": "self-owned",
+      "dir": "成哥坐姿HD.mp4"
     }
   ]
 }

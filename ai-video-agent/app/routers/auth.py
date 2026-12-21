@@ -27,10 +27,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr
 
 from .. import config, db, identity
+from ..services import invites
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -225,10 +226,42 @@ def me(request: Request, token: str = ""):
     if not s:
         raise HTTPException(401, "未登录或会话已过期")
     conn = _conn()
-    row = conn.execute("SELECT id, channel, account, nickname, created_at, "
-                       "last_login_at FROM users WHERE id=?",
+    row = conn.execute("SELECT id, channel, account, nickname, role, created_at, "
+                       "last_login_at, avatar FROM users WHERE id=?",
                        (s["user_id"],)).fetchone()
     return {"user": dict(row) if row else None}
+
+
+@router.post("/avatar")
+async def upload_avatar(request: Request, file: UploadFile = File(...)):
+    """上传本机头像：只收 png/jpg/webp、≤2MB，落 data/avatars/<uid>.<ext>。
+
+    头像是公开展示物，走 /media-avatars 免登录直读；仍按 uid 命名，
+    重复上传覆盖旧文件，不会在磁盘上攒垃圾。
+    """
+    tok = token_from_request(request)
+    s = _sessions.get(tok)
+    if not s:
+        raise HTTPException(401, "未登录或会话已过期")
+    ext = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}.get(
+        (file.content_type or "").lower())
+    if not ext:
+        raise HTTPException(400, "仅支持 PNG / JPG / WEBP 图片")
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(400, "图片为空")
+    if len(raw) > 2 * 1024 * 1024:
+        raise HTTPException(400, "头像不能超过 2MB")
+    folder = config.DATA_DIR / "avatars"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = f"{s['user_id']}{ext}"
+    for old in folder.glob(f"{s['user_id']}.*"):
+        old.unlink(missing_ok=True)
+    (folder / name).write_bytes(raw)
+    conn = _conn()
+    conn.execute("UPDATE users SET avatar=? WHERE id=?", (name, s["user_id"]))
+    conn.commit()
+    return {"ok": True, "avatar": name, "url": f"/media-avatars/{name}"}
 
 
 @router.post("/logout")
@@ -244,16 +277,42 @@ def logout(request: Request, response: Response, token: str = ""):
 # 账号库仍为本机 SQLite（users.channel='account'），不依赖云端；授权仍走 license/ 离线验签。
 
 import hashlib  # noqa: E402
+import hmac  # noqa: E402
+
+PBKDF2_ROUNDS = 120_000
 
 
-def _hash_password(password: str, salt: str) -> str:
-    return hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
+def _hash_password(password: str, salt: str, rounds: int = PBKDF2_ROUNDS) -> str:
+    """PBKDF2-SHA256 慢哈希：存 `pbkdf2$轮次$摘要`。
+
+    早期版本是单次 sha256，容易被离线爆破；旧账号不改数据，
+    在下次登录校验通过时自动升级成 pbkdf2（见 `_verify_password`）。
+    """
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"),
+                                 salt.encode("utf-8"), rounds).hex()
+    return f"pbkdf2${rounds}${digest}"
+
+
+def _verify_password(password: str, salt: str, saved: str) -> tuple[bool, bool]:
+    """校验密码，返回 (是否通过, 是否需要按新算法重写)。"""
+    if saved.startswith("pbkdf2$"):
+        try:
+            _, rounds, digest = saved.split("$", 2)
+            calc = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"),
+                                       salt.encode("utf-8"), int(rounds)).hex()
+        except (ValueError, TypeError):
+            return False, False
+        return hmac.compare_digest(calc, digest), False
+    legacy = hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
+    ok = hmac.compare_digest(legacy, saved)
+    return ok, ok
 
 
 class AccountRegisterIn(BaseModel):
     username: str
     password: str
     confirm: str
+    invite: str = ""      # Web 版（saas）必填；本地终身版忽略
 
 
 class AccountLoginIn(BaseModel):
@@ -283,17 +342,30 @@ def register_account(body: AccountRegisterIn):
     _validate_account(body.username, body.password)
     if body.password != body.confirm:
         raise HTTPException(400, "两次输入的密码不一致")
+    # Web 版（saas）注册必须持邀请码；本地终身版保持原行为，不影响已有安装。
+    need_invite = config.is_saas()
+    if need_invite and not (body.invite or "").strip():
+        raise HTTPException(400, "请输入邀请码")
     conn = _conn()
-    if conn.execute("SELECT 1 FROM users WHERE account=?", (body.username,)).fetchone():
-        raise HTTPException(400, "该用户名已注册，请直接登录")
     uid = str(uuid.uuid4())
     salt = uuid.uuid4().hex[:16]
-    conn.execute(
-        """INSERT INTO users(id, channel, account, nickname, password_hash,
-               created_at, last_login_at) VALUES (?,?,?,?,?,?,?)""",
-        (uid, "account", body.username, body.username,
-         f"{salt}${_hash_password(body.password, salt)}", _now(), _now()))
-    conn.commit()
+    password_hash = f"{salt}${_hash_password(body.password, salt)}"
+    try:
+        # 建号与占码放在同一事务：占码失败则账号不落库，不会出现无码账号或码被白占。
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("SELECT 1 FROM users WHERE account=?", (body.username,)).fetchone():
+            raise HTTPException(400, "该用户名已注册，请直接登录")
+        if need_invite:
+            invites.consume(conn, body.invite, uid)
+        conn.execute(
+            """INSERT INTO users(id, channel, account, nickname, password_hash,
+                   created_at, last_login_at) VALUES (?,?,?,?,?,?,?)""",
+            (uid, "account", body.username, body.username,
+             password_hash, _now(), _now()))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     # 画布工具交互：注册成功不自动登录，回登录页
     return {"ok": True, "registered": True,
             "message": "注册成功，请使用刚才的账号登录"}
@@ -307,8 +379,13 @@ def login_account(body: AccountLoginIn, response: Response):
     if row is None or not row["password_hash"]:
         raise HTTPException(400, "账号不存在，请先注册")
     salt, saved = row["password_hash"].split("$", 1)
-    if _hash_password(body.password, salt) != saved:
+    ok, upgrade = _verify_password(body.password, salt, saved)
+    if not ok:
         raise HTTPException(400, "用户名或密码不正确")
+    if upgrade:
+        # 顺手上调为慢哈希，用户无感知
+        conn.execute("UPDATE users SET password_hash=? WHERE id=?",
+                     (f"{salt}${_hash_password(body.password, salt)}", row["id"]))
     conn.execute("UPDATE users SET last_login_at=? WHERE id=?", (_now(), row["id"]))
     conn.commit()
     return _issue_session(body.username, row["id"], False, response)

@@ -1,1 +1,0 @@
-import{_ as o,r as t,o as c,a as s,b as n}from"./index-D6FiXhm3.js";const r={},a={class:"h-100% w-100% bg-[var(--custom-base-color)]"};function _(i,m){const e=t("RouterView");return c(),s("main",a,[n(e)])}const d=o(r,[["render",_]]);export{d as default};

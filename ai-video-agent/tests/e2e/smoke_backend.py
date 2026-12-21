@@ -109,13 +109,12 @@ def main():
     s, pr = http("GET", "/api/models/providers")
     check("providers", s == 200 and len(pr.get("items", [])) >= 2)
 
-    # 资产
-    s, vs = http("GET", "/api/voices")
-    check("voices empty", s == 200 and vs.get("items") == [])
-    s, av = http("GET", "/api/avatars")
-    check("avatars empty", s == 200 and av.get("items") == [])
-    s, as_ = http("GET", "/api/assets")
-    check("assets scan", s == 200 and "items" in as_)
+    # 资产（唯一真源 media_state）
+    s, st = http("GET", "/api/media/state")
+    check("media state voices", s == 200 and isinstance(st.get("voices"), list))
+    check("media state avatars", s == 200 and isinstance(st.get("avatars"), list))
+    s, cat = http("GET", "/api/media/catalog")
+    check("media catalog", s == 200 and "items" in cat)
 
     # 授权
     s, mi = http("GET", "/api/license/machine-id")

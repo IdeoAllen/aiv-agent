@@ -17,15 +17,30 @@ from ..local import avatar as local_avatar
 
 def run(ctx: dict):
     art = local_avatar.run(ctx)
-    art.payload = dict(art.payload or {})
-    art.payload.update({
+    payload = dict(art.payload or {})
+    # network 由 self_lipsync 精确标记：api/dashscope/mediakit 任一云真唇形跑通
+    # 即为 True。不再用引擎字符串硬匹配（原实现只认 VideoRetalk/dashscope，导致
+    # mediakit 成功被误报为本地静态底片、provider 错报成 dashscope）。
+    used_cloud_human = bool(payload.get("network"))
+    lipsync_provider = (str(payload.get("provider") or "")
+                        if used_cloud_human else "")
+    payload.update({
         "cloud_edition_note": (
+            "editions.cloud.models.avatar = 形象底片 + 云真唇形（默认 MediaKit，"
+            "百炼 VideoRetalk 自动降级备份，按量计费·费用自担）；云不可用时如实回落本地静态底片"
+            if used_cloud_human else
             "editions.cloud.models.avatar = 形象底片 + 音频合成；"
-            "不接按秒计费云数字人（4.0 无对应 API，ADR-0071 已否）"),
-        "cloud_digital_human_used": False,
-        "engine_source": art.payload.get("engine_source") or "local_ffmpeg",
+            "未取得云真唇形成片或未配置 Key 时回落本地合成"),
+        "cloud_digital_human_used": used_cloud_human,
+        "lipsync_provider": lipsync_provider,
+        "engine_source": "cloud" if used_cloud_human
+                         else (payload.get("engine_source") or "local_ffmpeg"),
     })
-    # 如实：执行发生在客户机，不把档位伪装成云端推理。
-    art.profile_source = "local"
-    art.provider = None
+    art.payload = payload
+    if used_cloud_human:
+        art.profile_source = "cloud"
+        art.provider = lipsync_provider or "cloud"
+    else:
+        art.profile_source = "local"
+        art.provider = None
     return art

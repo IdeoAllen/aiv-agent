@@ -4,6 +4,7 @@
 0001 原样复用 license/schema.sql；0003 账号体系；0004 真实音频输入与产物列。
 （0002 画布版迁移已随 ADR-0002 废止归档，编号跳号不影响按文件名排序执行。）
 """
+import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,7 +14,13 @@ from . import config
 
 
 def connect(path: Optional[Path] = None) -> sqlite3.Connection:
-    db_path = Path(path) if path else config.DB_PATH
+    # 路径每次按当前 AIV_DATA_DIR 解析：测试/多实例各自设环境变量时，
+    # 不会被模块首次导入时缓存的 config.DB_PATH 钉死，避免跨模块共用一个库。
+    if path is not None:
+        db_path = Path(path)
+    else:
+        data_dir = Path(os.environ.get("AIV_DATA_DIR", str(config.ROOT / "data")))
+        db_path = data_dir / "app.db"
     if str(db_path) != ":memory:":
         db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), check_same_thread=False, timeout=30)
@@ -79,7 +86,7 @@ def _seed_default_user(conn: sqlite3.Connection) -> None:
     digest = hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
     conn.execute(
         """INSERT INTO users(id, channel, account, nickname,
-           password_hash, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)""",
+           password_hash, role, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, 'admin', ?, ?)""",
         # channel 必须与 auth.login-account 的查询条件一致（'account'），否则登录查不到
         (uuid.uuid4().hex, "account", account, account, f"{salt}${digest}", _now(), _now()))
     conn.commit()
@@ -110,9 +117,30 @@ def _seed_local_license(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _seed_local_user(conn: sqlite3.Connection) -> None:
+    """单机模式身份兜底：单机请求的 uid 恒为 identity.LOCAL_UID，
+    而 trial_quotas / credit_batches 的 user_id 外键指向 users(id)；
+    缺这一行会让三档查询与下单外键校验失败（充值页直接 500）。
+    只补一行，不覆盖任何已有账号。
+    """
+    from . import identity
+    try:
+        if conn.execute("SELECT 1 FROM users WHERE id=?", (identity.LOCAL_UID,)).fetchone():
+            return
+    except sqlite3.OperationalError:
+        return
+    conn.execute(
+        """INSERT OR IGNORE INTO users(id, channel, account, nickname, role, created_at, last_login_at)
+           VALUES (?, 'local', ?, ?, 'user', ?, ?)""",
+        (identity.LOCAL_UID, identity.LOCAL_UID, "本机", _now(), _now()))
+    conn.commit()
+
+
 def init(path: Optional[Path] = None) -> sqlite3.Connection:
     conn = connect(path)
     migrate(conn)
+    # 先播种默认账号（其判定条件是 users 为空），再补单机身份行，顺序不能反
     _seed_default_user(conn)
+    _seed_local_user(conn)
     _seed_local_license(conn)
     return conn

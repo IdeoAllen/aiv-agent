@@ -55,8 +55,10 @@ export const useJobs = defineStore('jobs', {
       for (const s of r.stages ?? []) this.stages[s.stage] = s;
       return r;
     },
-    async run(projectId: string, mode = 'normal', fromStage?: string, single = false) {
-      return post('/api/jobs', { project_id: projectId, mode, from_stage: fromStage, single });
+    async run(projectId: string, mode = 'normal', fromStage?: string, single = false,
+              tierCode = 'ordinary') {
+      return post('/api/jobs', { project_id: projectId, mode, from_stage: fromStage, single,
+                                 tier_code: tierCode });
     },
     async retry(jobId: string) { return post(`/api/jobs/${jobId}/retry`); },
     async cancel(jobId: string) { return post(`/api/jobs/${jobId}/cancel`); },

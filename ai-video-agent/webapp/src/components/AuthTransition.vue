@@ -55,7 +55,7 @@ withDefaults(defineProps<{
 .tr-card{
   width:min(460px,100%);text-align:center;padding:38px 40px 34px;
   background:var(--sheet);border:1px solid var(--shell-line,var(--rule));
-  border-radius:10px;box-shadow:var(--shell-shadow,0 18px 48px rgba(0,0,0,.10));
+  border-radius:var(--radius);box-shadow:var(--shell-shadow,0 18px 48px rgba(0,0,0,.10));
 }
 .tr-brand{display:flex;align-items:baseline;justify-content:center;gap:9px;margin-bottom:30px}
 .tr-logo{width:25px;height:25px;align-self:center}

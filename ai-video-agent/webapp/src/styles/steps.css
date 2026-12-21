@@ -8,16 +8,16 @@
 .u-col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
 .u-card{display:flex;flex-direction:column;min-width:0}
 .u-h{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--rule)}
-.u-h .bar{width:14px;height:2px;background:var(--seal);flex:none;align-self:center}
+.u-h .bar{display:none}
 .u-h h2{margin:0;font-size:16px;font-family:var(--serif);font-weight:600;letter-spacing:.01em}
-.u-h .state{margin-left:auto;font-size:11.5px;padding:1px 9px;border-radius:1px;background:transparent;color:var(--ink3);border:1px solid var(--rule2)}
+.u-h .state{margin-left:auto;font-size:11.5px;padding:1px 9px;border-radius:6px;background:transparent;color:var(--ink3);border:1px solid var(--rule2)}
 .u-h .state.ok{background:var(--st-ok-bg);color:var(--ok);border-color:var(--st-ok-ln)}
 .u-h .state.run{background:var(--st-run-bg);color:var(--seal);border-color:var(--st-run-ln)}
 .u-h .state.bad{background:var(--st-bad-bg);color:var(--bad);border-color:var(--st-bad-ln)}
 .u-h .act{margin-left:auto;font-size:12.5px;color:var(--seal);padding:3px 8px;cursor:pointer;white-space:nowrap;border-bottom:1px solid transparent}
 .u-h .act:hover{border-bottom-color:var(--seal)}
 .u-h .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
-.u-hint{color:var(--ink3);font-size:12.5px;margin:0 0 16px;line-height:1.7}
+.u-hint{color:var(--ink3);font-size:12px;margin:0 0 14px;line-height:1.65}
 .u-field{margin-bottom:16px;min-width:0}
 .u-field>label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:7px}
 .u-inp{width:100%;background:var(--sheet);border:1px solid var(--rule2);border-radius:var(--radius2);padding:10px 12px;outline:none;color:var(--tx);resize:vertical;line-height:1.7;font-size:14px}
@@ -46,16 +46,16 @@ select.u-inp{appearance:none;padding-right:30px;background-image:linear-gradient
 .u-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap}
 .u-check input{accent-color:var(--seal);width:14px;height:14px;cursor:pointer}
 .u-range{flex:1;min-width:60px;accent-color:var(--seal)}
-.u-color{width:34px;height:30px;padding:0;border:1px solid var(--rule2);border-radius:2px;background:none;cursor:pointer;flex:none}
+.u-color{width:34px;height:30px;padding:0;border:1px solid var(--rule2);border-radius:8px;background:none;cursor:pointer;flex:none}
 .u-chips{display:flex;flex-wrap:wrap;gap:7px}
-.u-chip{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--rule2);color:var(--ink2);padding:3px 11px;border-radius:1px;font-size:12px;cursor:pointer}
+.u-chip{display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--rule2);color:var(--ink2);padding:3px 11px;border-radius:6px;font-size:12px;cursor:pointer}
 .u-chip:hover{border-color:var(--seal);color:var(--seal)}
 .u-chip.solid{background:var(--seal-soft);border-color:var(--seal-line);color:var(--seal)}
 .u-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;align-items:start}
 .u-thumbs.c3{grid-template-columns:repeat(3,1fr)}
 .u-thumbs.u-scroll{max-height:560px;overflow:auto}
 /* 按素材/视频真实比例显示：--ar 由各页注入，contain 保证不裁切不拉伸 */
-.u-thumb{border:1px solid var(--rule);border-radius:2px;overflow:hidden;cursor:pointer;background:var(--panel2);position:relative;min-width:0;transition:border-color .18s ease}
+.u-thumb{border:1px solid var(--rule);border-radius:8px;overflow:hidden;cursor:pointer;background:var(--panel2);position:relative;min-width:0;transition:border-color .18s ease}
 .u-thumb:hover{border-color:var(--rule2)}
 /* ADR-0076：选中态只切 border-color，不再叠 inset 1px（border 1px + inset 1px = 2px，
    卡片底边看起来「多一像素」）。零新增元素。 */
@@ -65,12 +65,12 @@ select.u-inp{appearance:none;padding-right:30px;background-image:linear-gradient
 .u-thumb video{width:100%;height:auto;aspect-ratio:var(--ar,16/9);object-fit:contain;display:block;background:var(--bg2)}
 .u-thumb .ph{aspect-ratio:var(--ar,16/9);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink3);background:var(--bg2)}
 .u-thumb .cap{font-size:11.5px;padding:6px 7px;color:var(--ink2);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.u-thumb .del{position:absolute;right:3px;top:3px;background:var(--sheet);color:var(--seal);border:1px solid var(--rule);border-radius:2px;font-size:11px;padding:1px 5px;line-height:1.4}
+.u-thumb .del{position:absolute;right:3px;top:3px;background:var(--sheet);color:var(--seal);border:1px solid var(--rule);border-radius:8px;font-size:11px;padding:1px 5px;line-height:1.4}
 /* 素材库：图片按自身真实宽高比撑开，不套固定比例、不裁切、不留空框 */
 .u-thumbs.natural .u-thumb img{aspect-ratio:auto}
-.u-preview{background:var(--panel2);border:1px solid var(--rule);border-radius:2px;min-height:112px;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:12.5px;overflow:hidden;position:relative;padding:8px}
+.u-preview{background:var(--panel2);border:1px solid var(--rule);border-radius:8px;min-height:112px;display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:12.5px;overflow:hidden;position:relative;padding:8px}
 /* 仅约束直接子元素：MediaPlayer 等组件内部的 video 由组件自己控制比例，不被此处截高 */
-.u-preview>img,.u-preview>video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;border-radius:2px}
+.u-preview>img,.u-preview>video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;border-radius:8px}
 .u-preview .overlay{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:18px;font-weight:600;color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000;pointer-events:none;white-space:pre-line}
 .u-preview .sub-ov{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
 .u-progress{height:2px;background:var(--rule);border-radius:0;overflow:hidden;margin-top:12px}
@@ -90,9 +90,9 @@ select.u-inp{appearance:none;padding-right:30px;background-image:linear-gradient
 /* ADR-0096：修「弹窗显示不全/顶部被裁」——flex 居中 + 内容超高是经典
    裁切坑（顶部滚不回来）。改 align-items:flex-start + overflow-y:auto，
    u-modal margin:auto（空间够时仍居中、超高时顶对齐可滚动）。 */
-.u-mask{position:fixed;inset:0;background:rgba(33,31,28,.42);display:flex;align-items:flex-start;justify-content:center;z-index:90;padding:24px;overflow-y:auto;animation:fade-in .18s ease both}
+.u-mask{position:fixed;inset:0;background:rgba(10,5,20,.66);display:flex;align-items:flex-start;justify-content:center;z-index:90;padding:24px;overflow-y:auto;animation:fade-in .18s ease both}
 @keyframes fade-in{from{opacity:0}to{opacity:1}}
-.u-modal{background:var(--sheet);border:1px solid var(--rule2);border-radius:var(--radius);width:min(720px,100%);box-shadow:var(--shadow);overflow:hidden;max-height:86vh;display:flex;flex-direction:column;margin:auto;animation:rise-in .18s ease both}
+.u-modal{background:rgba(42,25,70,.88);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:1px solid var(--glass-line);border-radius:var(--radius);width:min(720px,100%);box-shadow:var(--shadow);overflow:hidden;max-height:86vh;display:flex;flex-direction:column;margin:auto;animation:rise-in .18s ease both}
 @keyframes rise-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .u-modal.wide{width:min(920px,100%)}
 .u-modal-h{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--rule);flex:none}
@@ -100,9 +100,9 @@ select.u-inp{appearance:none;padding-right:30px;background-image:linear-gradient
 .u-modal-h button{margin-left:auto;color:var(--ink3);font-size:20px;line-height:1}
 .u-modal-b{padding:20px;overflow:auto}
 .u-modal-f{padding:14px 20px;border-top:1px solid var(--rule);display:flex;justify-content:flex-end;gap:10px;flex:none}
-.u-empty{padding:28px;text-align:center;color:var(--ink3);font-size:12.5px;border:1px solid var(--rule);border-radius:2px}
+.u-empty{padding:28px;text-align:center;color:var(--ink3);font-size:12.5px;border:1px solid var(--rule);border-radius:8px}
 .u-audio{width:100%;height:36px;margin-top:8px}
-.u-badge{font-size:11.5px;padding:1px 9px;border-radius:1px;background:transparent;border:1px solid var(--rule2);color:var(--ink3)}
+.u-badge{font-size:11.5px;padding:1px 9px;border-radius:6px;background:transparent;border:1px solid var(--rule2);color:var(--ink3)}
 .u-badge.ok{background:var(--st-ok-bg);border-color:var(--st-ok-ln);color:var(--ok)}
 .u-badge.warn{background:var(--st-warn-bg);border-color:var(--st-warn-ln);color:var(--warn)}
 

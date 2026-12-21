@@ -42,28 +42,23 @@ export const CHAPTERS = [
   { name: '发布', hint: '平台发布', stages: ['publisher'] },
 ] as const;
 
-/** 两套界面语言；每个主题归属一组，设置页据此分组渲染。 */
-export type ThemeGroup = 'classic' | 'narrative';
+/** 界面语言分组：每组就是一套完整配色（同结构、不同 token）。设置页按组渲染。 */
+export type ThemeGroup = 'classic' | 'narrative' | 'carbon';
 export const THEME_GROUPS: { id: ThemeGroup; name: string; note: string }[] = [
-  { id: 'classic', name: '4.0 经典', note: '深空蓝渐变与工具质感' },
-  { id: 'narrative', name: '一念 · 留白叙事', note: '纸墨朱砂，默认' },
+  { id: 'narrative', name: '一念 · 暮紫工作台', note: '深紫暗色，品牌主色' },
+  { id: 'carbon', name: '一念 · 墨青工作台', note: '近黑底 + 青色点缀 + 米白文字' },
 ];
 
-/** 6 个主题：经典工具台 3 个 + 留白叙事 3 个。 */
-export type ThemeId = 'deep' | 'light' | 'brand' | 'paper' | 'ink' | 'sage';
+/** 主题 id：保留旧值迁移，避免历史 localStorage 失配。 */
+export type ThemeId = 'paper' | 'carbon';
 export const THEMES: { id: ThemeId; name: string; note: string; group: ThemeGroup }[] = [
-  { id: 'deep',  name: '深空蓝',       note: '深色渐变 · 经典质感', group: 'classic' },
-  { id: 'light', name: '浅色专业工具', note: '明亮工作台',           group: 'classic' },
-  { id: 'brand', name: '品牌化商务',   note: '墨金低饱和',           group: 'classic' },
-  { id: 'paper', name: '纸白',         note: '暖纸与墨，默认',       group: 'narrative' },
-  { id: 'ink',   name: '墨夜',         note: '低光环境',             group: 'narrative' },
-  { id: 'sage',  name: '竹青',         note: '低饱和护眼',           group: 'narrative' },
+  { id: 'paper', name: '暮紫', note: '深紫暗色工作台', group: 'narrative' },
+  { id: 'carbon', name: '墨青', note: '近黑底 · 青色点缀 · 米白文字', group: 'carbon' },
 ];
 
-/** 旧主题值迁移：6 个有效值原样保留；未知值回落 paper。 */
+/** 旧主题值迁移：只认 carbon，其余历史值一律回落到默认暮紫。 */
 export function migrateTheme(raw: string | null): ThemeId {
-  const valid: ThemeId[] = ['deep', 'light', 'brand', 'paper', 'ink', 'sage'];
-  return valid.includes(raw as ThemeId) ? (raw as ThemeId) : 'paper';
+  return raw === 'carbon' ? 'carbon' : 'paper';
 }
 
 export const STORAGE_KEYS = { theme: 'aiv-theme-v3', token: 'aiv-token' } as const;

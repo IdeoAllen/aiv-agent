@@ -11,16 +11,32 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from .. import config, db, identity
+from ..services import previews, unpaid
 from ..services.example_runner import DISCLAIMER
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
+# 读时降级的产物字段：文件已被清理时不再下发 URL，避免前端拿到必然 404 的地址。
+_OUTPUT_KEYS = ("cover_url", "video_url", "preview_url", "audio_url", "srt_url")
 
-def _conn():
-    return db.init()
+
+def _degrade_outputs(d: dict) -> dict:
+    """D7：产物文件缺失 → 对应 URL 置空（不删库，等重新生成时覆盖）。"""
+    for key in _OUTPUT_KEYS:
+        u = d.get(key)
+        if not isinstance(u, str) or not u.startswith("/artifacts/"):
+            continue
+        path = identity.artifacts_dir() / u[len("/artifacts/"):]
+        if not path.is_file():
+            d[key] = None
+    return d
+
+
+def _conn():    return db.init()
 
 
 def _now() -> str:
@@ -107,7 +123,7 @@ def list_projects(limit: int = 50):
         identity.args() + (limit,)).fetchall()
     items = []
     for r in rows:
-        d = dict(r)
+        d = _degrade_outputs(dict(r))
         d["stages"] = _stage_summary(conn, r["id"])
         items.append(d)
     return {"items": items}
@@ -121,7 +137,7 @@ def get_project(pid: str):
                      (pid,) + identity.args()).fetchone()
     if not r:
         raise HTTPException(404, "project not found")
-    d = dict(r)
+    d = _degrade_outputs(dict(r))
     d["stages"] = _stage_summary(conn, pid)
     return d
 
@@ -252,3 +268,40 @@ def _stage_summary(conn, project_id: str) -> list:
         d["stage"] = stage
         out.append(d)
     return out
+
+
+@router.get("/{pid}/download-link/{kind}")
+def download_link(pid: str, kind: str):
+    """付费后签发一次性下载短链；未结清直接 402。"""
+    conn = _conn()
+    identity.assert_project(conn, pid)
+    unpaid.assert_settled(conn, identity.uid(), pid, "下载")
+    return previews.create_grant(conn, identity.uid(), pid, kind)
+
+
+@router.get("/{pid}/download/{kind}")
+def download_output(pid: str, kind: str):
+    """受控下载：先验「先做后付」是否结清，再返回产物文件。
+
+    前端不再直接用 /artifacts 直链下载成片，避免未付费绕过。
+    """
+    conn = _conn()
+    identity.assert_project(conn, pid)
+    row = conn.execute("SELECT * FROM projects WHERE id=? " + identity.pred_and(),
+                       (pid,) + identity.args()).fetchone()
+    if not row:
+        raise HTTPException(404, "project not found")
+    unpaid.assert_settled(conn, identity.uid(), pid, "下载")
+    col = {"video": "video_url", "cover": "cover_url",
+           "audio": "audio_url", "srt": "srt_url"}.get(kind)
+    if not col:
+        raise HTTPException(400, "不支持的下载类型")
+    url = row[col] or ""
+    if not url.startswith("/artifacts/"):
+        raise HTTPException(404, "该产物尚未生成")
+    path = identity.artifacts_dir() / url[len("/artifacts/"):]
+    if not path.is_file():
+        raise HTTPException(404, "产物文件已被清理，请重新生成")
+    names = {"video": "成片.mp4", "cover": "封面.png",
+             "audio": "口播音频.wav", "srt": "字幕.srt"}
+    return FileResponse(str(path), filename=names[kind])

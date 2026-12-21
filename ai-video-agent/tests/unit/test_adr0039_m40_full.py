@@ -115,7 +115,7 @@ from app import config  # noqa: E402
 
 v = s.version()
 check("version 自有真值（不冒充 4.0）",
-      v.get("product") == "叙影 · 视频工作台" and
+      v.get("product") == "一念口播智能体 · 视频工作台" and
       v.get("mode") == "zero-config-standalone" and
       "version" in v)
 
@@ -199,4 +199,5 @@ check("chat_aliyun 失败结构 code!=0",
 # ---------------------------------------------------------------- 输出
 print("\n".join(results))
 print(f"\nADR-0039 OFFLINE ASSERT: {PASS} PASS / {FAIL} FAIL / {PASS + FAIL} TOTAL")
-sys.exit(1 if FAIL else 0)
+if __name__ == "__main__":
+    sys.exit(1 if FAIL else 0)

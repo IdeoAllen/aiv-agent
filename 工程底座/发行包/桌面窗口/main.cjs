@@ -9,7 +9,7 @@
  * 所有路径均由 __dirname / process.execPath 推导，产品包内无任何开发机绝对路径。
  */
 const { app, BrowserWindow, Menu, shell, dialog, nativeImage } = require('electron');
-const { spawn } = require('child_process');
+const { execSync, spawn } = require('child_process');
 const path = require('path');
 const http = require('http');
 const fs = require('fs');
@@ -80,20 +80,36 @@ function health() {
   });
 }
 
+/** 上一次没关干净时，端口还被旧后端占着：先结束它，否则「界面是新的、接口是旧的」。 */
+function killStaleBackend() {
+  try {
+    const out = execSync(`netstat -ano | findstr :${PORT} | findstr LISTENING`,
+      { encoding: 'utf8', windowsHide: true });
+    const pids = new Set((out || '').trim().split(/\r?\n/)
+      .map((line) => line.trim().split(/\s+/).pop())
+      .filter((pid) => /^\d+$/.test(pid || '')));
+    for (const pid of pids) {
+      try { execSync(`taskkill /F /PID ${pid}`, { stdio: 'ignore', windowsHide: true }); }
+      catch { /* 已被别的进程收掉 */ }
+    }
+  } catch { /* 端口空着，正常情况 */ }
+}
+
 /** 拉起包内 uvicorn：无黑框、日志落包内 data/、环境变量全部包内相对。 */
 function startBackend() {
   if (!fs.existsSync(PY)) {
     throw new Error('缺少自带运行时 runtime/python.exe，请重新解压完整安装包。');
   }
   if (!fs.existsSync(DATA)) fs.mkdirSync(DATA, { recursive: true });
+  killStaleBackend();
   const logFd = fs.openSync(LOGF, 'a');
   const env = Object.assign({}, process.env, {
     AIV_PORT: String(PORT),
-    AIV_LEGACY_DIR: path.join(PKG, 'classic'),
+    // 单机版授权门禁：未激活只停在授权页，激活后才能调业务接口。
+    AIV_LICENSE_ENFORCED: '1',
     AIV_DATA_DIR: DATA,
     PYTHONPATH: [
       path.join(PKG, 'server'),
-      path.join(PKG, 'classic'),
       path.join(PKG, 'runtime', 'Lib', 'site-packages'),
     ].join(path.delimiter),
     PYTHONUTF8: '1',

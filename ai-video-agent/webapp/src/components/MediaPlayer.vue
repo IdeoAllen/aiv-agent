@@ -212,7 +212,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFs));
 .mp-wave span{width:3px;background:var(--seal);border-radius:2px}
 .mp-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  background:rgba(242,238,229,.94);color:#141311;border:1px solid rgba(255,255,255,.5);
+  background:rgba(20,12,34,.72);color:#f6f2fd;border:1px solid rgba(255,255,255,.24);
   box-shadow:0 6px 26px rgba(0,0,0,.4);transition:transform .18s ease,background .18s ease;z-index:4}
 .mp-big:hover{transform:translate(-50%,-50%) scale(1.07);background:#fff}
 .mp-fail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;

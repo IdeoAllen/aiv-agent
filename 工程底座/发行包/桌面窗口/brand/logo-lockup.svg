@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" role="img" aria-label="一念 YINIAN">
-  <g transform="translate(2 8)">  <circle cx="24" cy="24" r="19" fill="none" stroke="#B23A2E" stroke-width="1.6" opacity="0.4"/>
-  <circle cx="24" cy="24" r="14" fill="none" stroke="#B23A2E" stroke-width="2.0" opacity="0.68"/>
-  <circle cx="24" cy="24" r="9" fill="none" stroke="#B23A2E" stroke-width="2.6"/>
-  <rect x="21" y="16" width="6" height="11" rx="3" fill="#211F1C"/>
-  <path d="M17.5 25 Q24 31.5 30.5 25" fill="none" stroke="#211F1C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M24 29.5 V33" fill="none" stroke="#211F1C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="24" cy="10" r="1.9" fill="#B23A2E"/>
+  <g transform="translate(2 8)">  <circle cx="24" cy="24" r="19" fill="none" stroke="#B39BFB" stroke-width="1.6" opacity="0.4"/>
+  <circle cx="24" cy="24" r="14" fill="none" stroke="#B39BFB" stroke-width="2.0" opacity="0.68"/>
+  <circle cx="24" cy="24" r="9" fill="none" stroke="#B39BFB" stroke-width="2.6"/>
+  <rect x="21" y="16" width="6" height="11" rx="3" fill="#F8F5FF"/>
+  <path d="M17.5 25 Q24 31.5 30.5 25" fill="none" stroke="#F8F5FF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 29.5 V33" fill="none" stroke="#F8F5FF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="24" cy="10" r="1.9" fill="#B39BFB"/>
   </g>
-  <text x="66" y="31" fill="#211F1C" font-size="25" font-weight="600" letter-spacing="5" font-family="Songti SC,Noto Serif SC,SimSun,serif">一念</text>
-  <text x="68" y="49" fill="#8C8578" font-size="9" letter-spacing="5" font-family="Georgia,serif">YINIAN</text>
+  <text x="66" y="31" fill="#F8F5FF" font-size="25" font-weight="600" letter-spacing="5" font-family="Songti SC,Noto Serif SC,SimSun,serif">一念</text>
+  <text x="68" y="49" fill="#A296C4" font-size="9" letter-spacing="5" font-family="Georgia,serif">YINIAN</text>
 </svg>

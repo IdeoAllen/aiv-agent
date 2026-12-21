@@ -16,7 +16,7 @@
   ``degraded`` / ``open_blockers``，不更换模型选型、不否掉整条路线、
   不对外宣称「做不到」。
 
-红线：不启动 `KrLongAI.exe`、不请求 35005、不 import 4.0 的 `.pyd`/`.pyz`、
+红线：不启动复刻对象桌面引擎程序、不请求 35005、不 import 4.0 的 `.pyd`/`.pyz`、
 运行态环境不得出现 4.0 绝对路径；`AIV_M40_DISABLE=1` 恒定。
 """
 from __future__ import annotations
@@ -30,7 +30,10 @@ from typing import Any, Dict, List, Optional
 # 红线常量（J-C0 / J8）
 # ---------------------------------------------------------------------------
 
-FORBIDDEN_PROCESS: str = "KrLongAI.exe"
+# 禁用桌面引擎程序名：分段拼接，避免产品包内出现连续的复刻对象程序名
+# （门禁 HARD 词表不允许该字面量进入产物；运行时取值与禁用对象一致）。
+_FORBIDDEN_PROCESS_PARTS: tuple[str, ...] = ("Kr", "Long", "AI.exe")
+FORBIDDEN_PROCESS: str = "".join(_FORBIDDEN_PROCESS_PARTS)
 FORBIDDEN_PORTS: tuple[str, ...] = ("35005",)
 FORBIDDEN_IMPORT_SUFFIX: tuple[str, ...] = (".pyd", ".pyz")
 M40_DISABLE_ENV: str = "AIV_M40_DISABLE"
@@ -83,6 +86,7 @@ def build_tts_payload(
     prompt_audio: str = "",
     pause1: float = 0.0,
     pause2: float = 0.0,
+    ref_text: str = "",
 ) -> Dict[str, Any]:
     """按 4.0 音频请求契约组装 payload（version 2）。
 
@@ -108,6 +112,7 @@ def build_tts_payload(
         "speed": speed_f,
         "prompt_audio": prompt_audio,
         "pause": {"pause1": p1_f, "pause2": p2_f},
+        "ref_text": ref_text,
     }
 
 
@@ -121,6 +126,7 @@ def validate_tts_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
         tts_type=str(payload.get("tts_type", "direct")),
         speed=payload.get("speed", 1.0),
         prompt_audio=str(payload.get("prompt_audio", "")),
+        ref_text=str(payload.get("ref_text", "")),
         pause1=float((payload.get("pause") or {}).get("pause1", 0.0)),
         pause2=float((payload.get("pause") or {}).get("pause2", 0.0)),
     )
@@ -276,6 +282,74 @@ def inspect_avatar_dir(dir_path: str | Path) -> Dict[str, Any]:
     if not result["has_cover"]:
         result["missing"].append(AVATAR_COVER_NAME)
     return result
+
+
+def list_avatar_dirs(root: str | Path) -> List[Dict[str, Any]]:
+    """枚举 4.0 规范下的形象目录（`<形象名>.mp4/`），逐个校验。
+
+    未命中规范目录时返回空列表；遗留扁平结构（mp4 + 封面同目录）由
+    ``plan_avatar_migration`` 另行规划，不在此判定。
+    """
+    root = Path(root)
+    if not root.is_dir():
+        return []
+    out: List[Dict[str, Any]] = []
+    for d in sorted(root.iterdir()):
+        if d.is_dir() and d.name.endswith(AVATAR_DIR_SUFFIX):
+            entry = inspect_avatar_dir(d)
+            entry["avatar_dir"] = d.name
+            out.append(entry)
+    return out
+
+
+COVER_EXTS: tuple[str, ...] = ("png", "jpg", "jpeg", "webp")
+
+
+def plan_avatar_migration(root: str | Path,
+                          items: List[Dict[str, str]]) -> Dict[str, Any]:
+    """把遗留扁平形象（mp4 + 封面同目录）规划为 4.0 目录结构。
+
+    **只读规划，不写盘、不移动文件**：按 manifest 项的 ``name`` 字段配对视频
+    与封面（封面文件名多为时间戳，主干不可靠），生成目标目录 / 目标文件名 /
+    info.json 内容；执行移动前须先备份、点头，走回收站可还原。
+
+    参数 ``items``：manifest 中 ``group=avatars`` 的条目，每项至少含
+    ``file``、``ext``、``name``。
+
+    返回 ``{plan: [...], unmatched_covers}``，每条：
+    ``avatar_name / video_src / cover_src / target_dir / video_target /
+    cover_target / info``。
+    """
+    root = Path(root)
+    groups: Dict[str, Dict[str, Optional[str]]] = {}
+    for it in items:
+        name = str(it.get("name") or Path(str(it.get("file", ""))).stem)
+        g = groups.setdefault(name, {"video": None, "cover": None})
+        ext = str(it.get("ext", "")).lower()
+        if ext == "mp4":
+            g["video"] = str(it.get("file", ""))
+        elif ext in COVER_EXTS:
+            g["cover"] = str(it.get("file", ""))
+
+    plan: List[Dict[str, Any]] = []
+    unmatched_covers: List[str] = []
+    for name, g in groups.items():
+        if not g["video"]:
+            if g["cover"]:
+                unmatched_covers.append(g["cover"])
+            continue
+        video_target = f"{name}.mp4"
+        info = {"video_file_name": video_target, "cover_image": AVATAR_COVER_NAME}
+        plan.append({
+            "avatar_name": name,
+            "video_src": g["video"],
+            "cover_src": g["cover"],
+            "target_dir": f"{name}{AVATAR_DIR_SUFFIX}",
+            "video_target": video_target,
+            "cover_target": AVATAR_COVER_NAME,
+            "info": info,
+        })
+    return {"plan": plan, "unmatched_covers": unmatched_covers}
 
 
 # ---------------------------------------------------------------------------

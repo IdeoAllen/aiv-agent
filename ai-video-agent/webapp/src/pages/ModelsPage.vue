@@ -8,20 +8,81 @@
 import { computed, onMounted, ref } from 'vue';
 import { useMedia } from '../stores/media';
 import { useSession } from '../stores/session';
-import { get } from '../api/http';
+import { get, post } from '../api/http';
 
 const m = useMedia();
 const s = useSession();
 const c = m.state.config;
 const saving = ref(false);
 
+/** 本地权重下载进度：key = local_models 能力（tts / lipsync）。 */
+const dl = ref<Record<string, any>>({});
+const dlTimers: Record<string, number> = {};
+
+async function pollDownload(kind: string) {
+  try {
+    const st = await get<any>(`/api/models/download/${kind}/status`);
+    dl.value[kind] = st;
+    if (st?.status === 'running') {
+      dlTimers[kind] = window.setTimeout(() => pollDownload(kind), 1500);
+    }
+  } catch { /* 后端未连接时不轮询 */ }
+}
+
+async function downloadLocal(kind: string, svc: any) {
+  if (!svc || svc.model_installed) return;
+  if (dl.value[kind]?.status === 'running') return;
+  try {
+    await post(`/api/models/download/${kind}`);
+  } catch { /* 启动失败由进度态如实反映 */ }
+  pollDownload(kind);
+}
+
+/** 下载按钮文案：已就位 / 下载中进度 / 失败重试 / 待下载。 */
+function dlLabel(kind: string, svc: any): string {
+  const d = dl.value[kind];
+  if (!svc || svc.model_installed) return '本地模型已就位';
+  if (d?.status === 'running') return `下载中 ${d.pct ?? 0}%`;
+  if (d?.status === 'error') return '下载失败 · 重试';
+  return '下载本地模型';
+}
+function dlBusy(kind: string): boolean {
+  return dl.value[kind]?.status === 'running';
+}
+
 /** 只读模型真值：仅 GET，不发写请求、不落明文 Key。拿不到就不渲染方向层数值。 */
 const cap = ref<any>(null);
 const llm = ref<any>(null);
+/** 声音复刻 / 真唇形外部服务健康快照（门面 {code,message,data}）。 */
+const audioSvc = ref<any>(null);
+const videoSvc = ref<any>(null);
 onMounted(async () => {
   try { cap.value = await get<any>('/api/models/capability'); } catch { /* 服务未连接时留空 */ }
   try { llm.value = await get<any>('/api/models/llm-status'); } catch { /* 同上 */ }
+  try { audioSvc.value = (await get<any>('/audio/health'))?.data; } catch { /* 未配置则离线兜底 */ }
+  try { videoSvc.value = (await get<any>('/video/meta_human_video/health'))?.data; } catch { /* 同上 */ }
+  // 刷新后恢复本地权重下载进度（若正在跑则继续轮询）
+  for (const kind of ['tts', 'lipsync']) { try { await pollDownload(kind); } catch { /* 忽略 */ } }
 });
+
+/** 外部服务状态文案：已接通 / 已配置待在线 / 离线兜底，不冒充在线。 */
+function svcState(s: any): string {
+  if (!s) return '服务未连接';
+  if (!s.enabled) return '离线兜底（本地合成）';
+  return s.online ? '已接通' : '已配置 · 待在线';
+}
+function svcTone(s: any): string {
+  if (!s || !s.enabled) return 'warn';
+  return s.online ? 'ok' : 'run';
+}
+
+/** ADR-0138：本地引擎门控状态。gate=passed 才可选；pending/blocked 标灰可见。 */
+function lmGate(s: any): string { return s?.quality_gate || ''; }
+function lmDisabled(s: any): boolean { return lmGate(s) !== 'passed'; }
+function lmSize(s: any): string {
+  const mb = Number(s?.size_mb || 0);
+  return mb > 1024 ? (mb / 1024).toFixed(2) + ' GB' : Math.round(mb) + ' MB';
+}
 
 /** 方向层 = editions 真值的摘要展示，每个字段都能在 capability.json 找到出处。 */
 const dirs = computed(() => {
@@ -174,6 +235,28 @@ async function toggleVideo(kind: 'free' | 'trained') {
               <button class="btn sm" @click="c.tts_started = !c.tts_started; save()">{{ c.tts_started ? '关闭' : '启动' }}</button>
             </div>
           </template>
+
+          <div class="svc-box">
+            <div class="u-kv svc">
+              <label>声音复刻服务</label>
+              <span class="u-badge" :class="svcTone(audioSvc)">{{ svcState(audioSvc) }}</span>
+            </div>
+            <div class="u-kv"><label>接入方式</label>
+              <select v-model="c.tts_clone_provider" class="u-inp" @change="save">
+                <option value="">自动（有 Key 走云 API）</option>
+                <option value="local">自部署开源服务</option>
+                <option value="api">云 API（自费）</option>
+                <option value="local-engine" :disabled="lmDisabled(audioSvc)">本地引擎（离线）</option>
+              </select>
+            </div>
+            <div v-if="audioSvc && lmDisabled(audioSvc)" class="u-hint local-note">
+              本地引擎 · {{ lmSize(audioSvc) }}：{{ audioSvc.gate_note }}
+              <button class="btn sm" :disabled="dlBusy('tts')" @click="downloadLocal('tts', audioSvc)">{{ dlLabel('tts', audioSvc) }}</button>
+            </div>
+            <div class="u-kv"><label>服务地址</label><input v-model="c.tts_clone_url" class="u-inp" type="text" placeholder="https://你的克隆服务/v1" @change="save" /></div>
+            <div class="u-kv"><label>API Key</label><input v-model="c.tts_clone_key" class="u-inp" type="text" placeholder="自部署可留空" @change="save" /></div>
+            <p class="u-hint">未配置时按所选音色做本地兜底合成，不做声音复刻；配置后按参考音频 1:1 复刻。</p>
+          </div>
         </section>
 
         <section class="card u-card">
@@ -188,6 +271,29 @@ async function toggleVideo(kind: 'free' | 'trained') {
             <label>训练数字人</label>
             <span class="u-badge" :class="c.video_trained_started ? 'ok' : ''">{{ c.video_trained_started ? '已启动' : '未启动' }}</span>
             <button class="btn sm" @click="toggleVideo('trained')">{{ c.video_trained_started ? '关闭' : '启动' }}</button>
+          </div>
+
+          <div class="svc-box">
+            <div class="u-kv svc">
+              <label>真唇形服务</label>
+              <span class="u-badge" :class="svcTone(videoSvc)">{{ svcState(videoSvc) }}</span>
+            </div>
+            <div class="u-kv"><label>接入方式</label>
+              <select v-model="c.lipsync_provider" class="u-inp" @change="save">
+                <option value="">自动</option>
+                <option value="comfy">自部署 ComfyUI 服务</option>
+                <option value="api">标准 REST 云 API（自费）</option>
+                <option value="dashscope">阿里百炼 VideoRetalk（自费）</option>
+                <option value="local" :disabled="lmDisabled(videoSvc)">本地引擎（离线）</option>
+              </select>
+            </div>
+            <div v-if="videoSvc && lmDisabled(videoSvc)" class="u-hint local-note">
+              本地引擎 · {{ lmSize(videoSvc) }}：{{ videoSvc.gate_note }}
+              <button class="btn sm" :disabled="dlBusy('lipsync')" @click="downloadLocal('lipsync', videoSvc)">{{ dlLabel('lipsync', videoSvc) }}</button>
+            </div>
+            <div class="u-kv"><label>服务地址</label><input v-model="c.lipsync_url" class="u-inp" type="text" placeholder="https://你的唇形服务" @change="save" /></div>
+            <div class="u-kv"><label>API Key</label><input v-model="c.lipsync_key" class="u-inp" type="text" placeholder="自部署可留空" @change="save" /></div>
+            <p class="u-hint">未配置时数字人为静态底片合成，不对口型；配置后提交形象视频 + 配音生成真唇形成片。</p>
           </div>
         </section>
       </div>
@@ -247,6 +353,10 @@ async function toggleVideo(kind: 'free' | 'trained') {
 .cfg-grid .u-kv{margin-bottom:10px}
 .cfg-grid .u-kv.svc{display:flex;flex-direction:row;align-items:center;gap:10px;flex-wrap:wrap}
 .cfg-grid .u-kv.svc>label:first-child{min-width:100px}
+.svc-box{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line2)}
+.svc-box .u-kv{margin-bottom:10px}
+.local-note{color:var(--tx2);font-size:12px;line-height:1.7;margin:-2px 0 10px;padding:8px 10px;border:1px dashed var(--line2);border-radius:var(--radius2);background:var(--sheet)}
+.local-note .btn{margin-left:8px}
 @media (max-width:1000px){.cfg-grid{grid-template-columns:1fr}}
 @media (max-width:720px){.dir-grid{grid-template-columns:1fr}.dir-row label{width:60px}}
 </style>

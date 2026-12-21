@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from .. import config, db, identity
+from ..services import points, sale_tiers
 from ..services.events import bus, make_emitter
 from ..services.scheduler import Scheduler
 
@@ -39,6 +40,7 @@ class RunIn(BaseModel):
     from_stage: Optional[str] = None
     step_ms: Optional[int] = None
     single: bool = False                  # ADR-0056：单步只跑该环节（4.0 每步可返回调整）
+    tier_code: str = "ordinary"           # ordinary | enhanced | high_quality
     # ADR-0128：4.0 口播参数契约覆盖（任意组合参数一次调用贯通 8 stage）。
     # 字段/枚举/默认值逐字对齐 4.0，见 adapters/contracts/koubo_params_4_0.json。
     # 不传 = 完全回落项目 meta，历史行为逐字不变；界面零改。
@@ -49,7 +51,7 @@ class RunIn(BaseModel):
 def start_run(body: RunIn):
     conn = _conn()
     identity.assert_project(conn, body.project_id)
-    proj = conn.execute("SELECT id FROM projects WHERE id=?",
+    proj = conn.execute("SELECT id, rewritten_text, source_text FROM projects WHERE id=?",
                         (body.project_id,)).fetchone()
     if not proj:
         raise HTTPException(404, "project not found")
@@ -58,6 +60,26 @@ def start_run(body: RunIn):
     # ADR-0117：捕获请求身份，在 worker 线程内显式 bind（不依赖 contextvars 继承），
     # 让 scheduler / adapters 通过 identity.uid() 自动拿到分片路径与事件归属。
     owner, tok = identity.uid(), identity.token()
+    # 三档扣费：先校验上下架，再预扣并保留来源凭据；失败由 scheduler 原路退回。
+    charge_ref = None
+    if body.mode == "normal":
+        sale_tiers.require_generatable(conn, body.tier_code)
+        # 单机版与云端版同一套积分口径：整片跑一次就预扣一次（单步调试不扣）。
+        if not body.single:
+            # 按成片时长计费：先按文案估一个秒数扣费，成片出来后按实测多退少补。
+            text = (proj["rewritten_text"] or proj["source_text"] or "") if proj else ""
+            charge_ref = sale_tiers.reserve(
+                conn, owner, body.tier_code, sale_tiers.estimate_seconds(text))
+            if not charge_ref:
+                # 余额不足一律当场拦下并给出去充值指引，不再「先做后付」：
+                # 用户不该在生成完才发现欠费，后台也不用追一笔应收。
+                tier = sale_tiers.get_tier(conn, body.tier_code)
+                need = sale_tiers.cost_of(
+                    sale_tiers.points_per_minute(tier),
+                    sale_tiers.estimate_seconds(text))
+                raise HTTPException(
+                    402, f"积分不足，请先充值：本条预计 {need} 积分，"
+                         f"当前余额 {points.balance(conn, owner)} 积分")
 
     def _work():
         identity.bind(owner, tok)
@@ -69,14 +91,23 @@ def start_run(body: RunIn):
                 s.params_override = body.params or {}
                 s.run_project(body.project_id, mode=body.mode,
                               from_stage=body.from_stage,
-                              single=body.single)
+                              single=body.single, charge_ref=charge_ref,
+                              tier_code=body.tier_code)
             except Exception as e:
+                # run_project 建链前抛错（如「全部 stage 已完成」）：预扣未被
+                # scheduler 登记，这里退回，避免漏退。
+                if charge_ref:
+                    try:
+                        sale_tiers.refund(_conn(), charge_ref)
+                    except Exception:
+                        pass
                 make_emitter()({"type": "RunError", "message": str(e),
                                 "project_id": body.project_id,
                                 "owner_user_id": owner})
 
     threading.Thread(target=_work, daemon=True).start()
     return {"ok": True, "mode": body.mode, "project_id": body.project_id,
+            "tier_code": body.tier_code,
             "message": "流水线已在后台启动，进度经 /ws/progress 推送"}
 
 
@@ -84,16 +115,44 @@ def start_run(body: RunIn):
 def retry_stage(job_id: str):
     conn = _conn()
     identity.assert_job(conn, job_id)
-    row = conn.execute("SELECT id FROM jobs WHERE id=?", (job_id,)).fetchone()
+    row = conn.execute("SELECT id, tier_code, project_id FROM jobs WHERE id=?",
+                       (job_id,)).fetchone()
     if not row:
         raise HTTPException(404, "job not found")
     owner, tok = identity.uid(), identity.token()
+    # 重试沿用原任务档位；下架后即使仍有余额也不允许重新生成。
+    tier_code = row["tier_code"] or "ordinary"
+    sale_tiers.require_generatable(conn, tier_code)
+    charge_ref = None
+    if identity.is_multi():
+        script = conn.execute(
+            "SELECT rewritten_text, source_text FROM projects WHERE id=?",
+            (row["project_id"],)).fetchone()
+        text = (script["rewritten_text"] or script["source_text"] or "") if script else ""
+        charge_ref = sale_tiers.reserve(
+            conn, owner, tier_code, sale_tiers.estimate_seconds(text))
+        if not charge_ref:
+            tier = sale_tiers.get_tier(conn, tier_code)
+            need = sale_tiers.cost_of(sale_tiers.points_per_minute(tier),
+                                      sale_tiers.estimate_seconds(text))
+            raise HTTPException(
+                402, f"积分不足，请先充值：本条预计 {need} 积分，"
+                     f"当前余额 {points.balance(conn, owner)} 积分")
 
     def _work():
         identity.bind(owner, tok)
         with _worker_lock:
-            s = _make_scheduler(_conn())
-            s.retry_stage(job_id)
+            try:
+                s = _make_scheduler(_conn())
+                s.retry_stage(job_id, charge_ref=charge_ref)
+            except Exception:
+                # 建链前抛错：退回预扣，再向上抛（线程内打印堆栈，不影响请求线程）。
+                if charge_ref:
+                    try:
+                        sale_tiers.refund(_conn(), charge_ref)
+                    except Exception:
+                        pass
+                raise
 
     threading.Thread(target=_work, daemon=True).start()
     return {"ok": True, "job_id": job_id, "message": "已从该 stage 重跑（上游命中缓存零开销）"}

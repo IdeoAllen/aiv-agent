@@ -1,0 +1,9 @@
+
+Warning: failed to refresh the current Volcengine CLI session; continuing with arkcli: 刷新会话令牌失败；请运行 've login' 重新认证。控制台 OAuth 请求失败：invalid_request: The request parameter refresh_token is invalid.  [status 400, requestId: 2026121921125715483FFBA451368ACD63]
+{
+  "ok": false,
+  "error": {
+    "type": "error",
+    "message": "--model 未传, profile \"platform_cn-beijing_accountwide\" text default 也未设.\n  请显式 --model <id>, 或先跑\n    arkcli resources list --modality text              # 看可用 ID\n    arkcli profile set-default --modality text <id>    # 设默认"
+  }
+}

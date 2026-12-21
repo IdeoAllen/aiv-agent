@@ -39,7 +39,9 @@ class TestUiStyleMapping(unittest.TestCase):
         self.assertEqual(s["alignment"], 3)
         self.assertEqual(s["outline"], 4)
         self.assertEqual(s["shadow"], 3)
-        self.assertEqual(s["margin_v"], 90)
+        # ADR-0096：界面「左右边距」映射 MarginL/MarginR；垂直 MarginV 固定 180。
+        self.assertEqual(s["margin_lr"], 90)
+        self.assertEqual(s["margin_v"], 180)
         self.assertTrue(s["back"].startswith("&H80"))      # 保留半透明
         self.assertEqual(s["source"], "ui/style")
 

@@ -243,23 +243,119 @@ def voice_binding(voice_id: str) -> tuple:
     return TTS_MODEL, TTS_FEMALE_VOICE
 
 
+def _wav_data_offset(raw: bytes) -> Optional[int]:
+    """RIFF 里 data 块起点的字节偏移（找不到返回 None）。"""
+    if len(raw) < 12 or raw[8:12] != b"WAVE":
+        return None
+    off = 12
+    while off + 8 <= len(raw):
+        cid = raw[off:off + 4]
+        size = int.from_bytes(raw[off + 4:off + 8], "little")
+        if cid == b"data":
+            return off + 8
+        off += 8 + size + (size & 1)
+    return None
+
+
+def fix_wav_header(raw: bytes) -> bytes:
+    """把 WAV 头里「占位式」的 data/RIFF 长度改写成真实字节数。
+
+    百炼返回的 wav 头 data 长度常是 1073741773 这类占位值，任何按头计算
+    时长的读者（wave 模块、老播放器、我们自己）都会得到 44739 秒这种
+    离谱结果。落盘前修一次，产物本身就是合法 wav，下游不用各自兜底。
+    """
+    off = _wav_data_offset(raw[:4096])
+    if off is None or off > len(raw):
+        return raw
+    actual = len(raw) - off
+    if int.from_bytes(raw[off - 4:off], "little") == actual:
+        return raw
+    buf = bytearray(raw)
+    buf[off - 4:off] = actual.to_bytes(4, "little")
+    buf[4:8] = (len(buf) - 8).to_bytes(4, "little")
+    return bytes(buf)
+
+
 def wav_duration(raw: bytes) -> float:
+    """WAV 真实时长（秒）。
+
+    不能只信头里的 ``nframes``：百炼实测把 data 长度写成 1073741773 这类
+    占位大值，按它算出来的时长是 44739 秒（实际 23 秒），字幕时间轴照这个
+    排就会「开头一条 1 分 48 秒、后半段全空」。以真实字节数为准取较小值。
+    """
     try:
         with wave.open(io.BytesIO(raw), "rb") as w:
-            return round(w.getnframes() / float(w.getframerate() or 24000), 3)
+            fr, ch, sw = w.getframerate(), w.getnchannels(), w.getsampwidth()
+            nf = w.getnframes()
     except Exception:
         return 0.0
+    if fr <= 0 or ch <= 0 or sw <= 0:
+        return 0.0
+    off = _wav_data_offset(raw[:4096])
+    if off is not None:
+        nf = min(nf, max(0, len(raw) - off) // (ch * sw))
+    return round(nf / float(fr), 3)
 
 
-def tts_synthesize(text: str, voice_id: str, out_wav: str, key: str) -> dict:
-    """云 TTS 真调用，写 WAV 到 out_wav。返回 {model, voice, bytes, duration}。"""
+def _extract_words(d: dict) -> list:
+    """从 TTS 响应里找词级时间轴（不同模型/版本放的层级不一致）。"""
+    out = d.get("output") or {}
+    inner = out.get("output") if isinstance(out.get("output"), dict) else {}
+    for h in (out, inner, out.get("sentence"), (inner or {}).get("sentence")):
+        if isinstance(h, dict) and isinstance(h.get("words"), list) and h["words"]:
+            return list(h["words"])
+    return []
+
+
+def _looks_param_error(msg: str) -> bool:
+    """报错像是「参数不被接受」吗？用于决定要不要去掉可选参数重试一次。"""
+    s = str(msg or "")
+    return "InvalidParameter" in s or ("HTTP 400" in s and "param" in s.lower())
+
+
+def _call_tts(payload: dict, key: str) -> tuple:
+    """调 SpeechSynthesizer，并尽量把词级时间轴一起带回来。
+
+    ``word_timestamp_enabled`` 是可选增强（有它字幕就能按真实语音时间对齐）。
+    个别模型/版本不认这个参数会直接 400 —— 字幕不能反过来把配音搞失败，
+    所以只在「参数类报错」时去掉该参数重试一次，时间轴退回按字数估算。
+    """
+    body = dict(payload)
+    body["parameters"] = {**(payload.get("parameters") or {}),
+                          "word_timestamp_enabled": True}
+    try:
+        d = post_json("/audio/tts/SpeechSynthesizer", body, key, timeout=240)
+        return d, _extract_words(d)
+    except CloudError as e:
+        if not _looks_param_error(str(e)):
+            raise
+        body.pop("parameters", None)
+        d = post_json("/audio/tts/SpeechSynthesizer", body, key, timeout=240)
+        return d, []
+
+
+def tts_synthesize(text: str, voice_id: str, out_wav: str, key: str,
+                   voice_override: str = "",
+                   model_override: str = "") -> dict:
+    """云 TTS 真调用，写 WAV 到 out_wav。
+
+    返回 {model, voice, bytes, duration, words}。``words`` 为词级时间轴
+    （拿不到时为空列表），供 TTS 阶段直接产出与语音对齐的字幕。
+
+    ``voice_override``：声音库系统音色名（如 ``longanyang``）直传——此时
+    不按音色名猜性别映射预置发音人，也不走声音复刻；``model_override``
+    是该音色所属模型（CosyVoice 音色不能拿去问 qwen-tts，反之亦然）。
+    """
     if not str(text or "").strip():
         raise CloudError("云 TTS 文本为空")
-    model, voice = voice_binding(voice_id)
+    if voice_override:
+        model, voice = (model_override or TTS_MALE_MODEL), voice_override
+    else:
+        model, voice = voice_binding(voice_id)
     payload = {"model": model,
                "input": {"text": str(text), "voice": voice,
                          "format": "wav", "sample_rate": 24000}}
-    d = post_json("/audio/tts/SpeechSynthesizer", payload, key, timeout=240)
+    d, words = _call_tts(payload, key)
     audio = (d.get("output") or {}).get("audio") or {}
     raw = b""
     if audio.get("data"):
@@ -271,9 +367,10 @@ def tts_synthesize(text: str, voice_id: str, out_wav: str, key: str) -> dict:
         raw = get_bytes(audio["url"])
     if not raw.startswith(b"RIFF"):
         raise CloudError(f"云 TTS 未返回 WAV: {json.dumps(d, ensure_ascii=False)[:300]}")
+    raw = fix_wav_header(raw)
     Path(out_wav).write_bytes(raw)
     return {"model": model, "voice": voice, "bytes": len(raw),
-            "duration": wav_duration(raw)}
+            "duration": wav_duration(raw), "words": words}
 
 
 def cloud_llm_config(key: str) -> Dict[str, str]:
@@ -304,19 +401,49 @@ def _data_dir() -> Path:
 
 
 def voice_sample_path(voice_id: str) -> Optional[Path]:
-    """voice_id（``voice:voices:性感女1.WAV``）→ 随包音色样本绝对路径。
+    """voice_id → 本次声音复刻可用的参考音频绝对路径。
 
-    与 ``adapters/local/tts.py::_voice_file`` 同源；额外支持 ``voice_samples``
-    （4.0「本地声音」目录）。找不到返回 None，由调用方如实回落。
+    ① 随包音色样本（``voice:voices:*`` / ``voice:voice_samples:*``）；
+    ② 用户自己上传的音色（``voice-u-*``）：state 里 url 指向 uploads 或本机
+       文件，解析成真实文件 —— 否则「上传自己的声音」永远不算可复刻。
+    找不到返回 None，由调用方如实回落。
     """
     parts = str(voice_id or "").split(":")
-    if len(parts) < 3:
+    if len(parts) >= 3:
+        group, name = parts[1], ":".join(parts[2:])
+        if group in ("voices", "voice_samples"):
+            p = _static_media_dir() / group / name
+            if p.is_file():
+                return p
+    return _uploaded_voice_file(voice_id)
+
+
+def _uploaded_voice_file(voice_id: str) -> Optional[Path]:
+    """用户上传音色的样本文件（state.voices[].url → 本机路径）；失败返回 None。"""
+    vid = str(voice_id or "").strip()
+    if not vid:
         return None
-    group, name = parts[1], ":".join(parts[2:])
-    if group not in ("voices", "voice_samples"):
+    try:
+        from app import identity
+        import json as _json
+        p = identity.state_file()
+        if not p.is_file():
+            return None
+        st = _json.loads(p.read_text(encoding="utf-8"))
+        row = next((v for v in (st.get("voices") or [])
+                    if isinstance(v, dict) and str(v.get("id") or "") == vid), None)
+        url = str((row or {}).get("url") or "").strip()
+        if not url:
+            return None
+        if url.startswith("/media-uploads/"):
+            cand = identity.uploads_dir() / url[len("/media-uploads/"):]
+        elif url.startswith("/media/"):
+            cand = _static_media_dir() / url[len("/media/"):]
+        else:
+            cand = Path(url)
+        return cand if cand.is_file() else None
+    except Exception:
         return None
-    p = _static_media_dir() / group / name
-    return p if p.is_file() else None
 
 
 def _ffprobe_duration(path: Path) -> float:
@@ -478,7 +605,7 @@ def tts_clone(text: str, voice_id: str, out_wav: str, key: str) -> dict:
                "input": {"text": str(text), "voice": vid,
                          "format": "wav", "sample_rate": 24000}}
     try:
-        d = post_json("/audio/tts/SpeechSynthesizer", payload, key, timeout=240)
+        d, words = _call_tts(payload, key)
     except CloudError as e:
         # 换 Key / 音色被删除时清缓存，下次重新复刻（不静默吞错）。
         if enrolled.get("cached"):
@@ -499,8 +626,9 @@ def tts_clone(text: str, voice_id: str, out_wav: str, key: str) -> dict:
         raw = get_bytes(audio["url"])
     if not raw.startswith(b"RIFF"):
         raise CloudError(f"云复刻 TTS 未返回 WAV: {json.dumps(d, ensure_ascii=False)[:300]}")
+    raw = fix_wav_header(raw)
     Path(out_wav).write_bytes(raw)
     return {"model": enrolled["model"], "voice": vid,
             "voice_clone": True, "cached": enrolled["cached"],
             "clone_info": enrolled["info"], "bytes": len(raw),
-            "duration": wav_duration(raw)}
+            "duration": wav_duration(raw), "words": words}

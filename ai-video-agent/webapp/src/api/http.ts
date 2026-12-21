@@ -39,7 +39,13 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
   if (!res.ok) {
     let detail = '';
     try { detail = (await res.json())?.detail ?? ''; } catch { /* ignore */ }
-    throw new Error(`${res.status} ${detail || res.statusText}`);
+    const msg = String(detail || res.statusText);
+    // 余额不足统一走「提示 + 去充值」：不再由各入口各写一套，也绝不先做后付
+    if (res.status === 402 || msg.includes('积分不足')) {
+      window.dispatchEvent(new CustomEvent('aiv-need-recharge', { detail: msg }));
+      throw new Error(msg);
+    }
+    throw new Error(`${res.status} ${msg}`);
   }
   return res.json();
 }
@@ -47,6 +53,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
 export const get = <T = any>(p: string, timeoutMs?: number) => api<T>('GET', p, undefined, timeoutMs);
 export const post = <T = any>(p: string, b?: unknown, timeoutMs?: number) => api<T>('POST', p, b, timeoutMs);
 export const patch = <T = any>(p: string, b?: unknown) => api<T>('PATCH', p, b);
+export const put = <T = any>(p: string, b?: unknown) => api<T>('PUT', p, b);
 export const del = <T = any>(p: string) => api<T>('DELETE', p);
 
 export function openWs(onEvent: (e: any) => void): WebSocket {

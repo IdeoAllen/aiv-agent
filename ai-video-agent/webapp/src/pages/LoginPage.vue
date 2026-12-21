@@ -5,6 +5,8 @@ import { useSession } from '../stores/session';
 import { BRAND } from '../brand';
 import { playTransition } from '../stores/transition';
 import { humanizeError } from '../api/errors';
+import { get } from '../api/http';
+import { money } from '../stores/tiers';
 
 const s = useSession();
 const router = useRouter();
@@ -18,10 +20,12 @@ const DEFAULT_PASSWORD = 'ReviewV9!2026';
 const username = ref(DEFAULT_ACCOUNT);
 const password = ref(DEFAULT_PASSWORD);
 const confirm = ref('');
+const invite = ref('');
 const showPwd = ref(false);
 const licenseCode = ref('');
 const busy = ref(false);
 const msg = ref('');
+const lic = ref<any>(null);
 
 const canSubmit = computed(() =>
   username.value.trim().length >= 3 && password.value.length >= 10 &&
@@ -55,6 +59,9 @@ onMounted(async () => {
   await booting;
   if (s.logged_in && s.licensed) router.push('/');
   else if (s.logged_in && !s.licensed) mode.value = 'license';
+  get('/api/license/product')
+    .then((p: any) => { if (p?.enabled) lic.value = p; })
+    .catch(() => { /* 授权商品为可选项，取不到不展示 */ });
 });
 
 async function submit() {
@@ -62,7 +69,8 @@ async function submit() {
   busy.value = true; msg.value = '';
   try {
     if (mode.value === 'register') {
-      const r = await s.registerAccount(username.value.trim(), password.value, confirm.value);
+      const r = await s.registerAccount(username.value.trim(), password.value, confirm.value,
+                                        invite.value.trim());
       mode.value = 'login';
       password.value = ''; confirm.value = '';
       msg.value = r.message || '注册成功，请使用刚才的账号登录';
@@ -172,15 +180,34 @@ function copyFp() {
             <label v-if="mode === 'register'" class="fld">确认密码
               <input v-model="confirm" type="password" placeholder="再次输入密码" />
             </label>
+            <label v-if="mode === 'register'" class="fld">邀请码
+              <input v-model="invite" type="text" placeholder="Web 版注册必填，向管理员索取" />
+            </label>
 
             <button class="btn primary submit" :disabled="!canSubmit || busy" @click="submit">
               {{ busy ? '请稍候…' : mode === 'register' ? `注册${BRAND.name}账号` : '登录并验证授权' }}
             </button>
+
+            <!-- 微信登录预留位：需要开放平台 AppID/Secret + 公网回调，本机版默认没有，
+                 所以按钮置灰并写明原因，不做点了没反应的假入口。 -->
+            <div class="wx-block">
+              <span class="wx-or"><i />其他方式<i /></span>
+              <button class="btn ghost submit wx-btn" disabled
+                      title="需微信开放平台网站应用（AppID / Secret + 公网回调域名）后开通">
+                微信扫码登录 · 未开通
+              </button>
+              <p class="wx-hint">当前用账号密码登录。开通微信登录需管理员配置开放平台资质与回调域名。</p>
+            </div>
           </template>
 
           <template v-else>
             <h2>激活本机授权</h2>
             <p class="muted">当前账号：{{ s.account }}</p>
+            <p v-if="lic" class="lic-price">
+              买断价 ¥{{ money(lic.price_cents) }} · 显存 {{ lic.vram_gb }}G ·
+              {{ lic.validity_days ? lic.validity_days + ' 天' : '终生' }}
+            </p>
+            <p class="lic-note">买断为线下交付：运维安装后签发授权码。</p>
             <div class="rule">设备ID：{{ s.machine_fp.slice(0, 16) || '—' }} · 一份授权绑定一个账号和一台机器。换机请联系管理员批准。</div>
             <label class="fld">本机机器码
               <span class="pwd-wrap">
@@ -205,6 +232,8 @@ function copyFp() {
 </template>
 
 <style scoped>
+.lic-price{margin:6px 0 0;font-size:12.5px;color:var(--seal);font-variant-numeric:tabular-nums}
+.lic-note{margin:4px 0 0;font-size:12px;color:var(--ink3)}
 /* 留白叙事：纸底稿纸、衬线大标题、一条朱砂线；无深色渐变品牌块、无重阴影。 */
 .auth-wrap{height:100vh;display:flex;align-items:center;justify-content:center;background:var(--desk);padding:24px;overflow:auto}
 .auth-shell{
@@ -240,6 +269,11 @@ function copyFp() {
 .pwd-wrap input{padding-right:64px}
 .pwd-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--seal);font-size:12px;padding:4px 6px}
 .submit{width:100%;margin-top:10px;padding:11px;font-size:13.5px}
+.wx-block{margin-top:16px}
+.wx-or{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--ink3)}
+.wx-or i{flex:1;height:1px;background:var(--rule)}
+.wx-btn{margin-top:12px;opacity:.55;cursor:not-allowed}
+.wx-hint{margin:8px 0 0;font-size:11px;line-height:1.7;color:var(--ink3);text-align:center}
 .rule{padding:12px 14px;background:var(--panel2);border-left:2px solid var(--seal);color:var(--ink2);font-size:12.5px;line-height:1.8;margin:16px 0 20px}
 .msg{margin-top:16px;padding:10px 13px;border:1px solid var(--rule2);border-left:2px solid var(--seal);color:var(--tx2);font-size:12.5px}
 @media (max-width:800px){

@@ -349,7 +349,7 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
   display:none;align-items:center;justify-content:center;background:var(--sheet);
   color:var(--seal);border:1px solid var(--rule2);font-size:14px;line-height:1}
 .acard:hover .adel{display:flex}
-.adel:hover{background:var(--seal);color:#fff}
+.adel:hover{background:var(--solid);color:var(--solid-tx)}
 .ameta{padding:9px 11px 10px}
 .aname{font-size:12.5px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .asub{margin-top:2px;font-size:10.5px;color:var(--ink3);font-family:var(--num);letter-spacing:.03em}

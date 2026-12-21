@@ -46,7 +46,7 @@ const L = useLoading();
   border:0;border-radius:8px;background:transparent;color:var(--ink3);
   font-size:24px;line-height:1;cursor:pointer;transition:all .2s ease;
 }
-.lm-x:hover{background:var(--desk);color:var(--tx);transform:scale(1.1)}
+.lm-x:hover{background:rgba(255,255,255,.12);color:var(--tx);transform:scale(1.1)}
 .lm-x:active{transform:scale(.95)}
 .lm-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
 /* 4.0 原生 4 根 grow bar：--uib-size 40px / --uib-speed 1s / --uib-stroke 4px */
@@ -67,7 +67,7 @@ const L = useLoading();
 .lm-text{margin-top:24px;color:var(--ink2);font-weight:500;font-size:16px;letter-spacing:.5px}
 /* ADR-0069: indeterminate until the backend reports a real percent,
    then switch to 4.0 generation-progress-dialog style determinate bar. */
-.lm-bar{width:240px;height:4px;border-radius:2px;background:var(--desk);overflow:hidden;margin-top:20px}
+.lm-bar{width:240px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:20px}
 .lm-bar i{
   display:block;width:44%;height:100%;border-radius:2px;background:var(--seal);
   animation:lm-slide 1.5s linear infinite;

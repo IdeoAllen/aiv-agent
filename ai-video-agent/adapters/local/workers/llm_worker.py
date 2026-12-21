@@ -14,6 +14,25 @@ import argparse
 import json
 import sys
 import time
+from pathlib import Path
+
+# 交付态兜底：主解释器的 user site 在「以服务方式启动」时可能不可见，
+# 于是子进程 import openai 直接报 ModuleNotFoundError。这里把包内
+# vendor/pylibs（pip install --target 的落点）补进 sys.path，与启动方式无关。
+_VENDOR = Path(__file__).resolve().parents[3] / "vendor" / "pylibs"
+
+
+def _vendor_abi_ok(v: Path) -> bool:
+    """vendor 必须是当前解释器 ABI 的构建，否则不能插到 sys.path 前面。"""
+    core = v / "pydantic_core"
+    if not core.is_dir():
+        return True
+    tag = f"cp{sys.version_info.major}{sys.version_info.minor}"
+    return any(core.glob(f"_pydantic_core.{tag}-*"))
+
+
+if _VENDOR.is_dir() and _vendor_abi_ok(_VENDOR) and str(_VENDOR) not in sys.path:
+    sys.path.insert(0, str(_VENDOR))
 
 
 def main() -> int:

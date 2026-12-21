@@ -22,10 +22,30 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
-# ai-video-agent/app/legacy.py -> parents[2] == 5.8 工作目录
+# ai-video-agent/app/legacy.py -> parents[2] == 5.8 工作目录（源码态）
+#                                  或 发行包根（server/app/legacy.py -> parents[2] == 包根）
 _WORKSPACE = Path(__file__).resolve().parents[2]
-LEGACY_DIR = Path(os.environ.get("AIV_LEGACY_DIR", str(_WORKSPACE / "AIAgent-clone")))
 LEGACY_PREFIX = "/classic"
+
+
+def _resolve_legacy_dir() -> Path:
+    """解析经典引擎目录：环境变量优先，否则按常见布局自动探测。
+
+    不依赖外部启动器设置 AIV_LEGACY_DIR 也能加载：
+      - 源码开发态：<工作目录>/AIAgent-clone
+      - 发行包态：  <包根>/classic
+    任一候选含 app.py 即采用；都没有则回退默认路径，诊断页会如实报错。
+    """
+    env = os.environ.get("AIV_LEGACY_DIR")
+    if env:
+        return Path(env)
+    for candidate in (_WORKSPACE / "AIAgent-clone", _WORKSPACE / "classic"):
+        if (candidate / "app.py").exists():
+            return candidate
+    return _WORKSPACE / "AIAgent-clone"
+
+
+LEGACY_DIR = _resolve_legacy_dir()
 
 
 def load_legacy() -> tuple[FastAPI | None, str]:

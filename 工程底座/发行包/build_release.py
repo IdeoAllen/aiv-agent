@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -119,8 +120,26 @@ def purge_tree(target: Path) -> None:
     if not target.exists():
         return
     _TRASH.mkdir(parents=True, exist_ok=True)
+    # 目标是独立文件：rglob("*") 取不到自身，改名一旦因目标名冲突失败，
+    # 必须在兜底里直接 unlink，否则文件会残留在包里（云端版 gguf/推理 dll 曾踩此坑）。
+    if target.is_file() or target.is_symlink():
+        seq = next(_TRASH_SEQ)
+        dest = _TRASH / f"{seq:04d}_{target.name}"
+        k = 1
+        while dest.exists():
+            dest = _TRASH / f"{seq:04d}_{k}_{target.name}"
+            k += 1
+        try:
+            target.rename(dest)
+        except OSError:
+            try:
+                target.unlink()
+            except OSError:
+                pass
+        return
     try:
-        target.rename(_TRASH / f"{next(_TRASH_SEQ):04d}_{target.name}")
+        seq = next(_TRASH_SEQ)
+        target.rename(_TRASH / f"{seq:04d}_{target.name}")
         return
     except OSError:
         pass
@@ -187,6 +206,9 @@ def build_server() -> None:
     print("[2/7] 工程版服务端")
     srv = OUT / "server"
     srv.mkdir(parents=True, exist_ok=True)
+    # 前端产物是构建输出（文件名带内容哈希），必须整目录重建：
+    # 增量复制会把上一版哈希文件留在包里，越打越多且无法判断哪个在用。
+    purge_tree(srv / "app" / "web_dist")
     for d in ("app", "adapters", "license", "migrations"):
         _copytree(AIV / d, srv / d)
     # static_media 是产品自带素材库（封面模板/字体/示例形象/画中画/BGM/示例字幕），
@@ -204,6 +226,20 @@ def build_server() -> None:
     # 明确排除运行期数据，保证客户拿到的是干净初始态
     for junk in (srv / "data", srv / "app" / "data"):
         purge_tree(junk)
+    # 增量复制的副作用：源码里删掉的文件（旧样本、旧脚本）会永远留在包里。
+    # 复制完成后按源码做一次镜像清理，保证包内文件集合与源码严格一致。
+    removed = 0
+    for d in ("app", "adapters", "license", "migrations"):
+        base_dst = srv / d
+        base_src = AIV / d
+        if not base_dst.is_dir():
+            continue
+        for p in base_dst.rglob("*"):
+            if p.is_file() and not (base_src / p.relative_to(base_dst)).exists():
+                p.unlink()
+                removed += 1
+    if removed:
+        print(f"  [清理] 删除源码已不存在的残留文件 {removed} 个")
     # ADR-0084：data/examples/sample_assets 是「产品自带示意资产」不是运行期数据
     # （mode=example 的 asr/tts/avatar/editor/cover 五个 stage 依赖 demo.{txt,srt,
     #  wav,mp4,png}）。此前整包 data/ 一律清空，离线示例在客户机上指向不存在的
@@ -218,26 +254,10 @@ def build_server() -> None:
 
 
 def build_classic() -> None:
-    print("[3/7] 经典 4.0 皮肤")
-    cl = OUT / "classic"
-    cl.mkdir(parents=True, exist_ok=True)
-    for f in ("app.py", "config.json"):
-        if (CLONE / f).exists():
-            _copyfile(CLONE / f, cl / f)
-    # core/ 是可口型同步/ComfyUI 的可选探测模块，会扫描本机盘符，且 app.py 不依赖它：
-    # 不进产品包，基础包保持零本机扫描。
-    for d in ("static", "assets"):
-        _copytree(CLONE / d, cl / d)
-    # 包内相对：ffmpeg 位于包根 bin/，classic 在其下一级
-    import json
-    cfg = json.loads((cl / "config.json").read_text("utf-8"))
-    cfg["ffmpeg"] = "../bin/ffmpeg.exe"
-    cfg["ffprobe"] = "../bin/ffprobe.exe"
-    cfg["douyin_download_script"] = ""
-    cfg["comfyui"]["url"] = ""
-    cfg["lipsync"]["python"] = ""
-    cfg["lipsync"]["models"] = ""
-    (cl / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    """4.0 经典皮肤已下线（2026-12-18）：只保留最新一套前端（暮紫 / 墨青），
+    产品包与工程目录都不再保留旧界面副本（历史备份已于 12-18 清理）。"""
+    print("[3/7] 经典 4.0 皮肤：已归档，不再随包")
+    purge_tree(OUT / "classic")
 
 
 def build_bin(with_ffmpeg: bool) -> None:
@@ -262,21 +282,27 @@ setlocal
 rem 全部路径基于本包目录，客户机器无需安装任何东西
 set "PKG=%~dp0"
 set "PY=%PKG%runtime\\python.exe"
-set "PYTHONPATH=%PKG%server;%PKG%classic;%PKG%runtime\\Lib\\site-packages"
+set "PYTHONPATH=%PKG%server;%PKG%runtime\\Lib\\site-packages"
 set "AIV_PORT=8765"
-set "AIV_LEGACY_DIR=%PKG%classic"
+set "AIV_LICENSE_ENFORCED=1"
 set "AIV_DATA_DIR=%PKG%data"
 set "PYTHONUTF8=1"
 if not exist "%PY%" (
   echo [错误] 缺少自带运行时 runtime\\python.exe，请重新解压完整安装包。
   pause & exit /b 1
 )
+rem 上次没关干净：8765 还被旧进程占着，新代码就不会生效（界面新、后台旧）。
+rem 只结束监听 8765 的那个进程，动不到客户电脑上别的程序。
+for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8765" ^| findstr "LISTENING"') do (
+  echo [提示] 检测到上一次的程序仍在运行，正在关闭它以便加载新版本...
+  taskkill /F /PID %%p >nul 2>&1
+)
+timeout /t 1 >nul
 if not exist "%PKG%data" mkdir "%PKG%data"
 cd /d "%PKG%server"
 echo ==========================================================
 echo   一念口播智能体 已启动
-echo   工程版:  http://127.0.0.1:%AIV_PORT%/
-echo   经典版:  http://127.0.0.1:%AIV_PORT%/classic/
+echo   工作台:  http://127.0.0.1:%AIV_PORT%/
 echo   关闭本窗口即停止服务
 echo   原生桌面窗口：双击同目录 一念口播智能体.exe
 echo ==========================================================
@@ -298,8 +324,7 @@ README = """# 一念口播智能体 · 零配置独立版
 3. 备用入口（命令行模式，按需）：
    - `启动.bat`：命令行模式，关闭黑框即停止服务（改端口、查看日志时用）。
 4. 如需在浏览器中使用：服务运行后打开
-   http://127.0.0.1:8765/ （工程版，6 主题）
-   或 http://127.0.0.1:8765/classic/ （经典 4.0 皮肤，免登录）。
+   http://127.0.0.1:8765/ （工作台，暮紫 / 墨青 两套配色）
 
 工程版登录：`review_v9` / `ReviewV9!2026`
 
@@ -315,7 +340,6 @@ README = """# 一念口播智能体 · 零配置独立版
 | `resources/app/` | 桌面窗口主进程、启动过渡页、品牌图标（logo / ico） |
 | `runtime/` | 自带 CPython 3.11 与最小运行依赖 |
 | `server/` | 工程版服务端 + 已构建前端 `app/web_dist/` |
-| `classic/` | 经典 4.0 皮肤（页面 / 素材 / 字体） |
 | `bin/` | 自带 ffmpeg / ffprobe |
 | `data/` | 运行期项目数据与桌面服务日志 |
 
@@ -337,8 +361,8 @@ README = """# 一念口播智能体 · 零配置独立版
 ## 能力说明
 - **默认全离线可用**：8 阶段流水线、文案整理、原创改写、标题话题、封面标题、
   字幕剪辑、封面生成均使用随包内置引擎，不联网也能跑通。
-- **可选增强（非必需）**：如需更高质量的大模型文案，可在 `classic/config.json`
-  填 `ollama_url` / `ollama_model`；连不上时会自动回退内置引擎，不影响使用。
+- **可选增强（非必需）**：如需更高质量的大模型文案，可在工作台的模型配置页
+  填入自己的云端 Key；连不上时会自动回退内置引擎，不影响使用。
 - 数字人/口型同步等需要大权重的高级能力为可插拔扩展，不随基础包分发，
   基础包不因此产生任何依赖。
 
@@ -356,7 +380,7 @@ def sanitize_package() -> None:
     """
     import re
     fixed = 0
-    for scope in ("server", "classic"):
+    for scope in ("server",):
         base = OUT / scope
         for p in base.rglob("*"):
             if not p.is_file() or p.suffix.lower() not in {".py", ".json", ".md", ".txt"}:
@@ -389,7 +413,6 @@ def sync_deps() -> None:
     import subprocess
     py = OUT / "runtime" / "python.exe"
     sp = OUT / "runtime" / "Lib" / "site-packages"
-    classic = OUT / "classic" / "app.py"
     smoke = (
         "import fastapi, uvicorn, httpx, pydantic, starlette, anyio, click, multipart\n"
         "import edge_tts, aiohttp, PIL\n"
@@ -398,13 +421,10 @@ def sync_deps() -> None:
         "import openai, jiter\n"
         "from openai import OpenAI\n"
         "import app.main\n"
-        "import importlib.util\n"
-        f"spec = importlib.util.spec_from_file_location('_aiv_classic', r'{classic}')\n"
-        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
         "print('SMOKE_OK')\n"
     )
     env = dict(os.environ)
-    env["PYTHONPATH"] = f"{OUT / 'server'};{OUT / 'classic'};{sp}"
+    env["PYTHONPATH"] = f"{OUT / 'server'};{sp}"
     env["PYTHONUTF8"] = "1"
     added: list[str] = []
     for _ in range(25):
@@ -442,7 +462,7 @@ def sync_deps() -> None:
         print(f"  [补依赖] {name}")
     else:
         raise RuntimeError("补依赖超过 25 轮仍未通过")
-    # 冒烟加载 classic/app.py 会创建 user_data/，清掉保证客户拿到干净初始态
+    # 冒烟加载 app.main 会创建 user_data/，清掉保证客户拿到干净初始态
     purge_tree(OUT / "classic" / "user_data")
 
 
@@ -469,6 +489,24 @@ def make_desktop_icon(dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
+# Electron 壳是预编译二进制，图标只能事后盖章；不盖章的话资源管理器里
+# 会一直显示打包那天的旧 logo（2026-12-18 反馈）。
+RCEDIT = HERE / "tools" / "node_modules" / "rcedit" / "bin" / "rcedit-x64.exe"
+
+
+def stamp_exe_icon(exe: Path, ico: Path) -> None:
+    """把最新品牌图标写进 exe；工具缺失时跳过，不阻断打包。"""
+    if not (RCEDIT.is_file() and ico.is_file() and exe.is_file()):
+        print("[图标] 未找到 rcedit 或图标，跳过 exe 图标盖章")
+        return
+    try:
+        subprocess.call([str(RCEDIT), str(exe), "--set-icon", str(ico)],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print("[图标] exe 图标已更新为当前品牌 logo")
+    except OSError:
+        pass
+
+
 def build_desktop() -> None:
     """组装 Electron 原生桌面窗口层（ADR-0025）：零网络，从构建机离线包解压。"""
     import zipfile
@@ -483,6 +521,8 @@ def build_desktop() -> None:
         if dst_exe.exists():
             purge_tree(dst_exe)
         src_exe.rename(dst_exe)
+    # 图标盖章：保证客户看到的始终是当前品牌 logo，而不是构建缓存里那天的旧图
+    stamp_exe_icon(dst_exe, DESKTOP_SRC / "brand" / "app.ico")
     daf = OUT / "resources" / "default_app.asar"
     if daf.exists():
         purge_tree(daf)
@@ -564,6 +604,7 @@ def build_local_llm_assets() -> None:
     note = OUT / "说明.md"
     if note.exists():
         txt = note.read_text(encoding="utf-8")
+        changed = False
         mark = "## 本地算力版（随包单模型）"
         if mark not in txt:
             txt += (
@@ -572,9 +613,11 @@ def build_local_llm_assets() -> None:
                 "**不联网、不需要任何账号密钥、零算力费用**。\n"
                 "- 电脑配置：Windows 10/11 64 位；建议 8 GB 内存以上（最低 4 GB）；"
                 "预留约 4 GB 磁盘空间；CPU 需支持 AVX2。首次加载模型约需数秒。\n"
-                "- 如需更高质量或云端生成，可在「模型配置」页填自己的三方账号密钥，"
+                "- 如需要更高质量或云端生成，可在「模型配置」页填自己的三方账号密钥，"
                 "费用由该账号自行承担；不填也能完整出片。\n"
             )
+            changed = True
+        if changed:
             note.write_text(txt, encoding="utf-8")
 
 

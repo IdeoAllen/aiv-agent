@@ -115,6 +115,52 @@ def capability():
     return load_capability()
 
 
+@router.get("/local-models")
+def local_models_status():
+    """ADR-0138：本地模型 / 独立运行时清单 + 本机就位状态（只读，不触发下载）。
+
+    聚合 ``local_models`` 清单元数据与 ``discovery`` 快照的本地引擎就位判定；
+    下载执行（独立安装器 / 权重拉取 / 进度 / 校验 / 续传）属后续接入，本端点不下载。
+    """
+    from adapters.local import local_models
+    from adapters.local.services import discovery
+
+    # 模型清单 key → 服务 kind（audio=tts，video=lipsync）
+    _KIND = {"tts": "audio", "lipsync": "video"}
+    items: Dict[str, Any] = {}
+    for mk, summ in local_models.LIST.items():
+        snap = discovery.snapshot(_KIND[mk])
+        items[mk] = {
+            **local_models.summary(mk),
+            "local_ready": snap["local_ready"],
+            "model_installed": snap["model_installed"],
+            "download_required": snap["download_required"],
+            "enabled": snap["enabled"],
+            "provider": snap["provider"],
+        }
+    return {"items": items}
+
+
+@router.post("/download/{kind}")
+def start_model_download(kind: str):
+    """启动本地权重后台下载（断点续传 / 渠道兜底）；已在跑不重复。"""
+    from adapters.local import model_downloader
+    try:
+        return model_downloader.start(kind)
+    except ValueError as e:
+        return {"error": str(e), "status": "error"}
+
+
+@router.get("/download/{kind}/status")
+def model_download_status(kind: str):
+    """查询本地权重下载进度（不触发下载）。"""
+    from adapters.local import model_downloader
+    try:
+        return model_downloader.status(kind)
+    except ValueError as e:
+        return {"error": str(e), "status": "error"}
+
+
 @router.get("/llm-status")
 def llm_status():
     """ADR-0063: which Doubao entry point is active, and which ones are unusable.

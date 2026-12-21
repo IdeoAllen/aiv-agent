@@ -6,6 +6,7 @@ MachineProfile 来自本机探测；一期探测为「声明式」，不实际�
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Dict, Optional
 
 from .. import config
@@ -45,17 +46,28 @@ def resolve_stage(stage: str, machine: Optional[MachineProfile] = None,
     mode = "title" if stage == "title" else ("cover" if stage == "cover" else "")
     if prefer_real_local:
         manual_override = "local"
-    # ADR-0079: cloud edition switches the three real cloud-inference adapters
-    # to the cloud profile. editor/cover/publisher stay local (contract
-    # cloud:false); avatar stays local by editions definition (no per-second
-    # billed digital human). Offline example mode is untouched.
-    cloud_edition = prefer_real_local and config.MODEL_EDITION == "cloud"
-    if cloud_edition and adapter in ("asr", "rewrite", "tts") \
+    # ADR-0079 / 2026-12-12 owner pivot：云端 SaaS 强制走云推理。
+    # MODEL_EDITION=cloud（云端发行包注入）或 AIV_FORCE_CLOUD=1 时，
+    # 所有支持云的适配器（asr/rewrite/tts/avatar，含唇形）切到 cloud 档；
+    # editor/cover/publisher 契约 cloud:false 仍留本地（纯 CPU 合成，非本地算力唇形）。
+    # 离线 example / 桌面单机默认空 → 保持本地优先，零回归。
+    force_cloud = prefer_real_local and (
+        config.MODEL_EDITION == "cloud"
+        or os.environ.get("AIV_FORCE_CLOUD", "").strip().lower() in ("1", "true", "yes"))
+    if force_cloud and adapter in ("asr", "rewrite", "tts", "avatar") \
             and can_cloud(load_capability(), adapter):
         manual_override = "cloud"
     eff_provider = provider
     if manual_override == "cloud" and not eff_provider:
-        eff_provider = "dashscope"      # editions.cloud.primary_provider
+        # 默认云引擎读 editions.cloud.primary_provider（capability.json，唇形现为
+        # mediakit），但仅当该 provider 在本 adapter 的 cloud_providers 白名单内
+        # 才生效；asr/rewrite/tts 白名单不含 mediakit → 回落 dashscope，行为不变。
+        # 显式 provider（如 AIV_LIPSYNC_PROVIDER）由上游 provider 入参传入，不走这里。
+        cap = load_capability()
+        primary = (cap.get("editions", {}).get("cloud", {})
+                   .get("primary_provider") or "dashscope")
+        allowed = cap["adapters"].get(adapter, {}).get("cloud_providers", [])
+        eff_provider = primary if primary in allowed else "dashscope"
     r = resolve(adapter, machine, manual_override, eff_provider)
     r.update({"stage": stage, "adapter": adapter, "mode": mode,
               "impl_version": IMPL_VERSION})
@@ -86,10 +98,17 @@ def preflight(stage: str, decision: Dict[str, Any],
         # （参考图片 / 画面比例）。本机 local 实现自带形象兜底
         # （app/static_media/avatars 首个 mp4）且固定 1080x1920，零配置即可出片，
         # 不应被云侧预检误阻断；与 key_configured 同口径，仅 cloud 档生效。
+        # 我方 cloud.avatar 只是「默认形象底片 + 云真唇形(VideoRetalk)」封装，
+        # 同样自带默认形象、固定 1080x1920 —— 不再误拦「没传 avatar_id」的用户。
+        # 售卖档位的云唇形（百炼/OmniHuman）同样由 local.avatar 取默认形象，
+        # 不因用户未显式选择形象而被 reference_required 阻断。
+        default_media = (str(decision.get("impl") or "").endswith("cloud.avatar")
+                         or decision.get("provider") in ("omnihuman", "dashscope"))
         if cid == "reference_required" and decision.get("profile") == "cloud" \
-                and not params.get("avatar_id"):
+                and not params.get("avatar_id") and not default_media:
             return {"code": cid, "zh": chk["zh"], "action": "guide_to_configure"}
-        if cid == "ratio_supported" and decision.get("profile") == "cloud":
+        if cid == "ratio_supported" and decision.get("profile") == "cloud" \
+                and not default_media:
             ratio = params.get("resolution", "1080x1920")
             if ratio != "1080x1920":
                 return {"code": cid, "zh": chk["zh"], "action": "guide_to_configure"}

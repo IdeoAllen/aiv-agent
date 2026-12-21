@@ -46,7 +46,6 @@ REQUIRED = [
     "server/app/main.py", "server/app/config.py", "server/app/legacy.py",
     "server/app/web_dist/index.html",
     "server/adapters/contracts/capability.json",
-    "classic/app.py", "classic/config.json", "classic/static/index.html",
     "bin/ffmpeg.exe", "bin/ffprobe.exe",
 ]
 
@@ -113,12 +112,18 @@ def main() -> int:
     bat = root / "启动.bat"
     if bat.exists():
         t = bat.read_text(encoding="utf-8", errors="ignore")
-        ok = "%~dp0" in t and "runtime\\python.exe" in t and "AIV_LEGACY_DIR" in t
-        print(f"  {'OK  ' if ok else 'FAIL'} 包内相对路径 + 自带 Python + 经典皮肤挂载")
+        ok = "%~dp0" in t and "runtime\\python.exe" in t
+        print(f"  {'OK  ' if ok else 'FAIL'} 包内相对路径 + 自带 Python")
         if not ok:
             issues.append("启动.bat 未满足零配置要求")
         if "python.exe" in t and "%PY%" not in t:
             issues.append("启动.bat 疑似写死了解释器路径")
+    # 2026-12-18 归档旧界面：产品包只保留最新前端（暮紫 / 墨青），不再随包经典皮肤
+    if (root / "classic").exists():
+        print("  FAIL 仍随包携带已归档的 4.0 经典皮肤 classic/")
+        issues.append("仍随包携带已归档的经典皮肤 classic/")
+    else:
+        print("  OK   未携带历史经典皮肤（只保留最新前端）")
 
     print("\n--- 3b. 启动项唯一性（ADR-0028：仅 一念口播智能体.exe；ADR-0085 兼容存量 叙影.exe）---")
     legacy = root / "爆款口播智能体.exe"
@@ -193,6 +198,42 @@ def main() -> int:
         print(f"  {'OK  ' if ok else 'FAIL'} web_dist/brand/{f}")
         if not ok:
             issues.append("前端缺少品牌资产: " + f)
+
+    print("\n--- 3e. 本地唇形引擎（仅本地算力版携带）---")
+    eng = root / "engine"
+    if eng.is_dir():
+        # 推理依赖可能落在两种布局：runtime-local/Lib/... （旧）或
+        # runtime-local/python/Lib/...（当前 _local_deps() 探测口径），两者都认。
+        torch_dir = next((p for p in (
+            eng / "runtime-local" / "python" / "Lib" / "site-packages" / "torch",
+            eng / "runtime-local" / "Lib" / "site-packages" / "torch") if p.is_dir()), None)
+        eng_checks = {
+            "推理脚本 run_local_lipsync.py": eng / "src" / "run_local_lipsync.py",
+            "推理依赖 torch": torch_dir,
+            "权重 musetalkV15": eng / "models-local" / "musetalkV15" / "unet.pth",
+            "权重 sd-vae": eng / "models-local" / "sd-vae",
+            "权重 whisper": eng / "models-local" / "whisper",
+            "权重 face-parse-bisent": eng / "models-local" / "face-parse-bisent" / "79999_iter.pth",
+            "模型源码 musetalk": eng / "src" / "MuseTalk-main" / "musetalk",
+            "人脸检测器 s3fd": (eng / "src" / "MuseTalk-main" / "musetalk" / "utils"
+                             / "face_detection" / "detection" / "sfd" / "s3fd.pth"),
+            "主引擎脚本 run_latentsync.py": eng / "src" / "run_latentsync.py",
+            "主引擎源码 latentsync": eng / "src" / "LatentSync" / "latentsync",
+            "权重 latentsync_unet": eng / "models-local" / "latentsync" / "latentsync_unet.pt",
+            "权重 latentsync whisper tiny": (eng / "models-local" / "latentsync"
+                                            / "whisper" / "tiny.pt"),
+            "增强器 gfpgan 权重": eng / "models-local" / "gfpgan" / "GFPGANv1.4.pth",
+            "增强器 gfpgan 代码": eng / "src" / "gfpgan_lite" / "enhancer.py",
+            "共用 pysite facexlib": (eng / "runtime-local" / "python" / "Lib"
+                                     / "site-packages" / "facexlib"),
+        }
+        for k, p in eng_checks.items():
+            ok = p.exists()
+            print(f"  {'OK  ' if ok else 'MISS'} {k}")
+            if not ok:
+                issues.append("本地唇形引擎缺少: " + k)
+    else:
+        print("  （未携带 engine/，按云端版处理）")
 
     print("\n--- 4. 经典皮肤配置 ---")
     cfgp = root / "classic" / "config.json"

@@ -1,7 +1,9 @@
-"""资产管理：音色 voices / 数字人形象 avatars / 素材库（对齐 4.0 三大管理页）。
+"""【已弃用 · 未挂载】早期 DB 登记链路（voices/avatars 表 + 素材上传）。
 
-上传文件落 data/uploads/；一期上传接口只接收 multipart 并登记路径，
-真实 RVC 训练/数字人导入属二期。
+音色/形象的唯一业务真源是 media_state（``app/routers/media.py``，
+``/api/media/voices``、``/api/media/avatars``）；前端与编排层一律走该链路。
+本文件路由已在 main.py 下线，仅保留源码留档可回退；voices/avatars 两张
+SQLite 表的 DDL 与 owner 迁移暂不拆除，避免迁移脚本断裂。
 """
 from __future__ import annotations
 

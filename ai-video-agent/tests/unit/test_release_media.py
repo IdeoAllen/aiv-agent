@@ -30,10 +30,11 @@ ENCODERS_GPL = ("Encoders:\n"
 
 
 class TestClassifyAndPlan(unittest.TestCase):
-    def test_whitelist_is_7_and_excluded_is_37(self):
+    def test_whitelist_is_9_and_excluded_is_22(self):
         allowed, excluded = brm.classify()
-        self.assertEqual(len(allowed), 7)
-        self.assertEqual(len(excluded), 37)
+        # 白名单 11 = 原 9 项自有素材 + 成哥坐姿HD 的封面与影像（高清默认形象）
+        self.assertEqual(len(allowed), 11)
+        self.assertEqual(len(excluded), 22)
         self.assertTrue(all(i["license"] in brm.ALLOWED_LICENSES
                             for i in allowed))
         self.assertTrue(all(i["license"] == "unverified" for i in excluded))
@@ -44,8 +45,8 @@ class TestClassifyAndPlan(unittest.TestCase):
                   if p.is_file()}
         rep = brm.plan()
         self.assertTrue(rep["source_files_untouched"])
-        self.assertEqual(rep["will_bundle"], 7)
-        self.assertEqual(rep["will_exclude"], 37)
+        self.assertEqual(rep["will_bundle"], 11)
+        self.assertEqual(rep["will_exclude"], 22)
         after = {str(p): p.stat().st_mtime
                  for p in (ROOT / "app" / "static_media").rglob("*")
                  if p.is_file()}
@@ -62,9 +63,9 @@ class TestBuildAndVerify(unittest.TestCase):
         brm.build(self.out)
         rep = brm.verify_dir(self.out)
         self.assertTrue(rep["ok"], rep["issues"])
-        self.assertEqual(rep["files"], 7)
-        self.assertEqual(rep["bundled"], 7)
-        self.assertEqual(rep["excluded"], 37)
+        self.assertEqual(rep["files"], 11)
+        self.assertEqual(rep["bundled"], 11)
+        self.assertEqual(rep["excluded"], 22)
 
     def test_verify_rejects_extra_file(self):
         brm.build(self.out)
@@ -121,7 +122,8 @@ class TestGateBundleMedia(unittest.TestCase):
 
     def test_without_bundle_still_blocks(self):
         rep = self._gate()
-        self.assertTrue(any("37 项" in b and "素材" in b
+        unverified = rep["assets"]["unverified"]
+        self.assertTrue(any("素材" in b and f"{unverified} 项" in b
                             for b in rep["blocking"]))
         self.assertFalse(rep["ok"])
 

@@ -237,4 +237,5 @@ check("既有 /video/publish/platforms/ 只读契约仍在",
 
 print("\n".join(results))
 print(f"\n===== ADR-0042 离线断言：{PASS} PASS / {FAIL} FAIL =====")
-sys.exit(1 if FAIL else 0)
+if __name__ == "__main__":
+    sys.exit(1 if FAIL else 0)

@@ -1,1 +1,0 @@
-System.register(["./RenameFileModal.vue_vue_type_script_setup_true_lang-legacy-Bf8vbDsT.js","./useToggleDialog-legacy-DZxjCqP_.js","./index-legacy-C1-lT7Sn.js","./useMessage-legacy-M-IAVhrd.js","./Input-legacy-2EhUbo22.js","./use-locale-legacy-DSe7cePI.js"],function(e,l){"use strict";return{setters:[l=>{l._,e("default",l._)},null,null,null,null,null],execute:function(){}}});

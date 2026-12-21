@@ -6,7 +6,7 @@ ADR-0015 离线自足：4.0 不可用时不再回落到 edge-tts（微软在线�
 - 无中文语音时明确报错，不静默用英文念中文、不伪成功
 - 输出统一用 ffmpeg 转 24kHz 单声道 pcm_s16le，与 4.0 链路产物对齐
 
-由 adapters/local/engines.py 以子进程调用（hermes venv 内有 win32com）。
+由 adapters/local/engines.py 以子进程调用（包内自带运行时内置 win32com）。
 结果以 stdout 最后一行 JSON 返回。
 """
 from __future__ import annotations

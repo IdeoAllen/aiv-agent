@@ -26,21 +26,22 @@ import { useSession } from '../stores/session';
 type Placement = 'left' | 'right' | 'dock-left' | 'bottom';
 type Step = {
   t: string; d: string; hint?: string; route?: string;
-  target: string; placement: Placement; padding?: number; final?: boolean;
+  /** 主锚点。alt 为窄屏兜底锚点：≤980px 左侧栏被隐藏，导航只剩顶栏下拉。 */
+  target: string; alt?: string; placement: Placement; padding?: number; final?: boolean;
 };
 type Rect = { top: number; left: number; right: number; bottom: number; width: number; height: number };
 
 const STEPS: Step[] = [
-  { t: '准备数字人 · 1/4', d: '点击顶部「形象」，进入数字人形象库。', hint: '引导期间只有高亮区域可以操作。',
-    route: '/avatars', target: '[data-guide="human-menu"]', placement: 'bottom', padding: 8 },
+  { t: '准备数字人 · 1/4', d: '点击「形象」，进入数字人形象库。', hint: '引导期间只有高亮区域可以操作。',
+    route: '/avatars', target: '[data-guide="human-menu"]', alt: '.nav-select', placement: 'right', padding: 8 },
   { t: '准备数字人 · 2/4', d: '点击「导入数字人」，添加用于口播的视频素材。建议画面清晰、人物正面出镜。',
     hint: '点击高亮区域继续。', target: '[data-guide="human-import"]', placement: 'left', padding: 8 },
   { t: '准备数字人 · 3/4', d: '填写数字人名称，选择或拖入拍摄好的视频。',
     target: '[data-guide="human-form"]', placement: 'dock-left', padding: 10 },
   { t: '准备数字人 · 4/4', d: '点击「保存数字人」完成导入，随后自动进入音色准备。',
     hint: '保存成功后，将自动引导您创建专属音色。', target: '[data-guide="human-save"]', placement: 'left', padding: 10 },
-  { t: '准备专属音色 · 1/4', d: '点击顶部「声音」，进入音色管理页面。', hint: '数字人已经准备好了，现在为它配置声音。',
-    route: '/voices', target: '[data-guide="voice-menu"]', placement: 'bottom', padding: 8 },
+  { t: '准备专属音色 · 1/4', d: '点击「声音」，进入音色管理页面。', hint: '数字人已经准备好了，现在为它配置声音。',
+    route: '/voices', target: '[data-guide="voice-menu"]', alt: '.nav-select', placement: 'right', padding: 8 },
   { t: '准备专属音色 · 2/4', d: '点击「上传声音」。建议环境安静、人声清晰、无背景音乐。',
     target: '[data-guide="voice-upload"]', placement: 'left', padding: 8 },
   { t: '准备专属音色 · 3/4', d: '选择或拖入录制好的音频并命名。',
@@ -78,8 +79,9 @@ function measure() {
   if (!open.value) return;
   vw.value = window.innerWidth;
   vh.value = window.innerHeight;
-  const all = Array.from(document.querySelectorAll(step.value.target));
-  const el = all.find(n => (n as HTMLElement).offsetParent !== null) || null;
+  const pick = (sel: string) =>
+    Array.from(document.querySelectorAll(sel)).find(n => (n as HTMLElement).offsetParent !== null) as HTMLElement | undefined;
+  const el = pick(step.value.target) || (step.value.alt ? pick(step.value.alt) : undefined) || null;
   if (!el) {
     rect.value = null; locating.value = true; lastEl = null;
     ro?.disconnect(); ro = null;
@@ -90,6 +92,12 @@ function measure() {
     ro?.disconnect();
     if (typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(schedule); ro.observe(el); }
     lastEl = el;
+    // 新目标可能停在可视区外（如从设置页重放，画布保留了上一页的滚动位置）：
+    // 先滚动到视口中间再量，否则高亮框会被 clamp 成 0 高度贴在顶上，看着就是「对位不准」。
+    const pre = el.getBoundingClientRect();
+    if (pre.top < 8 || pre.bottom > vh.value - 8) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
   }
   const r = el.getBoundingClientRect();
   const pad = step.value.padding ?? 8;
@@ -163,10 +171,18 @@ const cardStyle = computed(() => {
 async function begin() {
   await m.boot(); await s.boot();
   if (!m.state.guide_done && s.logged_in && s.licensed) {
+    // 第 1 步锚点在「形象」导航上，先落到该页，避免开局就「正在定位下一步」。
+    const r = STEPS[idx.value].route;
+    if (r && router.currentRoute.value.path !== r) void router.push(r);
     window.setTimeout(() => { open.value = true; }, 900);
   }
 }
-function replay() { idx.value = 0; open.value = true; }
+function replay() {
+  idx.value = 0; open.value = true;
+  // 重放时若在别的页面（如设置页），先回到第 1 步所在页面，否则锚点找不到。
+  const r = STEPS[0].route;
+  if (r && router.currentRoute.value.path !== r) void router.push(r);
+}
 function next() {
   if (idx.value >= STEPS.length - 1) { void finish(); return; }
   idx.value += 1;
@@ -239,39 +255,43 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="open" class="guide" aria-live="polite">
-    <!-- 四块遮罩挖洞：只有高亮矩形内的真实控件可操作（4.0 guide-mask-part） -->
-    <template v-if="!locating">
-      <div v-for="(mk, i) in masks" :key="i" class="guide-mask-part"
-           :style="{ top: mk.top + 'px', left: mk.left + 'px', width: mk.width + 'px', height: mk.height + 'px' }"
-           @click.stop @mousedown.stop @wheel.prevent />
-      <div class="guide-highlight-ring" :style="ringStyle" />
-    </template>
-    <!-- 目标尚未出现（弹窗没打开 / 窄屏导航隐藏）：降级为不锁屏，保留按钮出口 -->
-    <div v-else class="guide-dim" />
+  <!-- 必须 Teleport 到 body：.shell 带 backdrop-filter，会成为 fixed 后代的包含块，
+       挂在里面时高亮框/遮罩会整体偏移 ~13px（这就是「引导对位不准」的根因）。 -->
+  <Teleport to="body">
+    <div v-if="open" class="guide" aria-live="polite">
+      <!-- 四块遮罩挖洞：只有高亮矩形内的真实控件可操作（4.0 guide-mask-part） -->
+      <template v-if="!locating">
+        <div v-for="(mk, i) in masks" :key="i" class="guide-mask-part"
+             :style="{ top: mk.top + 'px', left: mk.left + 'px', width: mk.width + 'px', height: mk.height + 'px' }"
+             @click.stop @mousedown.stop @wheel.prevent />
+        <div class="guide-highlight-ring" :style="ringStyle" />
+      </template>
+      <!-- 目标尚未出现（弹窗没打开 / 窄屏导航隐藏）：降级为不锁屏，保留按钮出口 -->
+      <div v-else class="guide-dim" />
 
-    <section ref="cardEl" class="guide-card"
-             :class="{ 'is-final': step.final, 'is-locating': locating }"
-             :style="cardStyle" role="dialog" aria-modal="true" :aria-label="step.t">
-      <div class="guide-top">
-        <span class="u-badge ok">新手引导 {{ idx + 1 }} / {{ STEPS.length }}</span>
-        <span class="spacer" />
-        <button class="u-link" @click="finish">跳过新手引导</button>
-      </div>
-      <h3>{{ step.t }}</h3>
-      <p>{{ step.d }}</p>
-      <p v-if="step.hint || locating" class="guide-hint">
-        {{ locating && !step.final ? '正在定位下一步，请稍候…' : step.hint }}
-      </p>
-      <div class="guide-dots">
-        <span v-for="(_, i) in STEPS" :key="i" :class="{ on: i === idx }" />
-      </div>
-      <div class="u-btns" style="justify-content:flex-end">
-        <button class="btn ghost sm" :disabled="idx === 0" @click="prev">上一步</button>
-        <button class="btn primary sm" @click="next">{{ idx >= STEPS.length - 1 ? '开始制作' : '下一步 · 请点击高亮区域继续' }}</button>
-      </div>
-    </section>
-  </div>
+      <section ref="cardEl" class="guide-card"
+               :class="{ 'is-final': step.final, 'is-locating': locating }"
+               :style="cardStyle" role="dialog" aria-modal="true" :aria-label="step.t">
+        <div class="guide-top">
+          <span class="u-badge ok">新手引导 {{ idx + 1 }} / {{ STEPS.length }}</span>
+          <span class="spacer" />
+          <button class="u-link" @click="finish">跳过新手引导</button>
+        </div>
+        <h3>{{ step.t }}</h3>
+        <p>{{ step.d }}</p>
+        <p v-if="step.hint || locating" class="guide-hint">
+          {{ locating && !step.final ? '正在定位下一步，请稍候…' : step.hint }}
+        </p>
+        <div class="guide-dots">
+          <span v-for="(_, i) in STEPS" :key="i" :class="{ on: i === idx }" />
+        </div>
+        <div class="u-btns" style="justify-content:flex-end">
+          <button class="btn ghost sm" :disabled="idx === 0" @click="prev">上一步</button>
+          <button class="btn primary sm" @click="next">{{ idx >= STEPS.length - 1 ? '开始制作' : '下一步 · 请点击高亮区域继续' }}</button>
+        </div>
+      </section>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -281,7 +301,7 @@ onUnmounted(() => {
 .guide-dim{position:fixed;inset:0;background:rgba(4,8,16,.28);pointer-events:none}
 .guide-mask-part{position:fixed;background:rgba(4,8,16,.55);pointer-events:auto;z-index:1}
 .guide-highlight-ring{position:fixed;z-index:2;pointer-events:none;border:2px solid var(--seal);
-  border-radius:4px;box-shadow:0 0 0 3px rgba(178,58,46,.18)}
+  border-radius:8px;box-shadow:0 0 0 3px var(--seal-soft)}
 /* 卡片位置由 cardStyle 按目标 rect 实时算出，不再写死 top:76px 居中。 */
 .guide-card{position:fixed;z-index:3;background:var(--panel);border:1px solid var(--line2);
   border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;pointer-events:auto}

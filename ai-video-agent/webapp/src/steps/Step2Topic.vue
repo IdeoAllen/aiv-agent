@@ -79,7 +79,6 @@ async function onKindChange() {
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>发布标题</h2>
           <span class="state" :class="titleState.cls">{{ titleState.text }}</span></div>
-        <div class="u-mini" style="margin-bottom:10px">前置：第①章「文案仿写」完成改写。本步按改写稿生成标题与话题，第一条标题会同步到视频顶部标题与封面文字，生成封面时直接可用。</div>
 
         <div class="u-btns" style="margin-bottom:12px">
           <button class="btn primary" @click="gen()">生成标题和话题</button>
@@ -90,11 +89,11 @@ async function onKindChange() {
         </div>
         <div v-for="(t, i) in f.titles" :key="i" class="u-row tight" style="margin-bottom:8px">
           <span class="u-mini" style="width:18px;flex:none">{{ i + 1 }}</span>
-          <input v-model="f.titles[i]" class="u-inp" type="text" style="flex:1" placeholder="输入或自动生成发布标题" @change="saveTitles" />
+          <input v-model="f.titles[i]" class="u-inp" type="text" style="flex:1" placeholder="输入或自动生成" @change="saveTitles" />
           <button class="btn sm" @click="f.copy(f.titles[i])">复制</button>
           <button class="btn ghost sm" @click="removeTitle(i)">删除</button>
         </div>
-        <div v-if="!f.titles.length" class="u-empty">暂无标题，点「生成标题和话题」自动生成</div>
+        <div v-if="!f.titles.length" class="u-empty">暂无标题</div>
       </section>
     </div>
 
@@ -102,7 +101,6 @@ async function onKindChange() {
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>话题（最多 10 个）</h2>
           <span class="state" :class="f.topics.length ? 'ok' : ''">{{ f.topics.length }} 个</span></div>
-        <div class="u-mini" style="margin-bottom:10px">话题随标题一起生成；不合适的点一下即可移除，也可以从推荐里补。</div>
 
         <div class="u-chips" style="margin-bottom:10px;min-height:28px">
           <span v-for="(t, i) in f.topics" :key="t" class="u-chip solid" @click="removeTopic(i)">#{{ t }} ✕</span>

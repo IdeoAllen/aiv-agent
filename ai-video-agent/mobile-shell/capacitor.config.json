@@ -1,0 +1,25 @@
+{
+  "appId": "tech.yczh.ynkb",
+  "appName": "爆款口播",
+  "webDir": "www",
+  "server": {
+    "url": "https://ynkb.yczh.tech",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": ["ynkb.yczh.tech"]
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0B0D12",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0B0D12"
+    }
+  }
+}

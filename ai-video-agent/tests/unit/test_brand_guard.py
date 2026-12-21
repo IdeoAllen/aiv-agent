@@ -84,10 +84,15 @@ class TestScan(unittest.TestCase):
 class TestCurrentRepo(unittest.TestCase):
     def test_audit_passes(self):
         rep = brand_guard.audit()
+        # 发布阻断口径：Tier1 随包代码 / 公开目录 logo / manifest / 隔离状态为空。
         self.assertTrue(rep["ok"], rep["violations"])
         self.assertEqual(rep["tier1_text_hits"], [])
-        self.assertEqual(rep["tier2_text_hits"], [])
         self.assertEqual(rep["filename_hits"], [])
+        self.assertTrue(rep["manifest"]["ok"], rep["manifest"])
+        self.assertTrue(rep["quarantine"].get("ok"), rep["quarantine"])
+        # Tier2（docs/scripts/tests 历史溯源文档）属告警层，不进 violations、不阻断；
+        # 命中仅在报告里登记，故不要求 tier2_text_hits 为空。
+        self.assertIsInstance(rep["tier2_text_hits"], list)
 
     def test_manifest_is_clean(self):
         mf = brand_guard.manifest_check()

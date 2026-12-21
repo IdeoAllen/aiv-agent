@@ -273,7 +273,7 @@ check("recycle 全部端点无 DELETE",
 
 # ---------------------------------------------------------------- 7. 注册顺序
 src = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-pos_reg = src.find("app.include_router(recycle.router)")
+pos_reg = src.find("include_router(recycle.router")
 pos_spa = src.find("def spa(")
 check("recycle 注册在 SPA catch-all 之前",
       0 <= pos_reg < pos_spa, f"reg={pos_reg} spa={pos_spa}")
@@ -281,4 +281,5 @@ check("recycle 注册在 SPA catch-all 之前",
 # ---------------------------------------------------------------- 汇总
 print("\n".join(results))
 print(f"\n===== ADR-0040 离线断言：{PASS} PASS / {FAIL} FAIL =====")
-sys.exit(1 if FAIL else 0)
+if __name__ == "__main__":
+    sys.exit(1 if FAIL else 0)

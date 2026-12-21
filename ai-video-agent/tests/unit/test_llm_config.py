@@ -82,11 +82,12 @@ class TestPrompt1(unittest.TestCase):
         self.assertNotIn("```", out)
         self.assertIn("，", out)
 
-    def test_no_llm_at_all_fails_loudly(self):
-        """ADR-0013/0015：无任何本地后端、无云 Key 时必须明确报错，不静默降级。
+    def test_no_backend_falls_back_to_rule_engine(self):
+        """ADR-0043：无任何本地后端、无云 Key 时回落到随包零依赖规则引擎。
 
-        探测入口由 local_llm_model 升级为可插拔的 local_llm_config（gguf /
-        openai 兼容服务 / ollama），测试同步 patch 新入口。
+        规则结果如实标注 provider=local-rule / engine_source=local_rule，
+        不冒充大模型生成；后端配置存在但调用失败时仍走 ENGINE_UNAVAILABLE 明确报错。
+        探测入口为可插拔的 local_llm_config（gguf / openai 兼容 / ollama）。
         """
         with patch.dict(os.environ, {}, clear=False):
             for k in engines.BUILTIN_LLM_ENV.values():
@@ -97,8 +98,11 @@ class TestPrompt1(unittest.TestCase):
                     "job_id": "t", "stage": "rewrite",
                     "params": {"source_text": "今天教大家一个小技巧"},
                 })
-            self.assertIsNotNone(art.error)
-            self.assertEqual(art.error.code, "ENGINE_UNAVAILABLE")
+        self.assertIsNone(art.error)
+        payload = art.payload or {}
+        self.assertEqual(payload.get("engine_source"), "local_rule")
+        self.assertEqual(payload.get("llm_provider"), "local-rule")
+        self.assertTrue(payload.get("rewritten_text"))
 
     def test_local_llm_is_default_without_key(self):
         """ADR-0013：本地可用时无需任何云 Key 即可改写，且标注 engine_source=local。"""

@@ -114,10 +114,18 @@ export const useMedia = defineStore('media', {
     async addAvatar(name: string, extra: Record<string, any> = {}) {
       const r = await post<any>('/api/media/avatars', { name, extra });
       this.state.avatars = r.avatars;
+      return this.state.avatars[this.state.avatars.length - 1] || null;
     },
     async delAvatar(id: string) {
       const r = await del<any>(`/api/media/avatars/${encodeURIComponent(id)}`);
       this.state.avatars = r.avatars;
+    },
+    /** 形象性别：显式设置后后端不再按名称推断覆盖（男脸配女声的根源修复）。 */
+    async setAvatarGender(id: string, gender: string) {
+      const r = await post<any>(
+        `/api/media/avatars/${encodeURIComponent(id)}/gender`, { gender });
+      this.state.avatars = r.avatars;
+      return this.state.avatars;
     },
     async importFile(file: File): Promise<Asset> {
       const b64 = await new Promise<string>((resolve, reject) => {

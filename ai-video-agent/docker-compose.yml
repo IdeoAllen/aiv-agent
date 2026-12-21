@@ -1,0 +1,36 @@
+# 爆款口播智能体 · Web 版（Docker Compose）
+#
+# 本地起：   docker compose up -d --build         → http://127.0.0.1:8765
+# 看日志：   docker compose logs -f
+# 停掉：     docker compose down
+# 服务器上：把本文件与项目放到一起，同样一条命令；端口 80/443 交给宿主机 Nginx 反代
+services:
+  aiv:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    image: aiv-web:latest
+    container_name: aiv-web
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    environment:
+      AIV_DATA_DIR: /data
+      AIV_DEPLOY_MODE: saas
+      AIV_FORCE_CLOUD: "1"
+      AIV_PORT: "8765"
+      AIV_ADMIN_ACCOUNTS: admin
+      TZ: Asia/Shanghai
+    # 可选：把 Key 与初始口令写在 deploy/docker.env（不进版本库），没有该文件也能起
+    env_file:
+      - path: deploy/docker.env
+        required: false
+    volumes:
+      # 数据库 / 成片 / 上传素材 / 加密凭证全在这一个目录，备份它即可
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8765/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s

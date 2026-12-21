@@ -1,0 +1,199 @@
+﻿python.exe : C:\Users\43594\AppData\Local\hermes\hermes-agent\venv\Lib\site-packages\pydantic\main.py:1937: UserWarning
+: Field name "copy" in "Body_api_rewrite_api_rewrite_post" shadows an attribute in parent "BaseModel"
+At line:1 char:164
++ ... ts\python.exe'; & $py -m unittest discover -s tests/unit 2>&1 | Tee-O ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\43594\...ent "BaseModel":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  return meta(
+  PASS  路径 POST /chat/aliyun/                              [bailianModelChat:Gne]
+  PASS  路径 POST /config/storage_path/                      [setStoragePath:Ate]
+  PASS  路径 GET  /version/                                  [getVersion:Ete]
+  PASS  路径 GET  /algorithm/tts/info/                       [getTtsInfo:$te]
+  PASS  路径 GET  /background_music/                         [getMusic:sne]
+  PASS  路径 GET  /video/clip_template/                      [getTemplate:une]
+  PASS  路径 GET  /cover/                                    [getCoverAll:tne]
+  PASS  路径 GET  /files/list/                               [listFilesInFolder:Bne]
+  PASS  路径 POST /files/upload/                             [uploadFile:kne]
+  PASS  路径 POST /srt/                                      [getSrt:ane]
+  PASS  路径 POST /audio/cancel/                             [canelAudio:Ine]
+  PASS  路径 POST /video/meta_human_video/cancel/            [canelVideo:Fne]
+  PASS  路径 GET  /activation/info/                          [getActivationInfo:Dte]
+  PASS  路径 POST /algorithm/start/                          [start:$ne]
+  PASS  路径 POST /algorithm/stop/                           [stop:Mne]
+  PASS  既有契约未回归 GET  /config/prompt/
+  PASS  既有契约未回归 POST /config/prompt/
+  PASS  既有契约未回归 GET  /config/
+  PASS  既有契约未回归 POST /config/
+  PASS  既有契约未回归 GET  /config/storage_path/
+  PASS  既有契约未回归 GET  /algorithm/status/
+  PASS  既有契约未回归 GET  /audio/progress/
+  PASS  既有契约未回归 GET  /video/meta_human_video/progress/
+  PASS  既有契约未回归 GET  /video/clip_template/info/
+  PASS  既有契约未回归 GET  /cover/template/info/
+  PASS  既有契约未回归 GET  /video/publish/platforms/
+  PASS  既有契约未回归 GET  /video/publish/accounts/
+  PASS  既有契约未回归 POST /text/douyin/
+  PASS  既有契约未回归 POST /text/douyin/parse/
+  PASS  既有契约未回归 POST /text/douyin/parse/cloud/
+  PASS  既有契约未回归 POST /text/douyin/transcribe/
+  PASS  既有契约未回归 POST /text/rewrite/
+  PASS  既有契约未回归 POST /text/bailian_app/
+  PASS  既有契约未回归 POST /title/
+  PASS  既有契约未回归 POST /title/v2/
+  PASS  新增契约无 DELETE/PUT/PATCH
+  PASS  set_storage_path 空 body 应 400
+  PASS  get_srt 空 body 应 400
+  PASS  /files/upload/ 有 multipart requestBody
+  PASS  /files/upload/ file 必填
+  PASS  version 自有真值（不冒充 4.0）
+  PASS  background_music 返回真实随包素材
+  PASS  cover_list 返回自有封面真值
+  PASS  list_files 白名单内正常返回
+  PASS  list_files 拒绝未知 root
+  PASS  list_files 拒绝路径越界
+  PASS  srt_rows 返回真实字幕行（非造假）
+  PASS  srt_rows 拒绝绝对路径
+  PASS  activation_info 如实标注 offline
+  PASS  algorithm start 不伪造启停
+  PASS  algorithm stop 不伪造启停
+  PASS  algorithm 状态来自真实探测（非写死 open）
+  PASS  setStoragePath 写入→GET 读回生效
+  PASS  setStoragePath 如实声明不改写运行时目录
+  PASS  setStoragePath 空串=清键回落默认
+  PASS  bailianModelChat 空内容如实报错
+  PASS  bailianModelChat 断网不造假（无 Key 明确报错）
+  PASS  chat_aliyun 成功响应结构对齐 4.0 je 封装
+  PASS  chat_aliyun 失败结构 code!=0
+
+ADR-0039 OFFLINE ASSERT: 59 PASS / 0 FAIL / 59 TOTAL
+  PASS  0007 迁移可执行（幂等重跑不报错）
+  PASS  recycles 17 列齐全
+  PASS  3 个索引就绪
+  PASS  dedupe_key 有唯一约束
+  PASS  health.phase=P3
+  PASS  health 空库 recycles=0
+  PASS  health 空库 leaderboard=0
+  PASS  空库 leaderboard 返回空（不造榜首）
+  PASS  空库 list_recycles 返回空
+  PASS  插入快照 1
+  PASS  插入快照 2（更高播放）
+  PASS  同键快照防覆盖返回 None
+  PASS  插入零播放快照
+  PASS  榜首含高播放项目
+  PASS  零播放项目不进榜（不造假）
+  PASS  无拆解项目不进榜
+  PASS  榜首 views 取 MAX 78000
+  PASS  榜首 snapshots=2
+  PASS  榜首 hook_type 来自真实拆解
+  PASS  min_snapshots=3 过滤掉 2 快照项目
+  PASS  platform 过滤生效
+  PASS  health.leaderboard_rows=1
+  PASS  回收未命中幂等
+  PASS  返回新项目 ID
+  PASS  返回新拆解 ID
+  PASS  dedupe_key 含源项目/平台/快照
+  PASS  来源 views=78000
+  PASS  来源 snapshots=2
+  PASS  seed_kind=reusable_template
+  PASS  新项目真实落库
+  PASS  新项目标题带再生产前缀
+  PASS  新项目 source_text 是可复用模板（非旧文案全文）
+  PASS  新项目 inspiration_id 回连新拆解
+  PASS  新项目不等于源项目
+  PASS  新拆解真实落库
+  PASS  新拆解 engine 如实标 benchmark_recycle
+  PASS  新拆解 source_platform 如实标 benchmark_recycle
+  PASS  新拆解不抓链接（source_url 空）
+  PASS  新拆解继承钩子类型
+  PASS  新拆解继承情绪
+  PASS  新拆解继承可复用模板
+  PASS  新拆解 raw_excerpt 含来源标注
+  PASS  新拆解不含第三方全文
+  PASS  回收历史 1 行
+  PASS  回收记录可追溯到源榜首
+  PASS  回收记录指向新生产起点
+  PASS  重复回收 already_recycled=True
+  PASS  重复回收复用同一新项目
+  PASS  重复回收未新建项目
+  PASS  recycles 仍 1 行
+  PASS  新快照后可再次回收
+  PASS  再次回收生成不同新项目
+  PASS  recycles 变 2 行
+  PASS  空 source_project_id → ValueError
+  PASS  不存在项目 → LookupError
+  PASS  零播放项目不在榜 → LookupError
+  PASS  min_snapshots 过高 → LookupError
+  PASS  未回连拆解项目 → LookupError
+  PASS  POST /run 空 body → 400
+  PASS  POST /run 缺必填 → 400
+  PASS  POST /run min_snapshots=0 → 400
+  PASS  POST /run min_snapshots=1001 → 400
+  PASS  POST /run title_prefix 过长 → 400
+  PASS  POST /run 不存在项目 → 404
+  PASS  GET /health 可用
+  PASS  GET /leaderboard 返回榜首
+  PASS  GET /list 返回回收历史
+  PASS  /api/recycle/health 注册 GET
+  PASS  /api/recycle/leaderboard 注册 GET
+  PASS  /api/recycle/list 注册 GET
+  PASS  /api/recycle/run 注册 POST
+  PASS  /api/recycle/run 无 DELETE/PUT/PATCH
+  PASS  recycle 全部端点无 DELETE
+  PASS  recycle 注册在 SPA catch-all 之前
+
+===== ADR-0040 离线断言：74 PASS / 0 FAIL =====
+  PASS  4.0 C 字段集合（6 项）逐字一致
+  PASS  视频号助手真实发表页 URL
+  PASS  抖音创作者中心 URL 未变
+  PASS  已接通平台 = 抖音 + 视频号
+  PASS  publish_store 已接通平台集合同步
+  PASS  4.0 平台清单顺序未变（抖音/快手/视频号/小红书）
+  PASS  worker 不再写死 platforms=['douyin']
+  PASS  publisher._platforms 拆分 [{id,name}]
+  PASS  无勾选时回落 4.0 默认抖音 1 行
+  PASS  worker _dry_run 返回 ok / dry_run / unpublished
+  PASS  逐平台各生成一份发布单（抖音+视频号 = 2）
+  PASS  每份发布单字段与 4.0 C 一致（6 字段齐全）
+  PASS  视频号发布单 connected=True
+  PASS  视频号发布单带真实上传页 URL
+  PASS  话题按 4.0 C.topics 去 # 落库
+  PASS  by_platform 摘要逐平台回显（不汇总成一个）
+  PASS  dry_run 绝不谎报 published
+  PASS  真发分发器 PUBLISHERS 含 douyin/shipinhao 两个通道
+  PASS  视频号通道函数存在且可调用
+  PASS  逐平台落库 3 行（各一行，不合并）
+  PASS  抖音 → package（发布单）
+  PASS  视频号 → package（不再 not_open）
+  PASS  视频号行无「暂未开放」错误文案
+  PASS  未接通平台（快手）仍如实标 not_open
+  PASS  真发成功：抖音 published
+  PASS  真发成功：视频号 published（4.0 同口径）
+  PASS  真发成功：视频号 post_url 落库
+  PASS  部分失败：抖音仍 published
+  PASS  部分失败：视频号 failed 且带真实错误
+  PASS  engines.publish 签名新增 platforms 参数
+  PASS  engines.publish 透传 platforms（不再写死）
+  PASS  前端视频号 open=true（4.0 启用态）
+  PASS  前端不再写死「已发布到抖音」
+  PASS  前端 publish() 仍逐平台提交 filter(x=>x.on)
+  PASS  未新增任何发布写路由（沿用既有 8-stage 链路）
+  PASS  既有 /video/publish/platforms/ 只读契约仍在
+
+===== ADR-0042 离线断言：36 PASS / 0 FAIL =====
+[DEV] 验证码 396180 -> test6741@aiv.test（email）
+[DEV] 验证码 396180 -> test6741@aiv.test（email，5 分钟内有效）
+.[DEV] 验证码 044784 -> 15942742304（phone）
+[DEV] 验证码 044784 -> 15942742304（phone，5 分钟内有效）
+[DEV] 验证码 250925 -> 15942742304（phone）
+[DEV] 验证码 250925 -> 15942742304（phone，5 分钟内有效）
+OK: 公钥已注入 C:\Users\43594\AppData\Local\Temp\aiv-license-test-1l_p5th4\verify_copy.py
+    PUBLIC_KEY_B64 = hc7+5aJoDoovymbj...（共 44 字符）
+    私钥位置：data/admin/ed25519_private.pem（切勿打包进客户端）
+.......................................................................................................................
+........................................
+----------------------------------------------------------------------
+Ran 160 tests in 19.184s
+
+OK

@@ -126,3 +126,15 @@ __pycache__/
 工程底座/发行包/_构建清理暂存/
 工程底座/发行包/models_cache/
 工程底座/发行包/wheelhouse/
+
+# ---- 20261221 收口：级联大目录与临时产物不入库 ----
+ai-video-agent/models-local/
+ai-video-agent/runtime-local/
+ai-video-agent/.tmp*/
+.trae/
+_tmp_tier_test/
+.tmp_*.json
+_caseB_pid.txt
+data/
+档位实测_*/
+ai-video-agent/src/LatentSync/

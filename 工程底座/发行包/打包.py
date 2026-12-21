@@ -28,6 +28,33 @@ EDITIONS = {
 }
 
 
+def _stop_running() -> None:
+    """打包前先关掉正在运行的程序。
+
+    程序开着时文件被占用，复制会跳过或保留旧副本，客户打开的窗口就会是上一版界面。
+    只结束本产品自己的桌面窗口与监听 8765 的后端，不动电脑上别的程序。
+    """
+    devnull = subprocess.DEVNULL
+    try:
+        subprocess.call(["taskkill", "/F", "/IM", "一念口播智能体.exe"],
+                        stdout=devnull, stderr=devnull)
+    except OSError:
+        pass
+    try:
+        out = subprocess.run(["netstat", "-ano"], capture_output=True, text=True,
+                             errors="ignore").stdout
+    except OSError:
+        return
+    pids = {line.split()[-1] for line in out.splitlines()
+            if ":8765" in line and "LISTENING" in line}
+    for pid in pids:
+        if pid.isdigit():
+            subprocess.call(["taskkill", "/F", "/PID", pid],
+                            stdout=devnull, stderr=devnull)
+    if pids:
+        print("[清理] 已关闭仍在运行的一念口播智能体（避免打进旧界面）")
+
+
 def _rebuild_base(with_ffmpeg: bool) -> int:
     cmd = [sys.executable, str(HERE / "build_release.py")]
     if not with_ffmpeg:
@@ -43,6 +70,23 @@ def _build(edition: str) -> int:
         import build_cloud_edition as mod
     print(f"\n===== 组装 {EDITIONS[edition][0]} =====")
     return mod.main()
+
+
+def _sync_shell(edition: str) -> None:
+    """桌面壳层（main.cjs / splash.html）每次组装都跟源码同步。
+
+    只增量复制骨架时，resources/app 会停在上一版：exe 照样加载旧启动页与旧端口
+    逻辑，客户看到「新服务 + 旧外壳」。这里每次强制覆盖，杜绝版本错位。
+    """
+    dst = EDITIONS[edition][1]
+    app = dst / "resources" / "app"
+    if not app.is_dir():
+        return
+    for name in ("main.cjs", "splash.html"):
+        src = HERE / "桌面窗口" / name
+        if src.is_file():
+            (app / name).write_bytes(src.read_bytes())
+            print(f"[外壳] 已同步 {name}")
 
 
 def _summary(path: Path) -> str:
@@ -61,6 +105,8 @@ def main() -> int:
     ap.add_argument("--no-ffmpeg", action="store_true")
     a = ap.parse_args()
 
+    _stop_running()
+
     if a.rebuild_base:
         rc = _rebuild_base(not a.no_ffmpeg)
         if rc != 0:
@@ -73,6 +119,7 @@ def main() -> int:
         if rc != 0:
             print(f"[失败] {EDITIONS[e][0]} 组装未通过（返回 {rc}），终止。")
             return rc
+        _sync_shell(e)
 
     print("\n===== 输出汇总 =====")
     for e in todo:

@@ -1,1 +1,0 @@
-import{cc as d}from"./index-D6FiXhm3.js";function i(e){const{heightSmall:o,heightMedium:t,heightLarge:r,borderRadius:n}=e;return{color:"#eee",colorEnd:"#ddd",borderRadius:n,heightSmall:o,heightMedium:t,heightLarge:r}}const s={name:"Skeleton",common:d,self:i};export{s};

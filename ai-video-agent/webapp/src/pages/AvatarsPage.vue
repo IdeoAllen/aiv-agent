@@ -18,8 +18,18 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const importOpen = ref(false);
 const editOpen = ref(false);
 const preview = ref<any>(null);
-const form = ref({ name: '', videoUrl: '', kind: '免训练数字人' });
-const edit = ref({ id: '', name: '' });
+const form = ref({ name: '', videoUrl: '', kind: '免训练数字人', gender: 'auto' });
+const edit = ref({ id: '', name: '', gender: 'unknown' });
+/** 性别词表：形象性别决定「音色能不能配这张脸」，必须可看可改。 */
+const GENDERS: { key: string; word: string }[] = [
+  { key: 'male', word: '男性' },
+  { key: 'female', word: '女性' },
+  { key: 'unknown', word: '未确定' },
+];
+function genderWord(g: any) {
+  return GENDERS.find(x => x.key === String(g || ''))?.word || '未确定';
+}
+
 const avatars = computed(() => m.state.avatars || []);
 const selectedId = ref('');
 watch(avatars, (list) => {
@@ -32,7 +42,16 @@ async function refresh() { await m.reload(); s.say('形象列表已刷新'); }
 async function onVideo(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0];
   if (!file) return;
-  if (!/\.(mp4|mov|mkv)$/i.test(file.name)) { s.say('仅支持上传 mp4, mov, mkv 格式的视频文件'); return; }
+  // 图片形象：本机引擎会先给照片加轻微头部动作，再驱动唇形。
+  // 但静态照片没有口型运动先验，引擎只能给出小幅抿嘴 —— 要自然口型请传视频。
+  if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
+    const it = await m.importFile(file);
+    form.value.videoUrl = it.url;
+    if (!form.value.name) form.value.name = file.name.replace(/\.[^.]+$/, '');
+    s.say('已导入图片：口型幅度有限，要更自然的口型请上传一段正面口播视频');
+    return;
+  }
+  if (!/\.(mp4|mov|mkv|avi|webm|flv|wmv|m4v)$/i.test(file.name)) { s.say('仅支持视频（mp4 / mov / mkv / avi / webm）或图片（png / jpg）'); return; }
   const it = await m.importFile(file);
   form.value.videoUrl = it.url;
   if (!form.value.name) form.value.name = file.name.replace(/\.[^.]+$/, '');
@@ -41,18 +60,37 @@ async function onVideo(e: Event) {
 async function saveAvatar() {
   const f = form.value;
   if (!/^[\u4e00-\u9fa5A-Za-z0-9]+$/.test(f.name)) { s.say('数字人名称只能包含中文、英文和数字'); return; }
-  if (!f.videoUrl) { s.say('请先选择本地视频文件'); return; }
-  await m.addAvatar(f.name, { video: f.videoUrl, kind: f.kind });
-  s.say('保存数字人成功');
+  if (!f.videoUrl) { s.say('请先选择本地视频或图片文件'); return; }
+  // gender 只在用户显式选择时传；'auto' 交给后端按名称推断。
+  const extra: Record<string, any> = { video: f.videoUrl, kind: f.kind };
+  if (f.gender !== 'auto') extra.gender = f.gender;
+  const added = await m.addAvatar(f.name, extra);
+  if (added?.id) selectedId.value = added.id;
+  const quality = added?.quality;
+  if (quality?.status === 'warning') {
+    s.say(`数字人已保存；${quality.warnings.join('；')}`, '', 6500);
+  } else if (quality?.status === 'unavailable') {
+    s.say('数字人已保存；自动质检暂不可用', '', 5000);
+  } else {
+    s.say('保存数字人成功 · 分辨率与光线正常');
+  }
   importOpen.value = false;
-  form.value = { name: '', videoUrl: '', kind: '免训练数字人' };
+  form.value = { name: '', videoUrl: '', kind: '免训练数字人', gender: 'auto' };
 }
-function openEdit(a: any) { edit.value = { id: a.id, name: a.name }; editOpen.value = true; }
+function openEdit(a: any) {
+  edit.value = { id: a.id, name: a.name, gender: String(a.gender || 'unknown') };
+  editOpen.value = true;
+}
 async function doRename() {
   if (!/^[\u4e00-\u9fa5A-Za-z0-9]+$/.test(edit.value.name)) { s.say('数字人名称只能包含中文、英文和数字'); return; }
   const a = avatars.value.find(x => x.id === edit.value.id);
   if (a) { a.name = edit.value.name; await m.save(); s.say('重命名成功'); }
   editOpen.value = false;
+}
+/** 性别与名称分开存：显式设置后后端不再按名称推断覆盖。 */
+async function setGender(a: any, gender: string) {
+  await m.setAvatarGender(a.id, gender);
+  s.say(`已将「${a.name}」标记为${genderWord(gender)}`);
 }
 async function del(a: any) { await m.delAvatar(a.id); s.say('删除成功'); }
 function openPreview(a: any) {
@@ -63,6 +101,11 @@ function openPreview(a: any) {
   };
 }
 function frameUrl(a: any) { return a.video ? a.video + '#t=0.1' : ''; }
+function qualityText(q: any) {
+  if (q?.status === 'pass') return `${q.width}×${q.height} · 分辨率与光线正常`;
+  if (q?.status === 'warning') return (q.warnings || []).join('；');
+  return '自动质检不可用 · 可继续使用';
+}
 function onFrame(e: Event) {
   const v = e.target as HTMLVideoElement;
   try { if (v.readyState >= 1 && v.currentTime < 0.05) v.currentTime = 0.1; } catch { /* 忽略 */ }
@@ -84,6 +127,15 @@ function onFrame(e: Event) {
       </div>
     </header>
 
+    <!-- 观感分水岭：真人视频底片会带真实眨眼/手势；照片只能做静态口播（只改嘴）。
+         这条提示常驻，不靠导入后的一次性 toast，避免客户拿照片出片后觉得「假」。
+         必须放在 v-if / v-else 之外：中间插元素会打断 v-else 的相邻关系。 -->
+    <p class="lede" style="margin: 6px 0 12px">
+      导入一段 <b>10~20 秒正面真人视频</b>（手机竖拍即可）效果最好：真眨眼、真手势。
+      只导入照片也能出片，但人物不会动、只有嘴在变。
+      档位分两级：<b>本地档用于快速预览</b>（零成本），<b>云端档才是交付级</b>（口型张幅足、整脸自然）。
+    </p>
+
     <div v-if="!avatars.length" class="empty">暂无数字人形象 · 点「导入数字人」添加一段口播视频</div>
 
     <div v-else class="av-layout">
@@ -98,11 +150,19 @@ function onFrame(e: Event) {
         <div v-if="cur" class="av-info">
           <div class="av-info-row"><span>名称</span><b>{{ cur.name }}</b></div>
           <div class="av-info-row"><span>类型</span><b>{{ cur.kind || '免训练数字人' }}</b></div>
+          <div class="av-info-row"><span>性别</span><b>{{ genderWord(cur.gender) }}<template v-if="cur.gender_source === 'inferred'"> · 按名称推断</template></b></div>
           <div class="av-info-row"><span>视频</span><b :class="cur.video ? 'ok' : 'bad'">{{ cur.video ? '已关联 · 可预览' : '未关联' }}</b></div>
+          <div v-if="cur.quality" class="av-info-row"><span>素材检测</span><b :class="cur.quality.status === 'pass' ? 'ok' : (cur.quality.status === 'warning' ? 'bad' : '')">{{ qualityText(cur.quality) }}</b></div>
           <div class="av-info-ops">
             <button class="btn sm" :disabled="!cur.video" @click="openPreview(cur)">独立预览</button>
             <button class="btn ghost sm" @click="openEdit(cur)">重命名</button>
             <button class="btn ghost sm" @click="del(cur)">删除</button>
+          </div>
+          <div class="av-info-ops">
+            <span style="font-size:11px;opacity:.65;align-self:center">性别（决定能配男声还是女声）</span>
+            <button v-for="g in GENDERS" :key="g.key" class="btn ghost sm"
+                    :class="{ on: String(cur.gender || 'unknown') === g.key }"
+                    @click="setGender(cur, g.key)">{{ g.word }}</button>
           </div>
         </div>
       </section>
@@ -146,10 +206,18 @@ function onFrame(e: Event) {
         <div class="u-modal-b" data-guide="human-form">
           <div class="u-field"><label>数字人名称</label><input v-model="form.name" class="u-inp" type="text" placeholder="中文、英文和数字" /></div>
           <div class="u-field"><label>形象类型</label><select v-model="form.kind" class="u-inp"><option>免训练数字人</option><option>训练数字人</option></select></div>
+          <div class="u-field"><label>形象性别 <span class="u-mini">用于匹配音色性别</span></label>
+            <select v-model="form.gender" class="u-inp">
+              <option value="auto">自动判断（按名称）</option>
+              <option value="male">男性</option>
+              <option value="female">女性</option>
+              <option value="unknown">未确定</option>
+            </select></div>
           <div class="u-sec">上传视频</div>
+          <p class="av-upload-guide">建议 1080×1920 竖屏、正脸无遮挡、光线均匀；支持视频或一张正面照片。</p>
           <div class="u-btns">
-            <button class="btn sm" @click="fileInput?.click()">选择本地视频</button>
-            <input ref="fileInput" type="file" accept=".mp4,.mov,.mkv" hidden @change="onVideo" />
+            <button class="btn sm" @click="fileInput?.click()">选择本地视频或图片</button>
+            <input ref="fileInput" type="file" accept=".mp4,.mov,.mkv,.avi,.webm,.flv,.wmv,.m4v,.png,.jpg,.jpeg,.webp" hidden @change="onVideo" />
             <span class="u-badge" :class="form.videoUrl ? 'ok' : ''">{{ form.videoUrl ? '已导入' : '未选择' }}</span>
           </div>
           <div v-if="form.videoUrl" class="av-import-preview">
@@ -213,7 +281,7 @@ function onFrame(e: Event) {
   background:rgba(20,19,17,.75);padding:1px 5px;border-radius:1px}
 .av-seg-play{position:absolute;right:4px;bottom:4px;width:21px;height:21px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;background:rgba(242,238,229,.92);color:#141311}
-.av-seg-play:hover{background:var(--seal);color:#fff}
+.av-seg-play:hover{background:var(--solid);color:var(--solid-tx)}
 .av-seg-meta{min-width:0;padding-top:3px}
 .av-seg-name{font-size:12.5px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av-seg-sub{margin-top:3px;font-size:10.5px;color:var(--ink3)}
@@ -222,6 +290,7 @@ function onFrame(e: Event) {
 .av-seg-ops button:hover{color:var(--seal)}
 .av-tip{margin:0;padding:0 16px 14px;font-size:10.5px;line-height:1.7;color:var(--ink3)}
 .av-import-preview{height:250px;margin-top:12px;border-radius:var(--radius);overflow:hidden}
+.av-upload-guide{margin:6px 0 10px;color:var(--ink2);font-size:12px;line-height:1.7}
 .av-import-preview :deep(.mp){height:100%}
 @media (max-width:900px){.av-layout{grid-template-columns:1fr}.av-stage{height:380px}.av-segs{display:grid;grid-template-columns:repeat(3,1fr)}.av-seg{grid-template-columns:1fr}.av-seg-shot{aspect-ratio:9/16}.av-seg-ops{grid-column:1}}
 @media (max-width:620px){.pg-head h1{font-size:26px}.av-stage{height:320px}.av-info{grid-template-columns:1fr}.av-segs{grid-template-columns:repeat(2,1fr)}}

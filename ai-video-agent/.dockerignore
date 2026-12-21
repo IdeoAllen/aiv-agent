@@ -1,0 +1,17 @@
+# 构建镜像时排除：本机数据、依赖缓存、App 工程、发布包
+.venv
+**/__pycache__
+**/*.pyc
+vendor
+node_modules
+**/node_modules
+data
+logs
+tests
+.git
+.pytest_cache
+.ruff_cache
+mobile-shell
+*.zip
+*.log
+成片样片

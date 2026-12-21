@@ -43,7 +43,7 @@ def get_douyin_text(body: Dict[str, Any] = Body(default={})):
     """对标 4.0 getDouyinText(e)：{text, source, activateCode, key_info} → 纯文案。"""
     text = str(body.get("text") or "").strip()
     if not text:
-        return _fail("请输入抖音视频链接")
+        return _fail("请粘贴抖音 / 视频号链接")
     try:
         return _ok(de.extract_copy(text, body))
     except de.ExtractError as e:

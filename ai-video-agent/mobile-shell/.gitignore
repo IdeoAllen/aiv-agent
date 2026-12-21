@@ -1,0 +1,18 @@
+node_modules/
+
+# Android 工程入库（含签名与 App 配置），只忽略构建产物与本机路径
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/*.jks
+android/*.keystore
+
+# iOS 工程入库，忽略依赖与用户态文件
+ios/App/Pods/
+ios/App/build/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+
+.DS_Store

@@ -11,7 +11,8 @@
  */
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { PUBLISH_RULES, PUBLISH_LOADING } from '../api/m40';
+import { PUBLISH_LOADING } from '../api/m40';
+import { get } from '../api/http';
 import { useFlow } from '../stores/flow';
 import { useJobs } from '../stores/jobs';
 
@@ -41,8 +42,17 @@ const pending = computed(() => checks.value.filter(c => c.state !== 'ok'));
 const doneCount = computed(() => checks.value.filter(c => c.state === 'ok').length);
 const pct = computed(() => Math.round(doneCount.value / CHECKS.length * 100));
 const ready = computed(() => doneCount.value === CHECKS.length && !!f.videoUrl);
+
+/** 下载成片：后端签发一次性短链（5 分钟、一次即废）；未结清会返回 402。 */
+async function downloadFinal() {
+  try {
+    const r: any = await get(`/api/projects/${f.pid}/download-link/video`, 8000);
+    if (r?.url) window.open(r.url, '_blank');
+  } catch (e: any) {
+    f.say(e?.message || '下载失败', 'error');
+  }
+}
 const ringOffset = computed(() => 2 * Math.PI * 42 * (1 - pct.value / 100));
-const pickedNames = computed(() => f.platforms.filter(p => p.on).map(p => p.name).join('、') || '未选择');
 const pubState = computed(() => {
   if (f.publishInfo?.published) return '已发布';
   if (f.publishInfo?.dry_run) return '发布包就绪';
@@ -70,7 +80,7 @@ function toggle(p: any) {
                     stroke-linecap="butt" :stroke-dasharray="2 * Math.PI * 42"
                     :stroke-dashoffset="ringOffset" transform="rotate(-90 50 50)" />
           </svg>
-          <div class="ring-txt"><b>{{ pct }}%</b><span>{{ doneCount }} / {{ CHECKS.length }} 项就绪</span></div>
+          <div class="ring-txt"><b>{{ pct }}%</b></div>
         </div>
 
         <!-- 只列未完成项：全绿时不再重复罗列已经做完的 6 行 -->
@@ -82,9 +92,6 @@ function toggle(p: any) {
             <button class="ci-go" @click="goStep(c.step)">去第 {{ c.step }} 章</button>
           </div>
         </div>
-        <p v-else class="u-hint" style="text-align:center;margin-bottom:0">
-          文案、标题话题、配音、出镜画面、成片、封面 6 项全部就绪，可以直接发布。
-        </p>
       </section>
     </div>
 
@@ -99,9 +106,7 @@ function toggle(p: any) {
           <span :class="{ ok: !!f.coverUrl }">封面 {{ f.coverUrl ? '已生成' : '待生成' }}</span>
           <span :class="{ ok: !!f.titles[0] }">标题 {{ f.titles[0] ? '已生成' : '待生成' }}</span>
         </div>
-        <div class="u-mini" style="margin:2px 0 14px">成片、封面、标题都取自前面章节，此页不再二次选择；要改请回对应章节。</div>
-
-        <div class="u-sec">选择平台 <span class="mini">当前 {{ pickedNames }}</span></div>
+        <div class="u-sec">选择平台</div>
         <div class="pf-grid">
           <div v-for="p in f.platforms" :key="p.id" class="pf-card"
                :class="{ on: p.on, off: !p.open }" @click="toggle(p)">
@@ -114,11 +119,11 @@ function toggle(p: any) {
         <div class="u-btns" style="margin-top:18px">
           <button class="btn primary" :disabled="!ready || f.busy" @click="f.publish(false)">生成发布包</button>
           <button class="btn ghost" :disabled="!ready || f.busy" @click="f.publish(true)">发布到平台</button>
+          <button class="btn ghost" :disabled="!f.videoUrl" @click="downloadFinal">下载成片</button>
           <span class="u-mini" v-if="f.busy">{{ PUBLISH_LOADING }}</span>
         </div>
         <p class="u-hint" style="margin-top:12px">
-          生成发布包：把成片、封面、标题、话题打包成一份发布单，可复制并导出到本机，零配置即可完成。
-          发布到平台：直接调起浏览器逐平台上传，首次需人工登录创作者后台（{{ PUBLISH_RULES }}）。
+          发布到平台需先登录创作者后台。
         </p>
       </section>
     </div>
@@ -142,7 +147,6 @@ function toggle(p: any) {
 .check-ring svg{display:block}
 .ring-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .ring-txt b{font-family:var(--num);font-size:23px;font-weight:600;color:var(--tx);line-height:1}
-.ring-txt span{font-size:10.5px;color:var(--ink3)}
 .check-list{border-top:1px solid var(--rule)}
 .check-item{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--rule);font-size:12.5px}
 .check-item:last-child{border-bottom:0}

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="一念">
   <!-- 三层涟漪（时间冲击）+ 麦克风（口播本体）+ 朱砂念点（成片） -->
-  <circle cx="24" cy="24" r="19" fill="none" stroke="#B23A2E" stroke-width="1.6" opacity="0.4"/>
-  <circle cx="24" cy="24" r="14" fill="none" stroke="#B23A2E" stroke-width="2.0" opacity="0.68"/>
-  <circle cx="24" cy="24" r="9" fill="none" stroke="#B23A2E" stroke-width="2.6"/>
+  <circle cx="24" cy="24" r="19" fill="none" stroke="#B39BFB" stroke-width="1.6" opacity="0.4"/>
+  <circle cx="24" cy="24" r="14" fill="none" stroke="#B39BFB" stroke-width="2.0" opacity="0.68"/>
+  <circle cx="24" cy="24" r="9" fill="none" stroke="#B39BFB" stroke-width="2.6"/>
   <rect x="21" y="16" width="6" height="11" rx="3" fill="currentColor"/>
   <path d="M17.5 25 Q24 31.5 30.5 25" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M24 29.5 V33" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="24" cy="10" r="1.9" fill="#B23A2E"/>
+  <circle cx="24" cy="10" r="1.9" fill="#B39BFB"/>
 </svg>

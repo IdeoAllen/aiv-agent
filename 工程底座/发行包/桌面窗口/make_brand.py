@@ -42,10 +42,10 @@ STEM = [(24, 29.5), (24, 33)]                    # 麦克风杆
 DOT = (24, 10, 1.9)                             # 朱砂念点 cx,cy,r
 STROKE_W = 2.1
 
-INK = "#211F1C"      # 墨
-SEAL = "#B23A2E"     # 朱砂
-PAPER = "#F6F3EC"    # 纸白
-INK3 = "#8C8578"
+INK = "#F8F5FF"      # 亮字（暗底）
+SEAL = "#B39BFB"     # 品牌紫（暮紫主题强调色）
+PAPER = "#150B26"    # 深紫底
+INK3 = "#A296C4"
 RULE = "#DCD6C9"
 
 

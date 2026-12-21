@@ -86,7 +86,9 @@ class TestLocalTTSRouting(unittest.TestCase):
              patch.object(engines, "_call", side_effect=[
                  engines.EngineError("无中文语音"), {"ok": True}]) as call:
             r = engines.tts(text="测试", out_wav="a.wav")
-        self.assertTrue(r["network"])
+        # ADR-0064：在线音色失败回落本机 SAPI，结果为本地服务，network=False；
+        # 回落原因记录在 fallback_reason。
+        self.assertFalse(r["network"])
         self.assertIn("无中文语音", r["fallback_reason"])
         self.assertEqual(call.call_count, 2)
 
@@ -111,10 +113,14 @@ class TestPluggableLocalLLM(unittest.TestCase):
         self.assertEqual(cfg["base_url"], "in-process")
 
     def test_ollama_is_last_resort(self):
+        # ADR-0064/0072：零配置包不主动探测本机常驻服务；Ollama 仅在显式配置
+        # AIV_LOCAL_LLM_URL 后作为最后可用后端被探测。
         with patch.dict(os.environ, {"AIV_LLM_GGUF": "",
-                                    "AIV_LOCAL_LLM_BACKEND": "auto"}, clear=False), \
-             patch.object(engines, "_http_json", side_effect=[
-                 None, {"models": [{"name": "qwen2.5vl:7b"}]}]):
+                                    "AIV_LOCAL_LLM_BACKEND": "auto",
+                                    "AIV_LOCAL_LLM_URL": "http://127.0.0.1:11434"},
+                        clear=False), \
+             patch.object(engines, "_http_json",
+                          return_value={"models": [{"name": "qwen2.5vl:7b"}]}):
             cfg = engines.local_llm_config()
         self.assertEqual(cfg["backend"], "ollama")
         self.assertEqual(cfg["model"], "qwen2.5vl:7b")

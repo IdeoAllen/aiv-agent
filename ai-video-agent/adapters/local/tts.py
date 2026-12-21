@@ -22,6 +22,27 @@ from typing import Optional
 
 from . import engines
 from ..contracts.model import Artifacts, Error, Files, Metadata
+from ..cloud import minimax_tts
+
+
+def _is_minimax(params: dict) -> bool:
+    """所选大模型归一化为 MiniMax / 海螺（前端 audio.model）。
+
+    但所选音色已标注为百炼系统音色（params.tts_voice_provider=dashscope）时
+    不再走 MiniMax：那不是 MiniMax 的音色名，投过去只会得到无效音色错误。
+    """
+    if str(params.get("tts_voice_provider") or "").strip().lower() == "dashscope":
+        return False
+    m = str(params.get("tts_model") or "").strip().lower()
+    return m in ("minimax", "海螺", "minimax speech", "speech")
+
+
+def _minimax_key() -> str:
+    try:
+        from license import keyring
+        return str(keyring.get_api_key("minimax") or "").strip()
+    except Exception:
+        return ""
 
 
 def _wav_duration(wav: str) -> float:
@@ -154,8 +175,8 @@ def _voice_asset(ctx: dict) -> Optional[tuple]:
     return None
 
 
-def _state_voice_url(voice_id: str) -> str:
-    """ADR-0115：从 media_state/state.json 反查用户上传音色的静态 URL。
+def _state_voice_field(voice_id: str, field: str) -> str:
+    """ADR-0115：从 media_state/state.json 反查用户上传音色的指定字段。
 
     与 scheduler._avatar_asset 同口径（DATA_DIR/media_state/state.json），
     但 adapters 层不 import app.config，改用 video_fx.resolve_media 同款的
@@ -188,8 +209,12 @@ def _state_voice_url(voice_id: str) -> str:
         item = next((v for v in (data.get("voices") or [])
                      if str(v.get("id") or "") == vid), None)
         if item:
-            return str(item.get("url") or "")
+            return str(item.get(field) or "")
     return ""
+
+
+def _state_voice_url(voice_id: str) -> str:
+    return _state_voice_field(voice_id, "url")
 
 
 def _resolve_prompt(ctx: dict) -> tuple:
@@ -240,6 +265,25 @@ def _resolve_ref_path(ctx: dict) -> tuple:
     return "", "", ""
 
 
+def _auto_ref_text(ref_path: str, language: str, out_dir: Path) -> str:
+    """参考音频缺转写稿时，用本地 ASR（engines.asr 子进程兜底）自动转写。
+
+    失败 / 引擎不可用一律回落空串 → 克隆引擎退回 xvec 模式，不卡死、不伪造。
+    """
+    if not ref_path:
+        return ""
+    try:
+        txt = out_dir / "ref_asr.txt"
+        srt = out_dir / "ref_asr.srt"
+        r = engines.asr(audio=ref_path, out_srt=str(srt), out_txt=str(txt),
+                        language=language or "zh", timeout=180)
+        return str(r.get("text") or "").strip()
+    except engines.EngineError:
+        return ""
+    except Exception:
+        return ""
+
+
 def run(ctx: dict) -> Artifacts:
     """ctx: {job_id, stage, params, inputs, artifacts_dir, ...}"""
     job_id = ctx.get("job_id", "")
@@ -262,20 +306,33 @@ def run(ctx: dict) -> Artifacts:
         ref_path, ref_name, ref_folder = _resolve_ref_path(ctx)
         if ref_path:
             try:
+                vid = str(params.get("voice_id") or "")
+                ref_text = _state_voice_field(vid, "ref_text")
+                ref_source = "manual" if ref_text else "none"
+                if not ref_text:
+                    language = str(params.get("tts_language")
+                                   or params.get("language") or "zh")
+                    ref_text = _auto_ref_text(ref_path, language, out)
+                    if ref_text:
+                        ref_source = "asr"
                 info = tts_clone.run(
                     text=text, ref_audio=ref_path, out_wav=str(wav),
                     ffmpeg=engines.DEFAULT_FFMPEG,
-                    voice_id=str(params.get("voice_id") or ""),
+                    voice_id=vid,
                     job_tag=str(job_id),
+                    ref_text=ref_text,
                     emo=str(params.get("tts_emotion") or ""),
                     tts_type=str(params.get("tts_generate_type") or "direct"),
                     speed=float(params.get("tts_speed") or 1.0),
                     pause1=float(params.get("pause_in_sentence") or 0),
                     pause2=float(params.get("pause_between_sentences") or 0))
                 dur = _wav_duration(str(wav))
+                # 字幕与这份配音同源：合成完顺手产出 SRT，剪辑直接用它烧录。
+                from .editor import write_tts_srt
+                srt_path, srt_source = write_tts_srt(text, dur, out)
                 return Artifacts(
                     job_id=job_id, profile_source="local", provider=None,
-                    files=Files(wav=str(wav)),
+                    files=Files(wav=str(wav), srt=srt_path or None),
                     metadata=Metadata(stage=stage, voice_id=ref_name,
                                       duration=dur, created_at=_now()),
                     payload={
@@ -290,16 +347,31 @@ def run(ctx: dict) -> Artifacts:
                         "network": bool(info.get("network")),
                         "provider": info.get("provider"),
                         "ref_audio": info.get("ref_audio"),
+                        "ref_text_source": ref_source,
                         "params_applied": {"voice_clone_supported": True,
                                            "emotion_supported": False},
                         "vocal_expressivity": {"voice_clone_supported": True,
                                                "emotion_supported": False},
                         "elapsed_sec": info.get("elapsed_sec"),
                         "duration": dur, "real": True, "degraded": False,
+                        "subtitle_source": srt_source or "none",
                     })
             except Exception as e:
                 clone_note = (f"；声音克隆未成功（{str(e)[:200]}），"
                               "已回落本地兜底")
+
+    # ⓫ MiniMax 云直连：所选大模型归一化为 MiniMax 且已配 Key，走原生协议
+    #    复刻 + T2A；失败统一回落既有本地兜底，绝不卡死、绝不伪造。
+    if _is_minimax(params) and _minimax_key():
+        try:
+            art = minimax_tts.run({**ctx, "params": params})
+            if art.error is None:
+                return art
+            clone_note = (f"；MiniMax 云配音未成功（{art.error.message[:160]}），"
+                          "已回落本地兜底")
+        except Exception as e:
+            clone_note = (f"；MiniMax 云配音未成功（{str(e)[:160]}），"
+                          "已回落本地兜底")
 
     # ① 兼容引擎增强（ADR-0009 首选）：IndexTTS2 声音克隆（参考音色复刻）；
     #    参考实现后端不在 → 自动拉起（能照搬就不自己开发）
@@ -328,9 +400,11 @@ def run(ctx: dict) -> Artifacts:
                       tts_type=tts_type, speed=speed)
         if url and m40.download(url, str(wav)):
             dur = _wav_duration(str(wav))
+            from .editor import write_tts_srt
+            srt_path, srt_source = write_tts_srt(text, dur, out)
             return Artifacts(
                 job_id=job_id, profile_source="local", provider=None,
-                files=Files(wav=str(wav)),
+                files=Files(wav=str(wav), srt=srt_path or None),
                 metadata=Metadata(stage=stage,
                                   voice_id=(voice_name if has_asset else "克隆"),
                                   duration=dur, created_at=_now()),
@@ -344,6 +418,7 @@ def run(ctx: dict) -> Artifacts:
                     "vocal_expressivity": vocal,
                     "elapsed_sec": round(time.time() - t0, 1),
                     "duration": dur, "real": True,
+                    "subtitle_source": srt_source or "none",
                 })
 
     # ② 兜底：本机 SAPI 中文语音（ADR-0015 默认，零网络 / 零下载 / 零授权风险）
@@ -380,12 +455,18 @@ def run(ctx: dict) -> Artifacts:
 
     is_online = bool(r.get("network"))
     applied.update(r.get("applied") or {})      # worker 回报的真实生效值
+    # 时长一律以写出的音频文件为准：worker 回报的 duration 偶尔是错的量级
+    # （实测 payload.duration=44739，实际 wav 只有 23.5 秒），下游字幕与
+    # 画中画都按它排版，必须当场纠正。
+    dur = _wav_duration(str(wav)) or float(r.get("duration") or 0)
+    from .editor import write_tts_srt
+    srt_path, srt_source = write_tts_srt(text, dur, out)
     return Artifacts(
         job_id=job_id, profile_source="local", provider=None,
-        files=Files(wav=str(wav)),
+        files=Files(wav=str(wav), srt=srt_path or None),
         metadata=Metadata(stage=stage,
                           voice_id=voice_selected or r.get("voice", "default"),
-                          duration=r.get("duration", 0.0),
+                          duration=dur,
                           sample_rate=r.get("sample_rate", 24000),
                           created_at=_now()),
         payload={
@@ -409,6 +490,7 @@ def run(ctx: dict) -> Artifacts:
                                    "本机仅 1 个中文语音，所选音色无法复刻，已如实回报实际发音人"),
             "elapsed_sec": r.get("elapsed_sec"),
             "text_chars": r.get("text_chars"),
-            "duration": r.get("duration"),
+            "duration": dur,
+            "subtitle_source": srt_source or "none",
         },
     )

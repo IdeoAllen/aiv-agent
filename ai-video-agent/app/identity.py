@@ -24,7 +24,8 @@ from fastapi import HTTPException
 
 from . import config
 
-MULTI = os.environ.get("AIV_MULTI_USER", "").strip().lower() in ("1", "true", "yes", "on")
+MULTI = (os.environ.get("AIV_MULTI_USER", "").strip().lower() in ("1", "true", "yes", "on")
+         or config.is_saas())
 LOCAL_UID = "__local__"
 
 _uid_var: contextvars.ContextVar[str] = contextvars.ContextVar("aiv_uid", default=LOCAL_UID)

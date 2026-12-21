@@ -3,6 +3,7 @@ import { useSession } from '../stores/session';
 
 const routes = [
   { path: '/login', component: () => import('../pages/LoginPage.vue') },
+  { path: '/m', component: () => import('../pages/MobilePage.vue') },
   {
     path: '/',
     component: () => import('../pages/WorkbenchLayout.vue'),
@@ -14,6 +15,9 @@ const routes = [
       { path: 'assets', component: () => import('../pages/AssetsPage.vue') },
       { path: 'models', component: () => import('../pages/ModelsPage.vue') },
       { path: 'history', component: () => import('../pages/HistoryPage.vue') },
+      { path: 'shop', component: () => import('../pages/ShopPage.vue') },
+      { path: 'me', component: () => import('../pages/MinePage.vue') },
+      { path: 'admin', component: () => import('../pages/AdminPage.vue') },
       { path: 'settings', component: () => import('../pages/SettingsPage.vue') },
     ],
   },
@@ -32,5 +36,6 @@ router.beforeEach(async (to) => {
   if (to.path === '/login') return true;
   if (!s.logged_in) return { path: '/login' };
   if (!s.licensed) return { path: '/login' };
+  if (to.path === '/admin' && s.role !== 'admin') return { path: '/' };
   return true;
 });

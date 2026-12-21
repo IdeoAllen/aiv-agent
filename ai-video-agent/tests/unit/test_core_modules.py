@@ -148,6 +148,47 @@ class TestAvatarDirectorySpec(unittest.TestCase):
         self.assertFalse(r["exists"])
         self.assertIn("目录", r["missing"])
 
+    def test_plan_migration_pairs_video_and_cover(self):
+        items = [
+            {"file": "成哥坐姿.mp4", "ext": "mp4", "name": "成哥坐姿"},
+            {"file": "商务园区人物.mp4", "ext": "mp4", "name": "商务园区人物"},
+            {"file": "2026_05_07_02_28_22_036855.png", "ext": "png", "name": "成哥坐姿"},
+            {"file": "2026_05_07_02_30_41_599669.png", "ext": "png", "name": "商务园区人物"},
+        ]
+        plan = cm.plan_avatar_migration(".", items)
+        self.assertEqual(len(plan["plan"]), 2)
+        first = next(x for x in plan["plan"] if x["avatar_name"] == "成哥坐姿")
+        self.assertEqual(first["target_dir"], "成哥坐姿.mp4")
+        self.assertEqual(first["video_target"], "成哥坐姿.mp4")
+        self.assertEqual(first["cover_target"], "cover.jpg")
+        self.assertEqual(first["cover_src"], "2026_05_07_02_28_22_036855.png")
+        self.assertEqual(first["info"],
+                         {"video_file_name": "成哥坐姿.mp4", "cover_image": "cover.jpg"})
+        self.assertEqual(plan["unmatched_covers"], [])
+
+    def test_plan_migration_keeps_orphan_cover_unmatched(self):
+        items = [
+            {"file": "成哥坐姿.mp4", "ext": "mp4", "name": "成哥坐姿"},
+            {"file": "orphan.png", "ext": "png", "name": "孤立封面"},
+        ]
+        plan = cm.plan_avatar_migration(".", items)
+        self.assertEqual(len(plan["plan"]), 1)
+        self.assertEqual(plan["unmatched_covers"], ["orphan.png"])
+
+    def test_list_avatar_dirs_enumerates_40_dirs(self):
+        with tempfile.TemporaryDirectory() as td:
+            avatar = Path(td) / "成哥坐姿.mp4"
+            avatar.mkdir()
+            (avatar / cm.AVATAR_VIDEO_NAME).write_bytes(b"x")
+            (avatar / cm.AVATAR_COVER_NAME).write_bytes(b"x")
+            (avatar / cm.AVATAR_INFO_NAME).write_text(json.dumps(
+                {"video_file_name": "同名.mp4", "cover_image": "cover.jpg"}),
+                encoding="utf-8")
+            dirs = cm.list_avatar_dirs(td)
+            self.assertEqual(len(dirs), 1)
+            self.assertEqual(dirs[0]["avatar_dir"], "成哥坐姿.mp4")
+            self.assertTrue(dirs[0]["info_valid"])
+
 
 class TestRedlineConstants(unittest.TestCase):
     """J-C0 / J8：禁调用对象 / 端口 / 闭源扩展恒定登记。"""

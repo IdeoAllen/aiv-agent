@@ -13,12 +13,18 @@
  *    genCover 不再提交 f.style 覆盖插件字色（见 flow.ts）；
  *  - 成品 URL 加版本号：重出封面后不再显示浏览器缓存的旧图。
  *  ADR-0083/0091：预览画布 9:16、字号 fs×260/1080、y 绝对 px×BASE_SCALE。 */
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useFlow } from '../stores/flow';
 import { useMedia } from '../stores/media';
 import { get } from '../api/http';
 
 const f = useFlow();
+/** 移动端只留核心动作：选模板 → 两行标题 → 生成封面。底图来源等
+ *  自定义项在窄屏不展示。 */
+const narrow = ref(typeof window !== 'undefined' && window.innerWidth <= 900);
+function onResize() { narrow.value = window.innerWidth <= 900; }
+onMounted(() => window.addEventListener('resize', onResize));
+onUnmounted(() => window.removeEventListener('resize', onResize));
 const m = useMedia();
 const bgInput = ref<HTMLInputElement | null>(null);
 
@@ -184,9 +190,8 @@ async function doGenCover() {
       <section class="card u-card">
         <div class="u-h"><span class="bar" /><h2>封面制作</h2>
           <span class="state" :class="f.cover.generated ? 'ok' : ''">{{ f.cover.generated ? '封面已生成' : '待生成' }}</span></div>
-        <div class="u-mini" style="margin-bottom:10px">顺序：选模板 → 确认封面文字 → 选底图 → 生成封面。文字默认取第②章「标题话题」的标题；底图默认取视频人物第一帧（不带任何文字）。</div>
 
-        <div class="u-sec">模板选择 <span class="mini">{{ coverPlugins.length }} 套 · 点击即时预览</span></div>
+        <div class="u-sec">模板选择 <span class="mini">{{ coverPlugins.length }} 套</span></div>
         <div class="cover-tpl-grid" :style="{ '--tpl-cols': gridCols }">
           <div v-for="t in coverPlugins" :key="t.id" class="cover-template-card"
                :class="{ 'is-active': f.titleKind === t.titleKind }"
@@ -202,21 +207,22 @@ async function doGenCover() {
 
         <div class="u-sec" style="margin-top:16px">封面文字</div>
         <div class="u-row2">
-          <div class="u-field"><label>第一行</label><input v-model="f.cover.title1" class="u-inp" type="text" :placeholder="f.titles[0] || '留空自动取第②章第①条标题'" @input="markDirty()" /></div>
-          <div class="u-field"><label>第二行</label><input v-model="f.cover.title2" class="u-inp" type="text" :placeholder="f.titles[1] || '留空自动取第②章第②条标题'" @input="markDirty()" /></div>
+          <div class="u-field"><label>第一行</label><input v-model="f.cover.title1" class="u-inp" type="text" :placeholder="f.titles[0] || '留空取标题'" @input="markDirty()" /></div>
+          <div class="u-field"><label>第二行</label><input v-model="f.cover.title2" class="u-inp" type="text" :placeholder="f.titles[1] || '留空取标题'" @input="markDirty()" /></div>
         </div>
 
-        <div class="u-sec" style="margin-top:10px">底图来源</div>
-        <div class="u-tabs">
-          <button :class="{ on: f.cover.bgSource !== '自定义' }" @click="setBg('形象封面')">视频首帧（默认）</button>
-          <button :class="{ on: f.cover.bgSource === '自定义' }" @click="setBg('自定义')">自定义图片</button>
-        </div>
-        <div class="u-btns" v-if="f.cover.bgSource === '自定义'">
-          <button class="btn sm" @click="bgInput?.click()">{{ f.cover.customBg ? '重新选择图片' : '选择图片' }}</button>
-          <input ref="bgInput" type="file" accept=".jpg,.jpeg,.png" hidden @change="uploadBg" />
-          <span class="u-mini">{{ f.cover.customBg ? '已选择自定义图片' : '未选择图片' }}</span>
-        </div>
-        <div v-else class="u-mini">取第③章口播视频人物的第一帧，画面不含字幕、标题等任何文字。</div>
+        <template v-if="!narrow">
+          <div class="u-sec" style="margin-top:10px">底图来源</div>
+          <div class="u-tabs">
+            <button :class="{ on: f.cover.bgSource !== '自定义' }" @click="setBg('形象封面')">视频首帧</button>
+            <button :class="{ on: f.cover.bgSource === '自定义' }" @click="setBg('自定义')">自定义图片</button>
+          </div>
+          <div class="u-btns" v-if="f.cover.bgSource === '自定义'">
+            <button class="btn sm" @click="bgInput?.click()">{{ f.cover.customBg ? '重新选择图片' : '选择图片' }}</button>
+            <input ref="bgInput" type="file" accept=".jpg,.jpeg,.png" hidden @change="uploadBg" />
+            <span class="u-mini">{{ f.cover.customBg ? '已选择自定义图片' : '未选择图片' }}</span>
+          </div>
+        </template>
 
         <div class="u-btns" style="margin-top:12px">
           <button class="btn primary" @click="doGenCover()">生成封面</button>
@@ -236,7 +242,7 @@ async function doGenCover() {
             <video v-else-if="previewVideoSrc" :src="previewVideoSrc + '#t=0.1'"
                    preload="metadata" muted playsinline
                    @loadedmetadata="onFirstFrame" @loadeddata="onFirstFrame"></video>
-            <div v-else class="u-empty" style="border:0">第③章生成口播视频后，此处显示视频人物第一帧</div>
+            <div v-else class="u-empty" style="border:0">待生成</div>
             <!-- 与 cover_worker 的 bottom gradient 同口径：下半部渐暗保证白字可读 -->
             <div v-if="!previewIsProduct" class="pv-plate"></div>
             <div v-if="!previewIsProduct" class="overlay" :style="overlayStyle">
@@ -244,7 +250,6 @@ async function doGenCover() {
             </div>
           </div>
         </div>
-        <div class="u-mini" style="margin-top:10px">共 {{ coverPlugins.length }} 套封面模板，每套定义标题排版与叠字样式：二字为 2 个超大字、四字为两行各 2 个大字、短句为两行中小字；底图统一取视频人物第一帧（可在左侧换自定义图片）。四字标题默认取两行各前 2 字，可在左侧「封面文字」直接改成你要的 4 个字；预览与点「生成封面」出的图用同一份模板配方。</div>
       </section>
     </div>
   </div>

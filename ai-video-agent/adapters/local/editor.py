@@ -69,17 +69,42 @@ def _pick_wav(ctx: dict) -> Optional[str]:
     return None
 
 
-def _pick_srt(ctx: dict) -> Optional[str]:
+def _pick_srt(ctx: dict) -> tuple:
+    """外部显式给出的 SRT → (路径, 来源标签)。
+
+    只有两处：params.srt_path（调用方直接指定）与上游 ASR 产物。ASR 产物
+    是否是合格的字幕源还要再经 ``_srt_usable`` 判定 —— 云 ASR 不返回时间轴时
+    它只有开头一两句，不能直接拿去烧成片。
+    """
     params = ctx.get("params") or {}
     v = params.get("srt_path")
     if v and Path(v).is_file():
-        return str(v)
+        return str(v), "srt-path"
     inputs = ctx.get("inputs") or {}
     files = inputs.get("asr") or {}
     v = files.get("srt")
     if v and Path(v).is_file():
-        return str(v)
-    return None
+        return str(v), "asr"
+    return "", ""
+
+
+def _pick_tts_srt(ctx: dict) -> tuple:
+    """TTS 阶段产出的字幕 → (路径, 来源标签)。
+
+    这是最该优先用的字幕源：文字就是用户真正听到的那份配音文案，逐字一致。
+    文件名区分时间轴精度（align=云端词级时间轴，estimate=按字数估算），
+    在 ``subtitle_source`` 里如实标注，不把估算说成对齐。
+    """
+    files = (ctx.get("inputs") or {}).get("tts") or {}
+    v = str(files.get("srt") or "")
+    if not v or not Path(v).is_file():
+        return "", ""
+    name = Path(v).name.lower()
+    if "align" in name:
+        return v, "tts-align"
+    if "estimate" in name:
+        return v, "tts-estimate"
+    return v, "tts"
 
 
 def _bgm_path(params: dict) -> Optional[str]:
@@ -115,12 +140,30 @@ def _first_bgm() -> Optional[str]:
 
 # ---------- 零配置字幕装配（ADR-0090）----------
 
+def _wav_data_offset(head: bytes) -> Optional[int]:
+    """RIFF 里 data 块起点的字节偏移（只看文件头一段即可，找不到返回 None）。"""
+    if len(head) < 12 or head[8:12] != b"WAVE":
+        return None
+    off = 12
+    while off + 8 <= len(head):
+        cid = head[off:off + 4]
+        size = int.from_bytes(head[off + 4:off + 8], "little")
+        if cid == b"data":
+            return off + 8
+        off += 8 + size + (size & 1)
+    return None
+
+
 def audio_duration(wav: Optional[str]) -> float:
     """真实音频时长（秒）。优先标准库 wave，回落 ffmpeg 探测；读不到返回 0。
 
     4.0 getSrt 依赖云端/本机 ASR 引擎，零配置客户包两者都不随包；
     字幕必须回落到「TTS 同一份配音文本 + 这份音频的真实时长」按规则对齐，
     才不会出现示意字幕 48s 时间轴套在 5s 成片上、一条都看不见。
+
+    头里的 ``nframes`` 不可全信：百炼写出的 wav 把 data 长度写成占位大值
+    （实测 1073741773 → 算出的时长 44739 秒，实际 23 秒）。以文件真实字节
+    数为准取较小值，字幕与画中画的时间轴才不会整体放大。
     """
     if not wav or not Path(wav).is_file():
         return 0.0
@@ -128,7 +171,18 @@ def audio_duration(wav: Optional[str]) -> float:
         import wave
         with wave.open(str(wav), "rb") as wf:
             fr, nf = wf.getframerate(), wf.getnframes()
-            if fr > 0 and nf > 0:
+            ch, sw = wf.getnchannels(), wf.getsampwidth()
+        if fr > 0 and ch > 0 and sw > 0:
+            try:
+                with open(str(wav), "rb") as f:
+                    head = f.read(4096)
+                off = _wav_data_offset(head)
+                if off is not None:
+                    have = max(0, Path(wav).stat().st_size - off)
+                    nf = min(nf, have // (ch * sw))
+            except OSError:
+                pass
+            if nf > 0:
                 return round(nf / float(fr), 3)
     except Exception:
         pass
@@ -166,8 +220,18 @@ def align_srt(text: Any, duration: float, out_path: str,
     if not clean or duration <= 0:
         return False
     chunks: list = []
-    for seg in re.split(r"[。！？!?；;]+", clean):
-        seg = seg.strip("，,、 ")
+    # 按句末标点切条，但标点跟着上一句走 —— 各条拼回来必须与配音文案逐字
+    # 一致，否则观众看到的字和听到的话对不上（字幕「错字/漏字」的观感）。
+    for token in re.split(r"([。！？!?；;]+)", clean):
+        if not token:
+            continue
+        if re.fullmatch(r"[。！？!?；;]+", token):
+            if chunks:
+                chunks[-1] += token
+            else:
+                chunks.append(token)
+            continue
+        seg = token
         while len(seg) > max_chars:
             cut = -1
             for i in range(min(max_chars, len(seg) - 1),
@@ -177,25 +241,30 @@ def align_srt(text: Any, duration: float, out_path: str,
                     break
             if cut < 0:
                 cut = max_chars
-            chunks.append(seg[:cut].rstrip("，,、 "))
-            seg = seg[cut:].lstrip("，,、 ")
+            chunks.append(seg[:cut])
+            seg = seg[cut:]
         if seg:
             chunks.append(seg)
     if not chunks:
         return False
-    total = sum(len(c) for c in chunks)
+    total = sum(len(c) for c in chunks) or 1
     gap = min(0.12, duration / (len(chunks) * 8 + 1))
     blocks, t = [], 0.0
     for i, c in enumerate(chunks, 1):
-        span = duration * len(c) / total
         start = t
-        end = min(duration, start + span - (gap if i < len(chunks) else 0))
-        if end <= start:
-            end = min(duration, start + 0.3)
+        if start >= duration:
+            # 音频比字还短（几乎不可能）：剩余文字没有可用时间段，宁可少一条
+            # 也不产出 start>end 的倒挂条目（libass 会直接丢弃/乱序）。
+            break
+        if i == len(chunks):
+            # 末条吃掉剩余时长：字幕必须落到音频结尾，否则尾句提前消失，
+            # 观感就是「最后一句没字幕」。
+            end = duration
+        else:
+            end = min(duration, start + max(0.2, duration * len(c) / total - gap))
+        end = max(end, start + 0.2)
         blocks.append(f"{i}\n{_srt_ts(start)} --> {_srt_ts(end)}\n{c}\n")
         t = end + gap
-        if t >= duration:
-            break
     if not blocks:
         return False
     # 写 bytes 固定 LF，避免 Windows write_text 的换行二次转换。
@@ -203,7 +272,193 @@ def align_srt(text: Any, duration: float, out_path: str,
     return True
 
 
+def _word_span(w: dict) -> tuple:
+    """词级时间轴条目 → (开始秒, 结束秒)；取不到返回 (None, None)。
+
+    百炼 ``begin_time`` / ``end_time`` 是毫秒，其它实现（4.0 兼容引擎）的
+    ``start`` / ``end`` 是秒 —— 单位不同不能混算，按字段名分别处理。
+    """
+    if not isinstance(w, dict):
+        return None, None
+
+    def _f(*keys) -> Optional[float]:
+        for k in keys:
+            v = w.get(k)
+            if v in (None, ""):
+                continue
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                continue
+        return None
+
+    b, e = _f("begin_time"), _f("end_time")
+    if b is not None and e is not None:
+        return b / 1000.0, e / 1000.0
+    return _f("start", "begin"), _f("end", "stop")
+
+
+def srt_from_word_times(words: list, out_path: str, duration: float = 0.0,
+                        max_chars: int = 18) -> str:
+    """云端返回词级时间轴 → 带真实时间的 SRT；拿不到时间戳返回空串。
+
+    时间轴是音频本身带回来的，比按字数估算准得多，所以有就优先用。
+    没有可用时间戳（某些模型/版本不返回）时返回空串，由调用方回落到
+    ``align_srt`` 的估算，绝不伪造时间。
+    """
+    if not words:
+        return ""
+    rows, cur, cur_b, cur_e, n = [], [], None, None, 0
+    for w in words:
+        b, e = _word_span(w)
+        txt = (str(w.get("text") or "") + str(w.get("punctuation") or "")) \
+            if isinstance(w, dict) else ""
+        if b is None or e is None or e <= b or not txt.strip():
+            continue
+        if cur_b is None:
+            cur_b = b
+        cur.append(txt)
+        cur_e, n = e, n + len(txt.strip())
+        if n >= max_chars:
+            rows.append((cur_b, cur_e, "".join(cur)))
+            cur, cur_b, cur_e, n = [], None, None, 0
+    if cur:
+        rows.append((cur_b, cur_e, "".join(cur)))
+    out, last_end = [], 0.0
+    for b, e, txt in rows:
+        b = max(b, last_end)          # 单调不重叠
+        if duration > 0:
+            b, e = min(b, duration), min(e, duration)
+        if e <= b:
+            continue
+        out.append(f"{len(out) + 1}\n{_srt_ts(b)} --> {_srt_ts(e)}\n{txt.strip()}\n")
+        last_end = e
+    if not out:
+        return ""
+    text = "\n".join(out)
+    Path(out_path).write_bytes(text.encode("utf-8"))
+    return text
+
+
+def write_tts_srt(text: str, duration: float, out_dir,
+                  words: Optional[list] = None) -> tuple:
+    """TTS 阶段顺手产出字幕 → (srt 路径, 来源标签)。
+
+    字幕必须来自「用户真正听到的那份配音文案」，所以由合成环节自己产出，
+    而不是让剪辑去猜（此前剪辑拿原始素材的 ASR 文本顶替，文字与语音不是
+    同一份，成片 23 秒只有开头 2 条字幕）。
+
+    - 云端给了词级时间轴 → ``tts_align.srt`` / ``tts-align``（时间来自音频）
+    - 只有文本 → ``tts_estimate.srt`` / ``tts-estimate``（按字数占比估算）
+    返回 ("", "") 表示文本或时长不可用，交给下游兜底。
+    """
+    t = str(text or "").strip()
+    d = float(duration or 0)
+    if not t or d <= 0:
+        return "", ""
+    out = Path(out_dir)
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return "", ""
+    if words:
+        aligned = out / "tts_align.srt"
+        # 时间戳只覆盖了音频开头（云侧可能没把整段都标出来）时不算可用，
+        # 否则后半段依然是没字幕，不如按字数铺满整段。
+        if srt_from_word_times(list(words), str(aligned), duration=d) \
+                and _srt_usable(str(aligned), d):
+            return str(aligned), "tts-align"
+    est = out / "tts_estimate.srt"
+    if not align_srt(t, d, str(est)):
+        return "", ""
+    return str(est), "tts-estimate"
+
+
 # ---------- 字幕：SRT → ASS ----------
+
+def _read_srt_events(srt_path: str) -> list:
+    """SRT → [(开始秒, 结束秒, 文本)]，坏块跳过。
+
+    ADR-0090：SRT 可能来自前端提交（CRLF）或本地生成（LF），统一成 LF 再分块。
+    Windows write_text 会把 \n 再转 \r\n，已含 CRLF 的文本会变成 \r\r\n，
+    导致块解析失败、字幕 0 条；故按字节读取后自行归一化。
+    """
+    text = (Path(srt_path).read_bytes().decode("utf-8", errors="replace")
+            .replace("\r\r\n", "\n").replace("\r\n", "\n").replace("\r", "\n"))
+    events = []
+    for b in re.split(r"\n\s*\n", text.strip()):
+        lines = [l.strip() for l in b.splitlines() if l.strip()]
+        if len(lines) < 2 or "-->" not in lines[1]:
+            continue
+        m = re.match(r"(\d+):(\d+):(\d+)[,.]?(\d+)?\s*-->\s*(\d+):(\d+):(\d+)[,.]?(\d+)?",
+                     lines[1])
+        if not m:
+            continue
+        g = [int(x or 0) for x in m.groups()]
+        start = g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 10 ** (len(m.group(4) or "0"))
+        end = g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 10 ** (len(m.group(8) or "0"))
+        events.append((start, end, "\\N".join(lines[2:])))
+    return events
+
+
+def _srt_usable(srt_path: str, audio_sec: float = 0.0) -> bool:
+    """这份 SRT 能不能当字幕源：要有正时长的条目，且覆盖到音频结尾附近。
+
+    ASR 没返回时间轴时（百炼同步接口只回逐词文本、没有 begin/end），产物要么
+    0 时长要么只有开头几条 —— 实测成片 23.5 秒、字幕最大结束 7.4 秒，后半段
+    整片没字。这类 SRT 只能提供文本，不能当时间轴用。
+    """
+    events = _read_srt_events(srt_path)
+    if not events:
+        return False
+    if not any(e - s > 0.05 for s, e, _c in events):
+        return False
+    end = max(e for _s, e, _c in events)
+    # 覆盖度不到音频时长的 60% 视为「只覆盖了开头」，换更可靠的字幕源。
+    if audio_sec > 0 and end < audio_sec * 0.6:
+        return False
+    return True
+
+
+def _choose_srt(ctx: dict, wav: Optional[str], out) -> tuple:
+    """挑字幕源 → (SRT 路径, 来源标签)。
+
+    优先级（越靠前越「听到的就是看到的」）：
+    ① ``params.subtitle_text``：第④步界面上手改过的全文，所见即所得；
+    ② TTS 阶段产出的 SRT：文字与配音同一份，时间轴来自真实音频；
+    ③ ASR 产物：必须真带时间轴且覆盖到结尾附近，且只在没有任何配音文案时用；
+    ④ 配音文案 + 音频真实时长按字数估算（首条 0 开始、末条落在结尾）。
+    此前只认 ③，而云 ASR 常常不返回时间轴 —— 成片 23.5 秒只有开头 2 条字幕，
+    文字还是原始素材的文本、与重写后的配音对不上，这就是「字幕错了」的根因。
+    """
+    params = ctx.get("params") or {}
+    if not bool(params.get("subtitle_on", True)):
+        return "", "none"
+    dur = audio_duration(wav)
+    spoken = str(params.get("spoken_text") or "").strip()
+    out = Path(out)
+    edited = str(params.get("subtitle_text") or "").strip()
+    if edited:
+        p = out / "subs_edited.srt"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        # 固定 LF 写 bytes：前端提交的 CRLF 文本经 write_text 会变 \r\r\n，
+        # 曾导致 subtitle_events 恒为 0（ADR-0090 实测）。
+        p.write_bytes(edited.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8"))
+        return str(p), "step4-generated"
+    cand, src = _pick_tts_srt(ctx)
+    if cand and _srt_usable(cand, dur):
+        return cand, src
+    # 有配音文案时不拿 ASR 文本顶替：两份文字不是同一份，宁可按文案自己估算。
+    if not spoken:
+        cand, src = _pick_srt(ctx)
+        if cand and _srt_usable(cand, dur):
+            return cand, src
+    if spoken and dur > 0:
+        p = out / "subs_auto.srt"
+        if align_srt(spoken, dur, str(p)):
+            return str(p), "tts-estimate"
+    return "", "none"
+
 
 def _srt_to_ass(srt_path: str, ass_path: str,
                 style: Optional[dict] = None,
@@ -212,28 +467,7 @@ def _srt_to_ass(srt_path: str, ass_path: str,
 
     style 非空时套用 4.0 明文样式模板（ADR-0014 可选启用，默认不变）。
     """
-    # ADR-0090：SRT 可能来自前端提交（CRLF）或本地生成（LF），
-    # 统一成 LF 再分块。Windows write_text 会把 \n 再转 \r\n，
-    # 已含 CRLF 的文本会变成 \r\r\n，导致块解析失败、字幕 0 条。
-    # read_text 的 universal newline 会把 \r\r\n 先变成 \n\n 切碎字幕块，
-    # 故按字节读取后自行归一化，LF / CRLF / \r\r\n 三种都能正确分块。
-    text = (Path(srt_path).read_bytes().decode("utf-8", errors="replace")
-            .replace("\r\r\n", "\n").replace("\r\n", "\n").replace("\r", "\n"))
-    blocks = re.split(r"\n\s*\n", text.strip())
-    events = []
-    for b in blocks:
-        lines = [l.strip() for l in b.splitlines() if l.strip()]
-        if len(lines) < 2 or "-->" not in lines[1]:
-            continue
-        m = re.match(r"(\d+):(\d+):(\d+)[,.]?(\d+)?\s*-->\s*(\d+):(\d+):(\d+)[,.]?(\d+)?",
-                     lines[1].replace(",", ","))
-        if not m:
-            continue
-        g = [int(x or 0) for x in m.groups()]
-        start = g[0] * 3600 + g[1] * 60 + g[2] + g[3] / 10 ** (len(m.group(4) or "0"))
-        end = g[4] * 3600 + g[5] * 60 + g[6] + g[7] / 10 ** (len(m.group(8) or "0"))
-        content = "\\N".join(lines[2:])
-        events.append((start, end, content))
+    events = _read_srt_events(srt_path)
 
     def ts(t: float) -> str:
         h, rem = divmod(int(t), 3600)
@@ -701,29 +935,8 @@ def run(ctx: dict) -> Artifacts:
         return _failed(job_id, stage, "INPUT_MISSING",
                        "剪辑需要配音或口播视频：请先完成第③步配音")
 
-    srt = _pick_srt(ctx)
-    srt_source = "asr" if srt else "none"
-    # ADR-0090：Step4「生成字幕」提交的是界面所见全文，优先用它；
-    # 否则用 ASR 原件；两者都没有时，按配音文本 + 音频真实时长自动装配
-    # 一份对齐字幕（零配置客户包没有 4.0 / whisper 引擎也不空转）。
-    # 此前「生成字幕」只载入随包示意 SRT（48s 时间轴），成片 5s，
-    # subtitle_events 恒为 0 —— 这是本章没集成进剪辑机器的根因。
-    edited_srt = str(params.get("subtitle_text") or "").strip()
-    if edited_srt:
-        edited_path = out / "subs_edited.srt"
-        # 固定 LF 写 bytes：前端提交的 CRLF 文本经 write_text 会变 \r\r\n，
-        # 曾导致 subtitle_events 恒为 0（ADR-0090 实测）。
-        edited_path.write_bytes(
-            edited_srt.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8"))
-        srt = str(edited_path)
-        srt_source = "step4-generated"
-    if not srt and params.get("subtitle_on", True):
-        dur = audio_duration(wav)
-        spoken = str(params.get("spoken_text") or "").strip()
-        auto_path = out / "subs_auto.srt"
-        if spoken and dur > 0 and align_srt(spoken, dur, str(auto_path)):
-            srt = str(auto_path)
-            srt_source = "auto-aligned"
+    # ---- 字幕来源（优先级与理由见 _choose_srt）----
+    srt, srt_source = _choose_srt(ctx, wav, out)
     ass = None
     n_events = 0
     # ADR-0115 字体真生效：所选字体若来自用户上传目录，先复制进产物目录

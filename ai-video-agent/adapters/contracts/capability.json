@@ -8,7 +8,7 @@
     "selected_by": "AIV_MODEL_EDITION=cloud|local（环境变量，后台生效）",
     "cloud": {
       "name": "云端版",
-      "primary_provider": "dashscope",
+      "primary_provider": "mediakit",
       "single_vendor": true,
       "single_vendor_note": "算力尽可能从一家出：阿里百炼一家覆盖 LLM/TTS/ASR，单 Key、单账单、单 OpenAI 兼容 base_url；火山方舟保留为可选兜底，不删除 2026-11-28 已拍板成果。",
       "replica_4_0_basis": "4.0 index-D6FiXhm3.js：/chat/aliyun/ + /text/bailian_app/ + model||'qwen-plus'，文案主云商即阿里云百炼；ModelsPage 云服务选择同为系统自带/阿里云/ElevenLabs。",
@@ -75,7 +75,7 @@
 
   "providers": {
     "default": ["volcengine", "dashscope"],
-    "extensible": ["minimax", "gemini", "elevenlabs"],
+    "extensible": ["minimax", "mediakit", "gemini", "elevenlabs"],
     "config_shape": "服务商 → API Key / 接入点（两项）",
     "key_storage": "本机加密存储；留空保留已保存凭证；有未保存修改先保存再测试连接",
     "check_policy": "连接和余额按需检测，切换平台不会发送请求",
@@ -96,16 +96,53 @@
         "asr": "Paraformer / 通义听悟",
         "rewrite": "通义千问 Qwen-Plus / Qwen-Max",
         "tts": "Qwen-TTS / CosyVoice",
-        "avatar": "万相 Wan / 视频生成"
+        "avatar": "万相 Wan / 视频生成",
+        "lipsync": "VideoRetalk 视频口型替换"
       }
+    },
+    "minimax": {
+      "name": "MiniMax（海螺）",
+      "base": "https://api.minimax.cn",
+      "capabilities": {
+        "tts": "T2A 语音合成 / 声音复刻（voice_clone）",
+        "avatar": "暂不接入按秒计费数字人"
+      }
+    },
+    "mediakit": {
+      "name": "火山引擎 AI MediaKit",
+      "base": "https://mediakit.cn-beijing.volces.com",
+      "capabilities": {
+        "lipsync": "视频口型对齐（用户视频 + 音频驱动，1 元/分钟，效果优于百炼且更便宜）"
+      },
+      "note": "Key 独立于火山方舟 ark Key；走 Bearer 鉴权 + 本地上传 mediakit:// 引用。默认云端唇形引擎，百炼为自动降级备份。"
+    }
+  },
+
+  "external_services": {
+    "_note": "可插拔外部服务：零配置恒离线兜底；在配置页填地址/Key/渠道后，连接器按环境变量优先、本机加密槽位兜底读取。云 API 费用由客户自担，产品不绑定厂商。",
+    "tts_clone": {
+      "name": "声音复刻（音色 1:1 克隆）",
+      "channels": ["local", "api"],
+      "channel_label": {"local": "自部署开源权重服务", "api": "云 API（自费）"},
+      "env": ["AIV_TTS_CLONE_URL", "AIV_TTS_CLONE_KEY", "AIV_TTS_CLONE_PROVIDER"],
+      "config_shape": "服务地址 + API Key + 接入方式",
+      "fallback": "未配置时按所选音色做本地兜底合成（edge-tts 性别映射 / SAPI5），不做声音复刻"
+    },
+    "lipsync": {
+      "name": "真唇形同步",
+      "channels": ["comfy", "api", "dashscope", "mediakit"],
+      "channel_label": {"comfy": "自部署 ComfyUI 服务", "api": "标准 REST 云 API（自费）", "dashscope": "阿里百炼 VideoRetalk（自费）", "mediakit": "火山 AI MediaKit 视频口型对齐（自费，默认）"},
+      "env": ["AIV_LIPSYNC_URL", "AIV_LIPSYNC_KEY", "AIV_LIPSYNC_PROVIDER", "AIV_MEDIAKIT_KEY"],
+      "config_shape": "服务地址 + API Key + 接入方式",
+      "fallback": "未配置时数字人为静态底片 + ffmpeg 合成，不对口型"
     }
   },
 
   "adapters": {
     "asr":       { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "云端 medium 档 + 标点恢复，补本地 ggml-small 中文断句短板" },
     "rewrite":   { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "两端口吻一致靠 contracts/prompts/ 共用模板，与 provider 无关；title 阶段共用本实现（mode=title）" },
-    "tts":       { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "voices.cloud_voice_ref{provider, voice_id} 做音色对齐" },
-    "avatar":    { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope"], "quality_note": "统一 480x864 输入 / 1080x1920 输出" },
+    "tts":       { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope", "minimax"], "quality_note": "voices.cloud_voice_ref{provider, voice_id} 做音色对齐" },
+    "avatar":    { "local": true,  "cloud": true,  "cloud_providers": ["volcengine", "dashscope", "mediakit"], "quality_note": "统一 480x864 输入 / 1080x1920 输出；唇形云端默认 mediakit，dashscope 自动降级备份" },
     "editor":    { "local": true,  "cloud": false, "reason": "ffmpeg + libass + Pillow 纯 CPU，留在客户机省云成本；cover 阶段共用本实现（mode=cover）" },
     "publisher": { "local": true,  "cloud": false, "reason": "依赖浏览器登录态，账号安全不能上云" }
   },

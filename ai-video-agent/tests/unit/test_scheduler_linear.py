@@ -1,6 +1,7 @@
 """线性调度器单测（纯标准库 + 内存 SQLite，不起 FastAPI、不跑真推理）。"""
 import json
 import sys
+import tempfile
 import unittest
 import uuid
 from pathlib import Path
@@ -46,7 +47,11 @@ class RunRecorder:
         if stage in self.fail_left and self.fail_left[stage] > 0:
             self.fail_left[stage] -= 1
             raise RuntimeError(f"boom {stage}")
-        return {"files": {stage: f"/tmp/{stage}.out"},
+        # 产物必须是磁盘上真实存在的文件：调度器只复用「文件仍在」的缓存
+        # （清 artifacts 后的旧结果不再命中，见 ADR-0101 同族修复）。
+        out = Path(tempfile.mkdtemp(prefix="sched_")) / f"{stage}.out"
+        out.write_text("ok", encoding="utf-8")
+        return {"files": {stage: str(out)},
                 "metadata": {"stage": stage}, "payload": {"v": 1}}
 
 
@@ -141,6 +146,83 @@ class TestLinearScheduler(unittest.TestCase):
         make_project(conn)
         s = Scheduler(conn, executor=lambda c, d: {"files": {}}, sleep=lambda _: None)
         self.assertEqual(s._first_pending_stage("p1"), "asr")
+
+
+def wait_all(conn, timeout=10.0):
+    import time
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        rows = conn.execute("SELECT state FROM jobs").fetchall()
+        if all(r["state"] in ("succeeded", "failed") for r in rows):
+            return
+        time.sleep(0.01)
+
+
+class TestSingleStageRerun(unittest.TestCase):
+    """单章重跑不得退化成占位片（2026-12-14 实测：重跑本章 → demo.mp4）。"""
+
+    def _mk(self, ex):
+        conn = new_db()
+        make_project(conn)
+        s = Scheduler(conn, executor=ex, sleep=lambda _: None,
+                      key_configured=True, step_ms=0)
+        return conn, s
+
+    def test_missing_upstream_artifact_reruns_from_break_point(self):
+        calls = []
+
+        def ex(ctx, decision):
+            stage = decision["stage"]
+            calls.append(stage)
+            if stage == "avatar":
+                # 模拟真实适配器：上游 wav 不是文件 → INPUT_MISSING → 占位片
+                wav = ((ctx.get("inputs") or {}).get("tts") or {}).get("tts")
+                if not wav or not Path(wav).is_file():
+                    return {"files": {}, "metadata": {"stage": stage},
+                            "payload": {"placeholder": True,
+                                        "placeholder_reason": "未提供必要输入，本次为示意生成"}}
+            out = Path(tempfile.mkdtemp(prefix="sched_")) / f"{stage}.out"
+            out.write_text("ok", encoding="utf-8")
+            return {"files": {stage: str(out)}, "metadata": {"stage": stage},
+                    "payload": {"v": 1}}
+
+        conn, s = self._mk(ex)
+        s.run_project("p1", mode="normal")
+        wait_all(conn)
+        self.assertEqual(calls, list(STAGES))
+
+        # 模拟清理 artifacts：删掉 tts 产物，缓存与真产物同时失效
+        row = conn.execute(
+            "SELECT result_json FROM jobs WHERE stage='tts' AND state='succeeded'"
+        ).fetchone()
+        for v in json.loads(row["result_json"])["files"].values():
+            Path(v).unlink()
+
+        calls.clear()
+        s.run_project("p1", mode="normal", from_stage="avatar")
+        wait_all(conn)
+        # 必须从断点 tts 补跑，且不再产出占位结果
+        self.assertIn("tts", calls)
+        self.assertIn("avatar", calls)
+        av = conn.execute(
+            "SELECT result_json FROM jobs WHERE stage='avatar' AND state='succeeded' "
+            "ORDER BY created_at DESC LIMIT 1").fetchone()
+        payload = json.loads(av["result_json"]).get("payload") or {}
+        self.assertFalse(payload.get("placeholder"))
+
+    def test_placeholder_result_never_enters_cache(self):
+        def ex(ctx, decision):
+            stage = decision["stage"]
+            return {"files": {}, "metadata": {"stage": stage},
+                    "payload": {"placeholder": True, "placeholder_reason": "x"}}
+
+        conn, s = self._mk(ex)
+        s.run_project("p1", mode="normal")
+        wait_all(conn)
+        rows = conn.execute(
+            "SELECT input_hash FROM jobs WHERE state='succeeded'").fetchall()
+        self.assertTrue(rows)
+        self.assertTrue(all(r["input_hash"] is None for r in rows))
 
 
 if __name__ == "__main__":
