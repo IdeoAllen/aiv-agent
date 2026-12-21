@@ -85,14 +85,32 @@ def _default_avatar_video(params: dict) -> Optional[str]:
 
 
 def _audio_seconds(wav: str, ffmpeg: str) -> float:
+    """配音时长（秒）：优先 ffprobe，回退 ffmpeg 进度里的**最大值**。
+
+    管道缓冲会让 stderr 里第一条 `time=` 停在半途（读短了会把成片裁短），
+    所以回退路径必须取 max 而不是首个匹配（P2，2026-12-21 验收发现）。
+    """
+    probe = str(Path(ffmpeg).with_name("ffprobe.exe")) if ffmpeg else "ffprobe"
+    if Path(probe).is_file():
+        r = subprocess.run(
+            [probe, "-v", "error", "-show_entries", "format=duration",
+             "-of", "csv=p=0", wav],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=60)
+        try:
+            v = float((r.stdout or "").strip())
+            if v > 0:
+                return v
+        except (TypeError, ValueError):
+            pass
     r = subprocess.run(
         [ffmpeg, "-i", wav, "-f", "null", "-"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         timeout=60)
-    m = re.search(r"time=(\d+):(\d+):(\d+\.?\d*)", r.stderr or "")
-    if not m:
+    hits = re.findall(r"time=(\d+):(\d+):(\d+\.?\d*)", r.stderr or "")
+    if not hits:
         return 0.0
-    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    return max(int(a) * 3600 + int(b) * 60 + float(c) for a, b, c in hits)
 
 
 _IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")

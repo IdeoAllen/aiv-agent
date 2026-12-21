@@ -462,13 +462,32 @@ def online(timeout: float = 2.0) -> bool:
 # ---------------- 通用产物处理 ----------------
 
 def _duration_of(mp4: str, ffmpeg: str) -> float:
+    """读成片时长（秒）：优先 ffprobe 容器时长，回退 ffmpeg 进度里的**最大值**。
+
+    为什么取最大值：`ffmpeg -f null -` 的进度经管道缓冲后，stderr 里第一条
+    `time=` 可能停在中途（实测 15.8s 的片子读到 13.1），取 max 才等于真实时长。
+    这是报表字段，读错会让「时长」统计与实际不符（P2，2026-12-21 验收发现）。
+    """
+    probe = str(Path(ffmpeg).with_name("ffprobe.exe")) if ffmpeg else "ffprobe"
+    if Path(probe).is_file():
+        r = subprocess.run(
+            [probe, "-v", "error", "-show_entries", "format=duration",
+             "-of", "csv=p=0", mp4],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=60)
+        try:
+            v = float((r.stdout or "").strip())
+            if v > 0:
+                return v
+        except (TypeError, ValueError):
+            pass
     r = subprocess.run([ffmpeg, "-i", mp4, "-f", "null", "-"],
                        capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=120)
-    m = re.search(r"time=(\d+):(\d+):(\d+\.?\d*)", r.stderr or "")
-    if not m:
+    hits = re.findall(r"time=(\d+):(\d+):(\d+\.?\d*)", r.stderr or "")
+    if not hits:
         return 0.0
-    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    return max(int(a) * 3600 + int(b) * 60 + float(c) for a, b, c in hits)
 
 
 def _src_spec(src: str):
