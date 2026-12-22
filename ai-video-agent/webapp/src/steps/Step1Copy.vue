@@ -28,6 +28,11 @@ const rewriteState = computed(() => {
   const st = jobs.stateOf('rewrite');
   if (st === 'generating' || st === 'queued') return { text: LOADING_REWRITE, cls: 'run' };
   if (st === 'failed') return { text: WORD_FAILED, cls: 'bad' };
+  // 无输入时后端给的是「示意生成」占位稿（payload.placeholder=1），
+  // 那种稿子不是真改写的文案，不能显示成「完成」。
+  if (st === 'succeeded' && jobs.stages.rewrite?.placeholder) {
+    return { text: '示意', cls: 'warn' };
+  }
   if (st === 'succeeded') return legalPending.value
     ? { text: LOADING_LEGAL, cls: 'run' } : { text: WORD_DONE, cls: 'ok' };
   return { text: '待改写', cls: '' };
@@ -58,7 +63,6 @@ function pickSource(v: 'douyin' | 'sph' | 'manual') {
   src.value = v;
   if (v === 'manual') copyArea.value?.focus();
 }
-const srcLabel = computed(() => (src.value === 'sph' ? '视频号链接' : '抖音视频链接'));
 const srcPlaceholder = computed(() => (src.value === 'sph'
   ? '粘贴视频号链接或整段分享文字'
   : '粘贴抖音链接或整段分享文字'));
@@ -77,13 +81,8 @@ const srcPlaceholder = computed(() => (src.value === 'sph'
         </div>
         <template v-if="src !== 'manual'">
           <div class="u-field">
-            <label>{{ srcLabel }}</label>
             <input v-model="f.douyinUrl" class="u-inp" type="text" :placeholder="srcPlaceholder" />
           </div>
-          <p class="u-mini src-hint">
-            <template v-if="detected">已识别：{{ detected === 'sph' ? '微信视频号' : '抖音' }}，可直接提取</template>
-            <template v-else>支持粘贴整段分享文字，自动识别其中的链接</template>
-          </p>
           <div class="u-btns">
             <button class="btn primary" :disabled="f.extracting || !f.douyinUrl" @click="f.extractText()">提取文案</button>
           </div>
@@ -119,7 +118,7 @@ const srcPlaceholder = computed(() => (src.value === 'sph'
           <div class="u-field"><label>改写语言</label><select v-model="f.language" class="u-inp"><option>中文（普通话）</option><option>中文（方言）</option><option>English</option></select></div>
         </div>
         <div class="u-btns" style="margin-bottom:10px">
-          <button class="btn primary" :disabled="!f.sourceText" @click="f.doRewrite()">开始改写</button>
+          <button class="btn primary" :disabled="!f.sourceText.trim()" @click="f.doRewrite()">开始改写</button>
           <button v-if="!narrow" class="btn" @click="f.resetRewrite()">重置</button>
           <button v-if="!narrow" class="btn ghost sm" @click="f.personaOpen = true">人设信息</button>
         </div>
@@ -166,7 +165,6 @@ const srcPlaceholder = computed(() => (src.value === 'sph'
 /* 文案来源三通道：抖音 / 视频号 / 手动输入，等宽铺满卡片便于点选 */
 .src-tabs{margin-bottom:10px}
 .src-tabs button{flex:1}
-.src-hint{margin:6px 0 0;line-height:1.6}
 /* 单列窄屏：解除 flex 压缩，卡片按内容自然高度排列，交给 .canvas 滚动。
    原实现里 grid 行被父级 flex:1 + min-height:0 压扁，三张卡的内容会互相覆盖，
    状态栏也会插进「改写文案」表单中间（移动端样式重叠的根因）。 */

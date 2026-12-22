@@ -214,7 +214,6 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
         </div>
 
         <template v-if="f.clip.tab === '模板剪辑' || narrow">
-          <div class="u-sec">剪辑模板 <span class="mini">{{ templates.length }} 套</span></div>
           <div class="tpl-grid" :style="{ '--tpl-cols': clipGridCols }">
             <div v-for="(t, i) in templates" :key="t.id" class="tpl-card"
                  :class="{ on: f.clip.template === t.id }"
@@ -265,8 +264,6 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
               <label class="u-check"><input v-model="f.subtitleOn" type="checkbox" @change="f.persist()" />字幕</label>
               <label class="u-check"><input v-model="f.clip.bgmOn" type="checkbox" @change="f.persist()" />背景音乐</label>
             </div>
-            <div class="u-mini" style="margin-top:8px">语速、字幕、音量、顶部标题、剪辑方式、画中画与上传视频均会进入成片。</div>
-
             <div class="u-sec" style="margin-top:14px">文字样式</div>
             <div class="u-row3">
               <div class="u-kv"><label>字体文件</label><select v-model="f.style.font" class="u-inp" @change="pickFont(f.style.font)"><option value="">系统默认</option><option v-for="x in fonts" :key="x.id" :value="x.name">{{ x.name }}</option></select></div>
@@ -283,7 +280,6 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
               <div class="u-kv"><label>阴影X偏移</label><input v-model.number="f.style.shadowX" class="u-inp" type="number" @change="f.persist()" /></div>
               <div class="u-kv"><label>阴影Y偏移</label><input v-model.number="f.style.shadowY" class="u-inp" type="number" @change="f.persist()" /></div>
               <div class="u-kv"><label>字幕左右边距</label><input v-model.number="f.style.margin" class="u-inp" type="number" min="0" @change="f.persist()" /></div>
-              <div class="u-kv"><label>字幕动效</label><select v-model="f.style.anim" class="u-inp" @change="f.persist()"><option v-for="a in ANIMS" :key="a">{{ a }}</option></select></div>
             </div>
 
             <div class="u-sec" style="margin-top:14px">顶部标题</div>
@@ -335,7 +331,6 @@ function delTemplate(id: string) { void m.delTemplate(id).catch(() => f.say('系
           <label class="u-check"><input v-model="f.subtitleOn" type="checkbox" @change="f.persist()" />显示字幕</label>
         </div>
         <div v-if="f.subtitleText" class="u-mini u-scroll" style="margin-top:8px;white-space:pre-line;max-height:150px">{{ f.subtitleText.slice(0, 600) }}</div>
-        <div v-else class="u-empty" style="min-height:60px">暂无字幕</div>
       </section>
 
       <!-- ③ 选择背景音乐：选完直接能听见 -->

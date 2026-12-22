@@ -167,7 +167,6 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
     <!-- 一级：页头 -->
     <header class="pg-head">
       <div>
-        <span class="eyebrow">ASSET LIBRARY</span>
         <h1>素材库</h1>
         <p class="lede">本机通用素材，按类型与方向检索；声音、形象、剪辑模板与背景音乐在各自入口单独维护，不在此列。</p>
       </div>
@@ -181,16 +180,7 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
       </div>
     </header>
 
-    <!-- 二级：统计条 -->
-    <div class="stat-bar">
-      <div class="stat"><b>{{ all.length }}</b><span>素材总数</span></div>
-      <div class="stat"><b>{{ counts.image }}</b><span>图片</span></div>
-      <div class="stat"><b>{{ counts.video }}</b><span>视频</span></div>
-      <div class="stat"><b>{{ own.length }}</b><span>我导入的</span></div>
-      <span class="stat-note">只读内置素材 · 导入素材可重命名与删除</span>
-    </div>
-
-    <!-- 三级：筛选 -->
+    <!-- 三级：筛选（数字条数直接挂在筛选项上，不再单占一条统计栏） -->
     <div class="filter-bar">
       <button v-for="f in FILTERS" :key="f.k" class="fchip" :class="{ on: filter === f.k }"
               @click="filter = f.k as any">
@@ -241,6 +231,7 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
           <input ref="bgmInput" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" hidden @change="onBgmFiles" />
           <span class="u-mini">支持 MP3 / WAV / M4A 等；导入后即可在第④章「视频剪辑」下拉直接选用</span>
         </div>
+        <div class="u-tablewrap">
         <table class="u-table">
           <thead><tr><th>名称</th><th>格式</th><th>大小</th><th>来源</th><th style="width:230px">操作</th></tr></thead>
           <tbody>
@@ -256,6 +247,7 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
             <tr v-if="!bgmList.length"><td colspan="5" class="u-mini">暂无背景音乐</td></tr>
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -269,6 +261,7 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
         <span class="own-arrow">{{ ownOpen ? '−' : '+' }}</span>
       </button>
       <div v-if="ownOpen" class="own-body">
+        <div class="u-tablewrap">
         <table class="u-table">
           <thead><tr><th>素材名称</th><th>格式</th><th>大小</th><th>方向</th><th style="width:200px">操作</th></tr></thead>
           <tbody>
@@ -282,6 +275,7 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
             <tr v-if="!own.length"><td colspan="5" class="u-mini">暂无导入素材</td></tr>
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -299,21 +293,11 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
 
 <style scoped>
 .assets{display:flex;flex-direction:column;gap:16px;max-width:1400px;width:100%}
-.eyebrow{display:block;font-size:10.5px;letter-spacing:.22em;color:var(--ink3);font-family:var(--num);margin-bottom:8px}
 .pg-head{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .pg-head h1{margin:0;font-size:30px;line-height:1.25}
 .lede{margin:8px 0 0;color:var(--ink2);font-size:12.5px;line-height:1.8}
 .pg-acts{display:flex;gap:9px;align-items:center}
 .spacer{flex:1}
-
-/* 统计条：数字 + 细线分隔，建立层次 */
-.stat-bar{display:flex;align-items:center;gap:0;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);padding:14px 18px;flex-wrap:wrap}
-.stat{display:flex;flex-direction:column;gap:1px;padding:0 22px;border-right:1px solid var(--rule);min-width:86px}
-.stat:first-child{padding-left:0}
-.stat b{font-family:var(--num);font-size:22px;font-weight:400;color:var(--tx);line-height:1.1}
-.stat span{font-size:10.5px;color:var(--ink3);letter-spacing:.06em}
-.stat:first-child b{color:var(--seal)}
-.stat-note{margin-left:auto;font-size:11px;color:var(--ink3);padding-left:16px}
 
 /* 筛选 */
 .filter-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -365,5 +349,5 @@ async function refresh() { await m.reload(); s.say('素材列表已刷新'); }
 .own-hint{font-size:11.5px;color:var(--ink3)}
 .own-arrow{font-family:var(--num);font-size:16px;color:var(--seal);width:16px;text-align:center}
 .own-body{padding:0 16px 16px;border-top:1px solid var(--rule)}
-@media (max-width:620px){.pg-head h1{font-size:26px}.stat{padding:0 14px;min-width:70px}.stat-note{display:none}.asset-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:620px){.pg-head h1{font-size:26px}.asset-grid{grid-template-columns:repeat(2,1fr)}}
 </style>

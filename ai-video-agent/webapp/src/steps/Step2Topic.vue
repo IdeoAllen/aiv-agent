@@ -90,8 +90,8 @@ async function onKindChange() {
         <div v-for="(t, i) in f.titles" :key="i" class="u-row tight" style="margin-bottom:8px">
           <span class="u-mini" style="width:18px;flex:none">{{ i + 1 }}</span>
           <input v-model="f.titles[i]" class="u-inp" type="text" style="flex:1" placeholder="输入或自动生成" @change="saveTitles" />
-          <button class="btn sm" @click="f.copy(f.titles[i])">复制</button>
-          <button class="btn ghost sm" @click="removeTitle(i)">删除</button>
+          <button class="ico-btn" title="复制" @click="f.copy(f.titles[i])">⧉</button>
+          <button class="ico-btn" title="删除" @click="removeTitle(i)">×</button>
         </div>
         <div v-if="!f.titles.length" class="u-empty">暂无标题</div>
       </section>
@@ -117,3 +117,13 @@ async function onKindChange() {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 每行标题只留两个小图标：复制 / 删除（常态淡显，悬停加深） */
+.ico-btn{
+  width:26px;height:26px;flex:none;border-radius:2px;font-size:13px;line-height:1;
+  color:var(--ink3);border:1px solid transparent;background:transparent;cursor:pointer;
+  transition:color .16s ease,background .16s ease;
+}
+.ico-btn:hover{color:var(--tx);background:rgba(255,255,255,.08)}
+</style>

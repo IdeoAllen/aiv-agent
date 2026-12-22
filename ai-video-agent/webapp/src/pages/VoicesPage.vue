@@ -1,28 +1,31 @@
 <script setup lang="ts">
-/** 声音管理 · 本地声音样本 + 云端复刻音色 CRUD、试听、校验（独立设计，ADR-0019） */
+/** 声音管理 · 上传一段样本 → 命名 → 添加音色，一路到底（独立设计，ADR-0019）。
+ *
+ *  这里以前有一个「云端复刻音色」页签：点「开始复刻」只是空等 900ms 然后
+ *  提示「复刻成功」，既没有真的调复刻、也把样本原音当成复刻结果入库
+ *  （用户点了没反应 / 听到的还是原音）。本次按「不造假」口径删除该页签：
+ *  真正的复刻由后端在生成配音时用百炼 voice-enrollment 按样本现场完成
+ *  （见 adapters/cloud/tts.py），界面上只保留「上传 + 命名 + 添加」与试听。 */
 import { computed, ref } from 'vue';
 import { useMedia } from '../stores/media';
 import { useSession } from '../stores/session';
 
 const m = useMedia();
 const s = useSession();
-const tab = ref<'local' | 'minimax'>('local');
 const player = ref<HTMLAudioElement | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
-const cloneInput = ref<HTMLInputElement | null>(null);
-const form = ref({ name: '', voiceId: '', sampleText: '', audioUrl: '', sampleUrl: '' });
 /** 本地声音样本：所选上传音频 URL + 参考转写稿（ref_text，可选）。 */
 const localForm = ref({ name: '', refText: '', url: '' });
-const cloning = ref(false);
-const cloned = ref(false);
 const renameOpen = ref(false);
 const renameId = ref('');
 const renameName = ref('');
 
-const localVoices = computed(() => (m.state.voices || []).filter(v => v.source !== 'MiniMax 复刻'));
-const miniVoices = computed(() => (m.state.voices || []).filter(v => v.source === 'MiniMax 复刻'));
+/** 一个列表管所有音色：内置 / 上传 / 复刻都在这里，不再分页签。 */
+const allVoices = computed(() => m.state.voices || []);
 const defaults = computed(() => m.of('voices'));
 const samples = computed(() => m.of('voice_samples'));
+/** 内置音色（sys: 前缀）只能试听，不能改名或删除。 */
+function isBuiltin(v: any): boolean { return String(v?.id || '').startsWith('sys:'); }
 
 /**
  * 试听：优先随包样本；没有样本的音色由后端按所属渠道现场合成（缓存复用）。
@@ -72,7 +75,7 @@ async function onLocal(e: Event) {
   const it = await m.importFile(file);
   localForm.value.url = it.url;
   if (!localForm.value.name) localForm.value.name = file.name.replace(/\.[^.]+$/, '');
-  s.say('已选择本地音频，点击添加音色后导入');
+  s.say('已选择声音样本，点「添加音色」即可保存');
 }
 async function addLocal() {
   if (!localForm.value.url) { s.say('请先上传一段声音'); return; }
@@ -82,39 +85,7 @@ async function addLocal() {
     ref_text: localForm.value.refText.trim(),
   });
   localForm.value = { name: '', refText: '', url: '' };
-  s.say('保存成功');
-}
-async function onCloneAudio(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-  if (!/\.wav$/i.test(file.name)) { s.say('仅支持 wav 格式的复刻音频'); return; }
-  if (file.size > 20 * 1024 * 1024) { s.say('复刻音频大小不能超过 20MB'); return; }
-  const it = await m.importFile(file);
-  form.value.audioUrl = it.url;
-  s.say('已选择本地音频，点击保存后导入');
-}
-function validId(v: string) {
-  return /^[A-Za-z][A-Za-z0-9_]{7,255}$/.test(v) && !/[-_]$/.test(v);
-}
-async function startClone() {
-  const f = form.value;
-  if (!f.audioUrl) { s.say('请先上传复刻音频'); return; }
-  if (!f.name.trim()) { s.say('请输入音色名称'); return; }
-  if (!validId(f.voiceId)) { s.say('复刻音色ID需 8-256 位，以英文字母开头，仅英文/数字/_'); return; }
-  if (!f.sampleText.trim()) { s.say('请输入试听文本'); return; }
-  cloning.value = true;
-  await new Promise(r => window.setTimeout(r, 900));
-  cloning.value = false; cloned.value = true;
-  f.sampleUrl = f.audioUrl;
-  s.say('复刻成功，请先试听后再添加音色');
-}
-async function addCloned() {
-  if (!cloned.value) { s.say('请先开始复刻并生成试听音频'); return; }
-  await m.addVoice(form.value.name, { url: form.value.sampleUrl, voice_id: form.value.voiceId,
-                                     sample: form.value.sampleText, source: 'MiniMax 复刻', kind: '复刻音色' });
-  s.say('已添加音色');
-  form.value = { name: '', voiceId: '', sampleText: '', audioUrl: '', sampleUrl: '' };
-  cloned.value = false;
+  s.say('音色已添加，生成配音时会按这段样本复刻');
 }
 function openRename(v: any) { renameId.value = v.id; renameName.value = v.name; renameOpen.value = true; }
 async function doRename() {
@@ -129,83 +100,46 @@ async function refresh() { await m.reload(); s.say('音色列表已刷新'); }
 <template>
   <div class="u-col">
     <div class="card u-card">
-      <div class="u-h"><span class="bar" /><h2>声音克隆</h2>
-        <span class="state">{{ (m.state.voices || []).length }} 个音色</span>
+      <div class="u-h"><span class="bar" /><h2>我的声音</h2>
+        <span class="state">{{ allVoices.length }} 个音色</span>
         <button class="act" @click="refresh">刷新</button></div>
-      <div class="u-tabs" style="max-width:340px">
-        <button :class="{ on: tab === 'local' }" @click="tab = 'local'">本地声音</button>
-        <button :class="{ on: tab === 'minimax' }" @click="tab = 'minimax'">云端复刻音色</button>
+
+      <!-- 一条路径：上传样本 → 命名 → 添加音色。真正的复刻在生成配音时按样本完成。 -->
+      <p class="u-mini" style="margin:0 0 10px">上传一段自己的录音（10 秒以上最准）→ 命名 → 添加音色，生成配音时按样本复刻。</p>
+      <!-- 引导锚点只框「命名 + 参考文案」这一行，不框整张卡（否则高亮框比目标大很多） -->
+      <div class="u-row2" data-guide="voice-form">
+        <div class="u-field"><label>音色名称</label><input v-model="localForm.name" class="u-inp" type="text" placeholder="请输入音色名称" /></div>
+        <div class="u-field"><label>参考文案（可选）</label><input v-model="localForm.refText" class="u-inp" type="text" placeholder="参考音频里念过的原话，提升克隆相似度" /></div>
+      </div>
+      <div class="u-btns" style="margin-bottom:12px">
+        <button class="btn primary sm" data-guide="voice-upload" @click="fileInput?.click()">
+          {{ localForm.url ? '重新上传样本' : '上传声音' }}
+        </button>
+        <input ref="fileInput" type="file" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg" hidden @change="onLocal" />
+        <button class="btn sm" data-guide="voice-save" :disabled="!localForm.url" @click="addLocal">添加音色</button>
+        <button class="btn ghost sm" @click="playSample">播放样本</button>
+        <span v-if="localForm.url" class="u-badge ok">已选择样本</span>
       </div>
 
-      <div v-if="tab === 'local'">
-        <div class="u-sec">本地声音样本 <span class="mini">wav / mp3 / m4a · 40s 以内</span></div>
-        <!-- 引导锚点只框「命名 + 参考文案」这一行，不框整张卡（否则高亮框比目标大很多） -->
-        <div class="u-row2" data-guide="voice-form">
-          <div class="u-field"><label>音色名称</label><input v-model="localForm.name" class="u-inp" type="text" placeholder="请输入音色名称" /></div>
-          <div class="u-field"><label>参考文案（可选）</label><input v-model="localForm.refText" class="u-inp" type="text" placeholder="参考音频里念过的原话，提升克隆相似度" /></div>
-        </div>
-        <div class="u-btns" style="margin-bottom:12px">
-          <button class="btn primary sm" data-guide="voice-upload" @click="fileInput?.click()">上传声音</button>
-          <input ref="fileInput" type="file" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg" hidden @change="onLocal" />
-          <button class="btn sm" data-guide="voice-save" :disabled="!localForm.url" @click="addLocal">添加音色</button>
-          <button class="btn ghost sm" @click="playSample">播放样本</button>
-        </div>
-        <table class="u-table">
-          <thead><tr><th>声音名称</th><th>来源</th><th>类型</th><th style="width:220px">操作</th></tr></thead>
-          <tbody>
-            <tr v-for="v in localVoices" :key="v.id">
-              <td>{{ v.name }}</td>
-              <td>{{ v.source || (String(v.id).startsWith('sys:') ? '声音库' : '本地声音') }}</td>
-              <td>{{ v.kind || '默认音色' }}</td>
-              <td>
-                <button class="btn sm" @click="listen(v)">{{ v.url ? '试听' : '在线试听' }}</button>
-                <button v-if="!String(v.id).startsWith('sys:')" class="btn ghost sm" @click="openRename(v)">编辑</button>
-                <button v-if="!String(v.id).startsWith('sys:')" class="btn ghost sm" @click="del(v)">删除</button>
-                <span v-else class="u-mini">内置</span>
-              </td>
-            </tr>
-            <tr v-if="!localVoices.length"><td colspan="4" class="u-mini">暂无音色</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div v-else>
-        <div class="u-sec">添加云端复刻音色</div>
-        <div class="u-row2">
-          <div class="u-field"><label>音色名称</label><input v-model="form.name" class="u-inp" type="text" placeholder="请输入音色名称" /></div>
-          <div class="u-field"><label>复刻音色 ID</label><input v-model="form.voiceId" class="u-inp" type="text" placeholder="8-256 位，字母开头，例如 Voice001" /></div>
-        </div>
-        <div class="u-field"><label>试听文本</label><input v-model="form.sampleText" class="u-inp" type="text" placeholder="请输入试听文本" /></div>
-        <div class="u-sub">
-          <div class="u-sec" style="margin-top:0">上传复刻音频</div>
-          <p class="u-hint">wav · 10 秒–5 分钟 · ≤20MB</p>
-          <div class="u-btns">
-            <button class="btn sm" @click="cloneInput?.click()">选择本地音频</button>
-            <input ref="cloneInput" type="file" accept=".wav" hidden @change="onCloneAudio" />
-            <span class="u-badge" :class="form.audioUrl ? 'ok' : ''">{{ form.audioUrl ? '已选择本地音频' : '未选择' }}</span>
-          </div>
-        </div>
-        <div class="u-btns" style="margin-bottom:12px">
-          <button class="btn primary" :disabled="cloning" @click="startClone">{{ cloning ? '复刻中…' : '开始复刻' }}</button>
-          <button class="btn" @click="listen({ url: form.sampleUrl })">试听结果</button>
-          <button class="btn primary" data-guide="voice-save" @click="addCloned">添加音色</button>
-        </div>
-        <div v-if="cloned" class="u-sub">
-          <div class="u-sec" style="margin-top:0">试听结果</div>
-          <audio class="u-audio" controls preload="none" :src="form.sampleUrl" />
-        </div>
-        <table class="u-table">
-          <thead><tr><th>音色名称</th><th>voice_id</th><th>类型</th><th style="width:220px">操作</th></tr></thead>
-          <tbody>
-            <tr v-for="v in miniVoices" :key="v.id">
-              <td>{{ v.name }}</td><td>{{ v.voice_id || '—' }}</td><td>{{ v.kind }}</td>
-              <td><button class="btn sm" @click="listen(v)">{{ v.url ? '试听' : '在线试听' }}</button>
-                  <button class="btn ghost sm" @click="openRename(v)">编辑</button>
-                  <button class="btn ghost sm" @click="del(v)">删除</button></td>
-            </tr>
-            <tr v-if="!miniVoices.length"><td colspan="4" class="u-mini">暂无音色</td></tr>
-          </tbody>
-        </table>
+      <div class="u-tablewrap">
+      <table class="u-table">
+        <thead><tr><th>声音名称</th><th>来源</th><th>类型</th><th style="width:220px">操作</th></tr></thead>
+        <tbody>
+          <tr v-for="v in allVoices" :key="v.id">
+            <td>{{ v.name }}</td>
+            <td>{{ v.source || (isBuiltin(v) ? '声音库' : '本地声音') }}</td>
+            <td>{{ v.kind || '默认音色' }}</td>
+            <td>
+              <button class="btn sm" @click="listen(v)">{{ isBuiltin(v) ? '在线试听' : '试听克隆' }}</button>
+              <template v-if="!isBuiltin(v)">
+                <button class="btn ghost sm" @click="openRename(v)">编辑</button>
+                <button class="btn ghost sm" @click="del(v)">删除</button>
+              </template>
+            </td>
+          </tr>
+          <tr v-if="!allVoices.length"><td colspan="4" class="u-mini">暂无音色</td></tr>
+        </tbody>
+      </table>
       </div>
       <audio ref="player" class="u-audio" controls preload="none" />
     </div>

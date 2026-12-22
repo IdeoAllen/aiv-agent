@@ -116,7 +116,6 @@ function onFrame(e: Event) {
   <div class="avatars">
     <header class="pg-head">
       <div>
-        <span class="eyebrow">AVATAR LIBRARY</span>
         <h1>数字人形象库</h1>
         <p class="lede">{{ avatars.length }} 段口播视频 · 选中一段，在主舞台预览与核对。</p>
       </div>
@@ -131,9 +130,8 @@ function onFrame(e: Event) {
          这条提示常驻，不靠导入后的一次性 toast，避免客户拿照片出片后觉得「假」。
          必须放在 v-if / v-else 之外：中间插元素会打断 v-else 的相邻关系。 -->
     <p class="lede" style="margin: 6px 0 12px">
-      导入一段 <b>10~20 秒正面真人视频</b>（手机竖拍即可）效果最好：真眨眼、真手势。
-      只导入照片也能出片，但人物不会动、只有嘴在变。
-      档位分两级：<b>本地档用于快速预览</b>（零成本），<b>云端档才是交付级</b>（口型张幅足、整脸自然）。
+      导入 <b>10~20 秒正面真人视频</b>效果最好（真眨眼、真手势）；照片只能改嘴。
+      本地档用于快速预览，云端档才是交付级。
     </p>
 
     <div v-if="!avatars.length" class="empty">暂无数字人形象 · 点「导入数字人」添加一段口播视频</div>
@@ -193,7 +191,6 @@ function onFrame(e: Event) {
             </div>
           </div>
         </div>
-        <p class="av-tip">竖屏 9:16 口播素材；片段与主舞台一律显示视频第一帧，按真实比例预览，空格播放 / 暂停，f 全屏。</p>
       </aside>
     </div>
 
@@ -241,7 +238,6 @@ function onFrame(e: Event) {
 
 <style scoped>
 .avatars{display:flex;flex-direction:column;gap:16px;max-width:1400px;width:100%}
-.eyebrow{display:block;font-size:10.5px;letter-spacing:.22em;color:var(--ink3);font-family:var(--num);margin-bottom:8px}
 .pg-head{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .pg-head h1{margin:0;font-size:30px;line-height:1.25}
 .lede{margin:8px 0 0;color:var(--ink2);font-size:12.5px;line-height:1.8}
@@ -288,7 +284,6 @@ function onFrame(e: Event) {
 .av-seg-ops{grid-column:2;display:flex;gap:8px;margin-top:4px}
 .av-seg-ops button{font-size:11px;color:var(--ink3);padding:0}
 .av-seg-ops button:hover{color:var(--seal)}
-.av-tip{margin:0;padding:0 16px 14px;font-size:10.5px;line-height:1.7;color:var(--ink3)}
 .av-import-preview{height:250px;margin-top:12px;border-radius:var(--radius);overflow:hidden}
 .av-upload-guide{margin:6px 0 10px;color:var(--ink2);font-size:12px;line-height:1.7}
 .av-import-preview :deep(.mp){height:100%}

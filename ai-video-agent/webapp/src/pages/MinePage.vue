@@ -246,24 +246,6 @@ onMounted(async () => {
         </li>
       </ul>
     </section>
-
-    <section class="card account-card">
-      <div class="acc-row">
-        <span>账号</span><b>{{ s.account || '—' }}</b>
-      </div>
-      <div class="acc-row">
-        <span>身份</span><b>{{ s.role === 'admin' ? '管理员' : '普通用户' }}</b>
-      </div>
-      <div class="acc-row">
-        <span>头像</span>
-        <span class="acc-action">
-          <button class="btn ghost sm" :disabled="uploading" @click="pickAvatar">
-            {{ uploading ? '上传中…' : '更换头像' }}
-          </button>
-          <em>PNG / JPG / WEBP，不超过 2MB，只存本机</em>
-        </span>
-      </div>
-    </section>
   </div>
 </template>
 
@@ -339,15 +321,6 @@ onMounted(async () => {
 .empty-row{grid-column:1/-1;padding:40px 16px;text-align:center}
 .empty-row b{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:5px}
 .empty-row span{font-size:12px;color:var(--ink3)}
-
-.account-card{padding:6px 16px}
-.acc-row{display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:11px 0;border-top:1px solid rgba(255,255,255,.05);font-size:12.5px}
-.acc-row:first-child{border-top:0}
-.acc-row>span:first-child{color:var(--ink3)}
-.acc-row b{font-weight:500;color:var(--tx)}
-.acc-action{display:flex;align-items:center;gap:10px}
-.acc-action em{font-style:normal;font-size:11px;color:var(--ink3)}
 
 @media(max-width:760px){
   .wallet-card{grid-template-columns:1fr;gap:16px;padding:18px}

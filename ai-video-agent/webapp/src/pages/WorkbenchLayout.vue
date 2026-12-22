@@ -31,6 +31,11 @@ const NAV: NavItem[] = [
   { path: '/shop', title: '充值', icon: 'wallet' },
 ];
 
+/** 管理员多一个「售卖管理」：与普通导航同一条 router.push，不再藏在顶栏角落。 */
+const nav = computed<NavItem[]>(() => (s.role === 'admin'
+  ? [...NAV, { path: '/admin', title: '售卖管理', icon: 'admin' }]
+  : NAV));
+
 const ICONS: Record<string, string> = {
   home: 'M3 10.7 12 3.5l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   assets: 'M3 5.5h6.2l1.8 2H21v11.5H3z',
@@ -39,6 +44,7 @@ const ICONS: Record<string, string> = {
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5V12l3.2 2',
   wallet: 'M3.5 7.5h17v12h-17zM3.5 7.5 7 4h10l3.5 3.5M16.5 13.5h2',
   me: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 12a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4zM7.2 17.8a4.9 4.9 0 0 1 9.6 0',
+  admin: 'M4 8.5h16v11H4zM4 8.5V6h16v2.5M9 12h6',
 };
 
 function isOn(it: { path: string }) {
@@ -104,17 +110,15 @@ const initial = computed(() => (s.account || '?').trim().slice(0, 1).toUpperCase
           <img class="brand-logo" :src="BRAND.logo" :alt="BRAND.name" />
           <span class="brand-name">{{ BRAND.name }}</span>
         </a>
-        <select class="nav-select" :value="inProject ? '' : (NAV.find(i => isOn(i))?.path ?? '/')"
+        <select class="nav-select" :value="inProject ? '' : (nav.find(i => isOn(i))?.path ?? '/')"
                 @change="navSelect">
           <option v-if="inProject" value="">制作流程</option>
           <option v-if="!inProject && lastProject" value="__last">返回制作</option>
-          <option v-for="it in NAV" :key="it.path" :value="it.path">{{ it.title }}</option>
+          <option v-for="it in nav" :key="it.path" :value="it.path">{{ it.title }}</option>
         </select>
-        <!-- 窄屏侧栏隐藏时的显式返回入口，避免从声音/素材页回不到制作流程 -->
-        <button v-if="!inProject && lastProject" class="ghost-btn back-inline"
-                @click="router.push(lastProject)">← 返回制作</button>
         <span class="spacer" />
-        <button v-if="s.role === 'admin'" class="ghost-btn" @click="router.push('/admin')">售卖管理</button>
+        <!-- 售卖管理不再单独占顶栏：并入左栏导航（仅管理员可见），
+             与「工作台 / 素材 / 声音」同一条点击链路，不再出现点了没反应的按钮。 -->
         <!-- 头像即入口：点一下直接进「我的」，账号与账单都在那一页，不再单独占一个菜单 -->
         <div class="avatar-wrap">
           <button class="avatar" :title="`${s.account || '账号'} · 我的`"
@@ -150,7 +154,7 @@ const initial = computed(() => (s.account || '?').trim().slice(0, 1).toUpperCase
                    stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6" /></svg>
               <span class="nav-txt">返回制作</span>
             </button>
-            <button v-for="it in NAV" :key="it.path" class="nav-item" :class="{ on: isOn(it) }"
+            <button v-for="it in nav" :key="it.path" class="nav-item" :class="{ on: isOn(it) }"
                     :data-guide="it.guide || null" @click="router.push(it.path)">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -187,10 +191,6 @@ const initial = computed(() => (s.account || '?').trim().slice(0, 1).toUpperCase
 .brand-name{font-size:15px;font-weight:600}
 .spacer{flex:1}
 .nav-select{display:none;width:auto;padding:6px 26px 6px 10px;font-size:13px}
-/* 宽屏由左侧栏「返回制作」承担，窄屏才显示顶栏返回按钮 */
-.back-inline{display:none;white-space:nowrap}
-.ghost-btn{font-size:12.5px;color:var(--ink2);padding:6px 12px;border-radius:999px;transition:.18s ease}
-.ghost-btn:hover{background:rgba(255,255,255,.08);color:var(--tx)}
 .avatar{
   width:30px;height:30px;flex:none;border-radius:50%;cursor:pointer;padding:0;overflow:hidden;
   background:rgba(255,255,255,.10);border:1px solid var(--glass-line);color:var(--tx);
@@ -198,21 +198,6 @@ const initial = computed(() => (s.account || '?').trim().slice(0, 1).toUpperCase
 }
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar-wrap{position:relative;flex:none}
-.avatar-mask{position:fixed;inset:0;z-index:40}
-.avatar-menu{
-  position:absolute;right:0;top:38px;z-index:41;width:196px;padding:8px;
-  border:1px solid var(--glass-line);border-radius:12px;
-  background:var(--sheet);backdrop-filter:var(--glass-blur);box-shadow:var(--shell-shadow);
-}
-.am-head{display:flex;flex-direction:column;gap:1px;padding:4px 8px 8px;border-bottom:1px solid var(--rule)}
-.am-head b{font-size:13px;color:var(--tx)}
-.am-head span{font-size:11px;color:var(--ink3)}
-.am-item{
-  width:100%;text-align:left;padding:8px;border:0;border-radius:8px;background:none;
-  color:var(--tx);font-size:12.5px;cursor:pointer;
-}
-.am-item:hover{background:rgba(255,255,255,.06)}
-.am-hint{margin:6px 8px 2px;font-size:10.5px;line-height:1.6;color:var(--ink3)}
 
 /* 主体：左窄导航 + 画布 */
 .body{flex:1;display:flex;min-height:0;width:100%;overflow:hidden}
@@ -250,7 +235,6 @@ const initial = computed(() => (s.account || '?').trim().slice(0, 1).toUpperCase
   .brand{width:auto}
   .side{display:none}
   .nav-select{display:block}
-  .back-inline{display:inline-flex}
   .canvas{padding:12px 16px 22px}
 }
 @media (max-width:620px){

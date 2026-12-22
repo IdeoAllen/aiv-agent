@@ -29,6 +29,12 @@ function resetWatermark() {
 }
 function replayGuide() { window.dispatchEvent(new Event('aiv-guide-replay')); }
 function openClassic() { window.open('/classic/', '_blank'); }
+// 经典 4.0 界面是否真的挂上了：/api/health 的 legacy_ui 以「已加载」开头才算可用。
+// 发行包不带 AIAgent-clone 时该按钮点了只会打开 503 诊断页，属于死入口，直接不显示。
+const classicReady = ref(false);
+void get('/api/health').then(h => {
+  classicReady.value = String(h?.legacy_ui || '').startsWith('已加载');
+});
 </script>
 
 <template>
@@ -46,9 +52,9 @@ function openClassic() { window.open('/classic/', '_blank'); }
         </div>
       </div>
       <div class="row" style="margin-top:12px;flex-wrap:wrap;align-items:center">
-        <span class="muted">统一底座：单进程 · 单端口 · 双界面 · {{ THEMES.length }} 主题</span>
         <span class="spacer" />
-        <button class="btn ghost sm" @click="openClassic">打开 4.0 经典界面 ↗</button>
+        <button v-if="classicReady" class="btn ghost sm" @click="openClassic">打开 4.0 经典界面 ↗</button>
+        <span v-else class="muted" style="font-size:12px">4.0 经典界面未随包提供</span>
       </div>
     </div>
     <div class="card" style="margin-bottom:14px">
@@ -80,13 +86,6 @@ function openClassic() { window.open('/classic/', '_blank'); }
         <div class="u-field"><label>透明度</label><input v-model.number="m.state.watermark.opacity" class="u-range" type="range" min="0" max="1" step="0.1" @change="saveWatermark" /></div>
       </div>
       <div class="u-btns"><button class="btn sm" @click="saveWatermark">保存</button><button class="btn ghost sm" @click="resetWatermark">重置水印配置</button></div>
-    </div>
-    <div class="card" style="margin-bottom:14px">
-      <h3>高级能力</h3>
-      <div class="row" style="flex-wrap:wrap">
-        <button class="btn" @click="router.push('/models')">服务与模型配置</button>
-        <button class="btn" @click="router.push('/history')">运行记录 / 发布记录</button>
-      </div>
     </div>
     <div class="card">
       <h3>关于</h3>

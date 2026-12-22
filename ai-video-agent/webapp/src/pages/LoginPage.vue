@@ -187,17 +187,6 @@ function copyFp() {
             <button class="btn primary submit" :disabled="!canSubmit || busy" @click="submit">
               {{ busy ? '请稍候…' : mode === 'register' ? `注册${BRAND.name}账号` : '登录并验证授权' }}
             </button>
-
-            <!-- 微信登录预留位：需要开放平台 AppID/Secret + 公网回调，本机版默认没有，
-                 所以按钮置灰并写明原因，不做点了没反应的假入口。 -->
-            <div class="wx-block">
-              <span class="wx-or"><i />其他方式<i /></span>
-              <button class="btn ghost submit wx-btn" disabled
-                      title="需微信开放平台网站应用（AppID / Secret + 公网回调域名）后开通">
-                微信扫码登录 · 未开通
-              </button>
-              <p class="wx-hint">当前用账号密码登录。开通微信登录需管理员配置开放平台资质与回调域名。</p>
-            </div>
           </template>
 
           <template v-else>
@@ -269,11 +258,6 @@ function copyFp() {
 .pwd-wrap input{padding-right:64px}
 .pwd-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--seal);font-size:12px;padding:4px 6px}
 .submit{width:100%;margin-top:10px;padding:11px;font-size:13.5px}
-.wx-block{margin-top:16px}
-.wx-or{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--ink3)}
-.wx-or i{flex:1;height:1px;background:var(--rule)}
-.wx-btn{margin-top:12px;opacity:.55;cursor:not-allowed}
-.wx-hint{margin:8px 0 0;font-size:11px;line-height:1.7;color:var(--ink3);text-align:center}
 .rule{padding:12px 14px;background:var(--panel2);border-left:2px solid var(--seal);color:var(--ink2);font-size:12.5px;line-height:1.8;margin:16px 0 20px}
 .msg{margin-top:16px;padding:10px 13px;border:1px solid var(--rule2);border-left:2px solid var(--seal);color:var(--tx2);font-size:12.5px}
 @media (max-width:800px){

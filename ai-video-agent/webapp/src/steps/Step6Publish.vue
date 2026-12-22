@@ -62,6 +62,8 @@ function goStep(n: number) { router.push(`/project/${f.pid}/step/${n}`); }
 function toggle(p: any) {
   if (!p.open) { f.say(`${p.name} 暂未开放`); return; }
   p.on = !p.on;
+  // 取消选择也要有反馈，否则点了像没反应
+  f.say(p.on ? `已选择 ${p.name}` : `已取消选择 ${p.name}`);
   f.persist();
 }
 </script>
@@ -100,12 +102,7 @@ function toggle(p: any) {
         <div class="u-h"><span class="bar" /><h2>发布到平台</h2>
           <span class="state" :class="f.publishInfo ? 'ok' : ''">{{ pubState }}</span></div>
 
-        <!-- 就绪摘要：只读一行，不在这里做第二次选择 -->
-        <div class="ready-line">
-          <span :class="{ ok: !!f.videoUrl }">成片 {{ f.videoUrl ? '已生成' : '待生成' }}</span>
-          <span :class="{ ok: !!f.coverUrl }">封面 {{ f.coverUrl ? '已生成' : '待生成' }}</span>
-          <span :class="{ ok: !!f.titles[0] }">标题 {{ f.titles[0] ? '已生成' : '待生成' }}</span>
-        </div>
+        <!-- 就绪情况由左栏「发布检查」统一说清，这里不再重复罗列 -->
         <div class="u-sec">选择平台</div>
         <div class="pf-grid">
           <div v-for="p in f.platforms" :key="p.id" class="pf-card"
@@ -131,8 +128,6 @@ function toggle(p: any) {
 </template>
 
 <style scoped>
-.ready-line{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink3)}
-.ready-line span.ok{color:var(--ok)}
 .pf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .pf-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;
   border:1px solid var(--rule);border-radius:8px;background:var(--panel2);cursor:pointer;
